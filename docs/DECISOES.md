@@ -76,16 +76,9 @@
 - A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 - A edição fica em `/projects/:id/edit`. Se o id não existe no store, a página volta para a listagem sem mensagem. Como os dados ainda estão só em memória, isso acontece em todo F5. Com a API, o 404 segue o mesmo caminho.
 - O formulário sai de `new.vue` para um `ProjectForm`, usado na criação e na edição. Ele recebe os valores iniciais e emite os dados validados. As páginas só cuidam do título e da action do store.
-- Na edição o botão segue a regra da criação: habilitado sempre que o formulário está válido, mesmo sem nada alterado, como no Figma.
-- Na edição, a capa atual aparece como prévia. Ao salvar, a capa pode ficar como está, ser removida (o card volta para a capa padrão) ou ser trocada. A URL temporária antiga é liberada quando a capa muda.
-- Depois de salvar a edição, o usuário volta para a listagem, mesmo que tenha vindo da busca. Igual à criação.
+- Na edição, a capa atual aparece como prévia e pode ficar como está, ser removida ou ser trocada. O formulário envia a capa em três estados: `undefined` mantém, `null` remove e `File` troca.
 - Os três pontos do card abrem um menu. No Figma ele tem "Editar" e "Remover", mas por enquanto só tem "Editar". "Remover" entra junto com o modal de remoção, para não aparecer um botão que não faz nada.
-- O menu segue o padrão menu button do APG: setas, Home/End, Enter ativa, Esc fecha e devolve o foco aos três pontos. Fecha também ao clicar fora. O item ativo ganha o fundo `background`, como no select, porque o Figma não desenha hover.
-- Só um menu fica aberto por vez. Ele fica fora do `overflow-hidden` da capa para não ser cortado e aparece por cima do card de baixo. Qual card está com o menu aberto fica num composable de módulo, não no store de projetos, porque é estado de interface e não dado do projeto. A chave é a instância do card, não o id do projeto, porque o mesmo projeto pode aparecer em mais de um card (listagem e busca). O menu fecha quando o card sai da tela, para não reaparecer aberto ao voltar da edição.
-- O menu vem no `ProjectCard`, então também funciona nos cards do resultado da busca.
-- O menu fecha quando o foco sai dele, do mesmo jeito que o select de ordenação. O foco vai de fato para o item (padrão menu do APG), em vez de usar `aria-activedescendant` como o select, porque os itens são links e botões que já ativam com Enter.
-- O menu tem 240px, raio de 8px e a sombra padrão, com a seta de 16×12 do Figma sob os três pontos. Cada item tem 52px de altura, para o fundo de hover e de foco cobrir a linha inteira.
-- Editar não muda o id nem o favorito. A posição na listagem pode mudar, porque a ordenação é recalculada.
+- Só um menu de card fica aberto por vez. Qual está aberto fica num composable de módulo, não no store de projetos, porque é estado de interface e não dado do projeto. A chave é a instância do card, não o id, porque o mesmo projeto pode aparecer em mais de um card.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy
@@ -94,7 +87,6 @@
 - O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
 - Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node.
 - Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
-- Nos testes do ambiente Nuxt, `URL.createObjectURL` e `URL.revokeObjectURL` são simulados. A implementação do Node não aceita o `File` do `happy-dom`, e o que importa no teste é a prévia aparecer, não a URL em si.
 - docker-compose sobe só Postgres e MinIO. Rails e Nuxt rodam direto na máquina.
 - Deploy: API no Render, front na Vercel, imagens no S3.
 
