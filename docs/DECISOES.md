@@ -48,6 +48,21 @@
 - A API entra só depois de todas as telas do front. Até lá, criar, listar, editar, favoritar e remover passam pelas actions do store Pinia de projetos. Na hora de ligar a API, só o store muda. Os dados ficam só em memória e somem ao recarregar a página. Não uso `localStorage` porque a capa teria que virar base64 e o espaço é limitado.
 - No store, o id vem de um contador e o projeto nasce não favorito. A capa ganha uma URL temporária com `URL.createObjectURL` para o card mostrar. Com a API, essa URL vira a do S3. Liberar essas URLs entra junto com remover projeto.
 - O "Voltar" sai sem pedir confirmação, porque o Figma não tem esse modal.
+- A grade usa colunas de no mínimo 300px que esticam para ocupar a linha. A margem é de 40px à esquerda e 42px à direita, como no frame de 1940px do Figma, e assim a grade termina alinhada com a toolbar. Em 1940px dá exatamente as 5 colunas de 346px do Figma. Em telas menores a grade perde colunas sem deixar vazio à direita, e a capa mantém a proporção 346×231. Abaixo de 300px, a data por extenso não caberia no card.
+- A capa padrão exportada do Figma vinha com a estrela e o menu embutidos na imagem. Apaguei os dois do PNG, porque em cards menores que 346px eles apareciam duplicados.
+- No Figma, o primeiro card tem a estrela e o menu cerca de 2px mais baixos que os outros oito. Segui os oito, com o menu a 17px da base da capa.
+- O espaço entre as linhas de cards é de 34px, e entre as colunas é de 32px. O bloco de cards do Figma tem 894px de altura, e duas linhas de 430px só fecham essa conta com 34px entre elas.
+- A margem abaixo da última linha de cards é de 60px, a mesma entre a topbar e a toolbar. O Figma não define esse espaço.
+- Nome e cliente longos cortam com reticências, e o texto inteiro aparece no `title`. O Figma não mostra esse caso.
+- As datas do card aparecem por extenso ("01 de setembro de 2024") com `Intl` em UTC, para o fuso não puxar a data um dia para trás.
+- A busca não filtra a listagem, porque no Figma ela leva para a tela "Resultado da busca". A listagem só aplica o filtro de favoritos e a ordenação.
+- O select de ordenação é feito à mão, porque o Figma desenha a lista aberta com um estilo que o `<select>` nativo não permite. Ele segue o padrão de combobox do APG, com setas, Home/End, Enter e Esc.
+- O Figma não desenha opção ativa nem hover no select. A opção ativa ganha o fundo `background`, para quem usa o teclado ver onde está. A opção selecionada não tem marcação, como no Figma.
+- Cada opção do select tem os 54px medidos no Figma. Com a borda de 1px em cima e embaixo, a lista fica com 164px em vez de 162px. Preferi manter a medida das opções e aceitar os 2px.
+- O toggle "Apenas Favoritos" ligado usa a cor `accent`, como no Figma. A transição de 150ms é minha.
+- Com o filtro ligado e nenhum favorito, aparece "Nenhum projeto encontrado". O Figma não desenha esse estado.
+- O contador "(9)" conta todos os projetos, mesmo com o filtro ligado, como no Figma.
+- A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 
 ## Testes, infra e deploy
 
