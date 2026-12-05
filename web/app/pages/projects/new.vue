@@ -88,13 +88,7 @@ async function submit() {
 
 <template>
   <div class="pb-[60px]">
-    <nav class="mt-[67px] ml-[45px]">
-      <NuxtLink to="/" class="flex w-fit items-center gap-2 text-body leading-none text-primary">
-        <IconArrowLeft />
-        Voltar
-      </NuxtLink>
-      <h1 class="mt-[19px] text-heading leading-8 text-title">Novo projeto</h1>
-    </nav>
+    <PageHeading title="Novo projeto" />
 
     <section class="mx-10 mt-[33px] rounded-md border border-border py-[52px]">
       <form class="mx-auto flex w-full max-w-[704px] flex-col gap-8" novalidate @submit.prevent="submit">
