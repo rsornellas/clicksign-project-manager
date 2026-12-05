@@ -34,7 +34,7 @@
 - O layout não tem largura máxima. Cada página define o próprio espaçamento, como no Figma.
 - O Figma vale sobre qualquer decisão minha. Onde ele não desenha algo, reaproveito um padrão que ele já tem.
 - A página de criação esconde a lupa com `definePageMeta({ search: false })`. O Topbar lê isso da rota, porque o layout renderiza o Topbar sem props.
-- O raio dos inputs segue cada tela do Figma, que não é consistente: na criação, os de texto têm 8px e os de data 4px, e na tela de validações tudo tem 4px. Por isso o input de texto passa a 4px quando entra em erro.
+- O Figma não é consistente no raio dos inputs: na criação, os de texto têm 8px e os de data 4px; na edição, a data tem 8px; na tela de validações, tudo tem 4px. Padronizei em 4px, o valor da tela de validações, que é a única que mostra todos os campos juntos. Assim o input não muda de forma quando entra em erro.
 - Nome exige duas palavras e cliente exige uma, como dizem as mensagens do Figma. Palavra é o que sobra ao separar o texto por qualquer espaço em branco.
 - Datas no passado são válidas, porque a listagem ordena projetos já encerrados. A data final precisa ser igual ou posterior à inicial, e o erro aparece nela. O exemplo do Figma com as duas datas em 01/01/2000 é só ilustração do estado de erro.
 - As datas são comparadas como texto `YYYY-MM-DD`, sem `new Date`, para o fuso não deslocar um dia.
