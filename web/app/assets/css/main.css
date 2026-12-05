@@ -25,7 +25,7 @@
   --text-body: 16px;         --text-body--line-height: 22px;
   --text-label: 18px;        --text-label--line-height: 22px;    --text-label--font-weight: 500;
   --text-search: 18px;       --text-search--line-height: 24px;
-  --text-card-title: 20px;   --text-card-title--line-height: 1;  --text-card-title--font-weight: 700;
+  --text-card-title: 20px;   --text-card-title--line-height: 25px;  --text-card-title--font-weight: 700;
   --text-button-lg: 20px;    --text-button-lg--line-height: 22px;
   --text-modal-title: 22px;  --text-modal-title--line-height: 32px; --text-modal-title--font-weight: 600;
   --text-heading: 24px;      --text-heading--line-height: 1;     --text-heading--font-weight: 600;
