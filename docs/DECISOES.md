@@ -79,6 +79,28 @@
 - Na edição, a capa atual aparece como prévia e pode ficar como está, ser removida ou ser trocada. O formulário envia a capa em três estados: `undefined` mantém, `null` remove e `File` troca.
 - Os três pontos do card abrem um menu. No Figma ele tem "Editar" e "Remover", mas por enquanto só tem "Editar". "Remover" entra junto com o modal de remoção, para não aparecer um botão que não faz nada.
 - Só um menu de card fica aberto por vez. Qual está aberto fica num composable de módulo, não no store de projetos, porque é estado de interface e não dado do projeto. A chave é a instância do card, não o id, porque o mesmo projeto pode aparecer em mais de um card.
+- "Remover" entra no menu de três pontos do card, abaixo de "Editar", com o ícone de lixeira. Vale na listagem e no resultado da busca, porque os dois usam o mesmo card.
+- O modal de remoção segue o frame "Remover Projeto - Desktop" do Figma. É um `<dialog>` nativo aberto com `showModal()`, que já prende o foco e deixa o fundo inerte.
+- Existe um modal só, renderizado no layout. O Projeto a remover fica num composable de módulo, como o menu do card, porque é estado de interface e não dado do projeto.
+- Cancelar, Esc e clique no fundo fecham o modal sem remover. O Figma não desenha um X, então não tem.
+- Ao cancelar, o foco volta para os três pontos do card. Ao remover, o card some e o foco vai para o título da página.
+- Depois de remover não aparece mensagem: o card some e o contador atualiza. O Figma não desenha toast.
+- Removendo o último Projeto, a listagem volta ao estado vazio. No resultado da busca, aparece "Nenhum projeto encontrado" e a página continua lá.
+- No store, remover tira o Projeto da lista e libera a URL temporária da capa com `URL.revokeObjectURL`.
+- O modal abre com o foco em "Cancelar", a ação que não apaga nada, como recomenda o padrão de `alertdialog` do APG. Um Enter sem pensar não remove o Projeto.
+- O modal usa `role="alertdialog"`, com o título como rótulo e o texto com o nome do Projeto como descrição, para o leitor de tela anunciar o que vai ser removido.
+- No modal, o nome longo quebra em várias linhas em vez de cortar, porque é a confirmação do que vai sumir de vez.
+- A lixeira do modal e do item "Remover" usa o `IconTrash`, com a cor vinda da classe.
+- Clicar em "Remover" fecha o menu do card antes de abrir o modal.
+- A remoção é testada montando o `app.vue` inteiro nas rotas `/` e `/busca`, com o store real, mais o `remove` do store. Montar só a página, como nos outros testes, deixaria o modal de fora, porque ele fica no layout. O modal não tem teste isolado.
+- O helper que monta o app nos testes desliga os stubs de `<Transition>` e `<TransitionGroup>` do `@vue/test-utils`, porque o `AnimatePresence` é feito sobre eles e, com o stub, a saída nunca termina. Ele também liga `MotionGlobalConfig.skipAnimations`, para a saída terminar na hora e o happy-dom não reclamar de animação cancelada. O código da aplicação não muda por causa dos testes.
+- As animações usam `motion-v` (Motion para Vue), registrado pelo módulo `motion-v/nuxt`. Daria para fazer com CSS e `<TransitionGroup>`, mas preferi uma lib: a saída do `<dialog>` em CSS não anima no Firefox, e a mesma API cobre modal e grade.
+- O modal anima na entrada e na saída: o fundo faz fade e a caixa faz fade com scale de 0.95 para 1. Dura 150ms, como o toggle de favoritos, com `ease-out` entrando e `ease-in` saindo. O Figma não define animação.
+- Com `prefers-reduced-motion`, o `MotionConfig` com `reducedMotion="user"` corta scale e reposicionamento e mantém só o fade.
+- Os cards da grade animam ao entrar, sair e mudar de lugar, em 150ms. Vale para remover, criar, favoritar com o filtro ligado e mudar a ordenação, na listagem e na busca, porque todos passam pela `ProjectGrid`.
+- O menu do card continua sem animação, porque fica fora do escopo da remoção.
+- O `close()` do `<dialog>` tira o modal da tela na hora, sem esperar a animação de saída. Por isso o `<dialog>` fica montado, e o fundo e a caixa ficam dentro de um `AnimatePresence`. Cancelar, Confirmar e o clique no fundo limpam o Projeto pendente, a saída anima e só no fim o `close()` roda e o foco volta. O Esc cai no evento `cancel`, que tem o padrão cancelado e passa pelo mesmo caminho. O `::backdrop` fica transparente e o fundo escuro é um elemento animado.
+- Ao confirmar, o Projeto sai do store na hora. O modal e o card animam a saída juntos.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy
