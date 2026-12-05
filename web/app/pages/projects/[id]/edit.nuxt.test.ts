@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import type { VueWrapper } from '@vue/test-utils'
+import type { Pinia } from 'pinia'
+import { chooseCover, freshPinia, stubObjectUrls } from '../../../../test/project-page'
 import EditProjectPage from './edit.vue'
 
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }))
@@ -13,22 +14,17 @@ const project = {
   endDate: '2026-03-20',
 }
 
-async function chooseCover(page: VueWrapper, file: File) {
-  const input = page.get('input[type="file"]')
-  Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
-  await input.trigger('change')
-}
+let pinia: Pinia
 
 function mountPage(id: number) {
-  return mountSuspended(EditProjectPage, { route: `/projects/${id}/edit` })
+  return mountSuspended(EditProjectPage, { route: `/projects/${id}/edit`, global: { plugins: [pinia] } })
 }
 
 describe('Editar projeto', () => {
   beforeEach(() => {
-    useProjectsStore().items = []
+    pinia = freshPinia()
     navigateTo.mockReset()
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:capa')
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    stubObjectUrls()
   })
 
   afterEach(() => {
@@ -46,11 +42,13 @@ describe('Editar projeto', () => {
     expect((page.get('#start-date').element as HTMLInputElement).value).toBe('2026-01-10')
     expect((page.get('#end-date').element as HTMLInputElement).value).toBe('2026-03-20')
   })
+
   it('volta para a listagem quando o projeto não existe', async () => {
     await mountPage(99)
 
     expect(navigateTo).toHaveBeenCalledWith('/', { replace: true })
   })
+
   it('salva as alterações mantendo o favorito e volta para a listagem', async () => {
     const store = useProjectsStore()
     const { id } = store.create(project)
@@ -71,6 +69,7 @@ describe('Editar projeto', () => {
     })
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
+
   it('habilita o salvar de início e desabilita com um campo inválido', async () => {
     const { id } = useProjectsStore().create(project)
     const page = await mountPage(id)
@@ -80,6 +79,17 @@ describe('Editar projeto', () => {
 
     await page.get('#name').setValue('Iridium')
     expect(submit.attributes('disabled')).toBeDefined()
+  })
+
+  it('salva sem mudanças e volta para a listagem', async () => {
+    const store = useProjectsStore()
+    const { id } = store.create(project)
+    const page = await mountPage(id)
+
+    await page.get('form').trigger('submit')
+
+    expect(store.find(id)).toMatchObject({ ...project, id, favorite: false })
+    expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
   it('mostra a capa atual e a mantém ao salvar sem mexer nela', async () => {
@@ -92,6 +102,7 @@ describe('Editar projeto', () => {
     await page.get('form').trigger('submit')
     expect(store.find(id)?.coverUrl).toBe('blob:capa')
   })
+
   it('remove a capa', async () => {
     const store = useProjectsStore()
     const { id } = store.create({ ...project, cover: new File(['capa'], 'capa.png', { type: 'image/png' }) })
@@ -102,7 +113,9 @@ describe('Editar projeto', () => {
 
     await page.get('form').trigger('submit')
     expect(store.find(id)?.coverUrl).toBeUndefined()
+    expect(navigateTo).toHaveBeenCalledWith('/')
   })
+
   it('troca a capa por outra', async () => {
     const store = useProjectsStore()
     const { id } = store.create({ ...project, cover: new File(['capa'], 'capa.png', { type: 'image/png' }) })
@@ -115,5 +128,6 @@ describe('Editar projeto', () => {
 
     await page.get('form').trigger('submit')
     expect(store.find(id)?.coverUrl).toBe('blob:nova')
+    expect(navigateTo).toHaveBeenCalledWith('/')
   })
 })

@@ -192,6 +192,10 @@ describe('useProjectsStore.update', () => {
     setActivePinia(createPinia())
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   const changes = {
     name: 'Projeto Órion',
     client: 'Acme',
@@ -209,6 +213,7 @@ describe('useProjectsStore.update', () => {
 
     expect(store.find(id)).toMatchObject({ ...changes, id, favorite: true, coverUrl, cover })
   })
+
   it('ignora id inexistente', () => {
     const store = useProjectsStore()
     const before = { ...store.create(input) }
@@ -227,6 +232,7 @@ describe('useProjectsStore.update', () => {
 
     expect(store.visible.map(p => p.name)).toEqual(['Beta Norte', 'Gama Sul'])
   })
+
   it('libera a URL da capa antiga ao remover ou trocar', () => {
     const store = useProjectsStore()
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
@@ -237,6 +243,5 @@ describe('useProjectsStore.update', () => {
     store.update(id, { ...input, cover: null })
 
     expect(revoke.mock.calls).toEqual([[first], [second]])
-    revoke.mockRestore()
   })
 })

@@ -1,28 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { createPinia, setActivePinia } from 'pinia'
-import type { VueWrapper } from '@vue/test-utils'
+import type { Pinia } from 'pinia'
+import { chooseCover, freshPinia, stubObjectUrls } from '../../../test/project-page'
 import NewProjectPage from './new.vue'
 
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateTo)
 
-function mountPage() {
-  return mountSuspended(NewProjectPage, { route: '/projects/new' })
-}
+let pinia: Pinia
 
-async function chooseCover(page: VueWrapper, file: File) {
-  const input = page.get('input[type="file"]')
-  Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
-  await input.trigger('change')
+function mountPage() {
+  return mountSuspended(NewProjectPage, { route: '/projects/new', global: { plugins: [pinia] } })
 }
 
 describe('Novo projeto', () => {
   beforeEach(() => {
-    setActivePinia(createPinia())
+    pinia = freshPinia()
     navigateTo.mockReset()
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:capa')
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    stubObjectUrls()
   })
 
   afterEach(() => {

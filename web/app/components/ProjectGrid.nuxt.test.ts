@@ -19,7 +19,7 @@ function mountGrid() {
 describe('Menu de opções do card', () => {
   it('abre e fecha pelos três pontos, com "Editar" levando à edição', async () => {
     const grid = await mountGrid()
-    const toggle = grid.findAll('button[aria-label="Opções do projeto"]')[1]!
+    const toggle = toggles(grid)[1]!
 
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
@@ -31,6 +31,7 @@ describe('Menu de opções do card', () => {
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(grid.find('[role="menu"]').exists()).toBe(false)
   })
+
   it('mantém só um menu aberto por vez', async () => {
     const grid = await mountGrid()
     const [first, second] = toggles(grid)
@@ -42,6 +43,7 @@ describe('Menu de opções do card', () => {
     expect(second!.attributes('aria-expanded')).toBe('true')
     expect(grid.findAll('[role="menu"]')).toHaveLength(1)
   })
+
   it.each(['Enter', ' ', 'ArrowDown'])('abre pelo teclado com %j e foca o primeiro item', async (key) => {
     const grid = await mountGrid()
     const toggle = toggles(grid)[0]!
@@ -62,6 +64,7 @@ describe('Menu de opções do card', () => {
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(toggle.element)
   })
+
   it('fecha quando o foco sai do menu', async () => {
     const grid = await mountGrid()
     const toggle = toggles(grid)[0]!
@@ -82,6 +85,7 @@ describe('Menu de opções do card', () => {
 
     expect(toggle.attributes('aria-expanded')).toBe('true')
   })
+
   it('fecha ao clicar fora, mesmo sem foco dentro do menu', async () => {
     const grid = await mountGrid()
     const toggle = toggles(grid)[0]!
