@@ -165,3 +165,66 @@ describe('useProjectsStore.search', () => {
     expect(store.search('  gestao ').map(p => p.name)).toEqual(['Gestão de contratos'])
   })
 })
+
+describe('useProjectsStore.find', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('encontra o projeto pelo id', () => {
+    const store = useProjectsStore()
+    store.create(input)
+    const second = store.create({ ...input, name: 'Projeto Órion' })
+
+    expect(store.find(second.id)).toEqual(second)
+  })
+
+  it('não encontra id inexistente', () => {
+    const store = useProjectsStore()
+    store.create(input)
+
+    expect(store.find(99)).toBeUndefined()
+  })
+})
+
+describe('useProjectsStore.update', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  const changes = {
+    name: 'Projeto Órion',
+    client: 'Acme',
+    startDate: '2026-02-01',
+    endDate: '2026-04-30',
+  }
+
+  it('troca nome, cliente e datas mantendo id, favorito e capa', () => {
+    const store = useProjectsStore()
+    const cover = new File(['x'], 'capa.png', { type: 'image/png' })
+    const { id, coverUrl } = store.create({ ...input, cover })
+    store.toggleFavorite(id)
+
+    store.update(id, changes)
+
+    expect(store.find(id)).toMatchObject({ ...changes, id, favorite: true, coverUrl, cover })
+  })
+  it('ignora id inexistente', () => {
+    const store = useProjectsStore()
+    const before = { ...store.create(input) }
+
+    store.update(99, changes)
+
+    expect(store.items).toEqual([before])
+  })
+
+  it('reordena a listagem com os dados novos', () => {
+    const store = useProjectsStore()
+    const alfa = store.create({ ...input, name: 'Alfa Zeta' })
+    store.create({ ...input, name: 'Beta Norte' })
+
+    store.update(alfa.id, { ...input, name: 'Gama Sul' })
+
+    expect(store.visible.map(p => p.name)).toEqual(['Beta Norte', 'Gama Sul'])
+  })
+})

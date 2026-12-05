@@ -6,6 +6,7 @@
 
 **Status:** ready-for-agent
 
+- [ ] `ProjectForm` emite a Capa em três estados: `undefined` mantém, `null` remove e `File` troca. Na edição, remover esconde a prévia da Capa atual.
 - [ ] Store: `update` com Capa `null` deixa o Projeto sem Capa e revoga a URL temporária antiga.
 - [ ] Store: `update` com um `File` gera uma nova URL e revoga a antiga.
 - [ ] Página: remover a Capa e salvar faz o card mostrar a capa padrão na listagem.

@@ -61,10 +61,19 @@ export const useProjectsStore = defineStore('projects', () => {
     return project
   }
 
+  function find(id: number) {
+    return items.value.find(item => item.id === id)
+  }
+
+  function update(id: number, { cover, ...fields }: ProjectInput) {
+    const project = find(id)
+    if (project) Object.assign(project, fields)
+  }
+
   function toggleFavorite(id: number) {
-    const project = items.value.find(item => item.id === id)
+    const project = find(id)
     if (project) project.favorite = !project.favorite
   }
 
-  return { search, favoritesOnly, sort, items, visible, create, toggleFavorite }
+  return { search, favoritesOnly, sort, items, visible, find, create, update, toggleFavorite }
 })

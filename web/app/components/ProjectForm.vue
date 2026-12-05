@@ -1,22 +1,25 @@
 <script setup lang="ts">
 import { isValidCover, projectSchema, type ProjectInput } from '~/schemas/project'
+import type { Project } from '~/stores/projects'
 
 type Field = 'name' | 'client' | 'startDate' | 'endDate'
 
+const props = defineProps<{ project?: Project }>()
 const emit = defineEmits<{ submit: [project: ProjectInput] }>()
 
 const form = reactive({
-  name: '',
-  client: '',
-  startDate: '',
-  endDate: '',
+  name: props.project?.name ?? '',
+  client: props.project?.client ?? '',
+  startDate: props.project?.startDate ?? '',
+  endDate: props.project?.endDate ?? '',
   cover: undefined as File | undefined,
 })
 
 const touched = reactive(new Set<Field>())
 const fileInput = ref<HTMLInputElement>()
 const coverError = ref('')
-const coverUrl = ref('')
+const fileUrl = ref('')
+const coverUrl = computed(() => fileUrl.value || props.project?.coverUrl || '')
 
 const result = computed(() => projectSchema.safeParse(form))
 
@@ -68,12 +71,12 @@ function removeCover() {
 }
 
 watch(() => form.cover, (file) => {
-  if (coverUrl.value) URL.revokeObjectURL(coverUrl.value)
-  coverUrl.value = file ? URL.createObjectURL(file) : ''
+  if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
+  fileUrl.value = file ? URL.createObjectURL(file) : ''
 })
 
 onBeforeUnmount(() => {
-  if (coverUrl.value) URL.revokeObjectURL(coverUrl.value)
+  if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
 })
 
 function submit() {
