@@ -166,4 +166,51 @@ describe('Remover projeto', () => {
 
     expect(app.text()).toContain('Projeto Órion')
   })
+
+  it('mostra o estado vazio ao remover o último projeto', async () => {
+    useProjectsStore().create(project)
+    const app = await mountApp('/')
+
+    await openRemoval(app, 0)
+    await button(app, 'Confirmar').trigger('click')
+    await closed(app)
+
+    expect(app.get('h1').text()).toBe('Nenhum projeto')
+    expect(document.activeElement).toBe(app.get('h1').element)
+  })
+
+  it('continua no resultado da busca ao remover o último resultado', async () => {
+    seed()
+    const app = await mountApp('/busca?q=orion')
+
+    await openRemoval(app, 0)
+    await button(app, 'Confirmar').trigger('click')
+    await closed(app)
+
+    expect(useRoute().fullPath).toBe('/busca?q=orion')
+    expect(app.get('h1').text()).toBe('Resultado da busca')
+    expect(app.text()).toContain('Nenhum projeto encontrado')
+    expect(document.activeElement).toBe(app.get('h1').element)
+  })
+
+  it('tira o favorito removido da lista filtrada, mantendo filtro e ordenação', async () => {
+    const store = seed()
+    const gama = store.create({ ...project, name: 'Gama Sul', startDate: '2026-05-01' })
+    store.toggleFavorite(store.items[1]!.id)
+    store.toggleFavorite(gama.id)
+    store.favoritesOnly = true
+    store.sort = 'recent'
+    const app = await mountApp('/')
+    const names = () => app.findAll('article h2').map(item => item.text())
+    expect(names()).toEqual(['Gama Sul', 'Projeto Órion'])
+
+    await openRemoval(app, 1)
+    await button(app, 'Confirmar').trigger('click')
+    await closed(app)
+
+    expect(names()).toEqual(['Gama Sul'])
+    expect(app.get('h1').text()).toContain('(2)')
+    expect(store.favoritesOnly).toBe(true)
+    expect(store.sort).toBe('recent')
+  })
 })
