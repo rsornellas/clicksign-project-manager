@@ -63,6 +63,7 @@
 - Com o filtro ligado e nenhum favorito, aparece "Nenhum projeto encontrado". O Figma não desenha esse estado.
 - O contador "(9)" conta todos os projetos, mesmo com o filtro ligado, como no Figma.
 - A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
+- A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy
 
