@@ -9,7 +9,7 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
-  modules: ['@pinia/nuxt', '@nuxt/fonts'],
+  modules: ['@pinia/nuxt', '@nuxt/fonts', 'motion-v/nuxt'],
   css: ['~/assets/css/main.css'],
   components: [
     { path: '~/components/icons', pathPrefix: false },
