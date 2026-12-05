@@ -116,4 +116,5 @@ describe('Menu de opções do card', () => {
 
     expect(toggle.attributes('aria-expanded')).toBe('false')
   })
+
 })

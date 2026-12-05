@@ -9,3 +9,5 @@
 **Capa**: Imagem que representa o Projeto na listagem.
 
 **Busca**: Termo de pelo menos 3 caracteres que restringe a listagem aos Projetos correspondentes.
+
+**Remoção**: Exclusão definitiva de um Projeto, sem desfazer. Sempre confirmada pelo usuário antes de acontecer.

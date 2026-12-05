@@ -8,6 +8,6 @@ defineProps<{ title: string }>()
       <IconArrowLeft />
       Voltar
     </NuxtLink>
-    <h1 class="mt-[19px] text-heading leading-8 text-title">{{ title }}</h1>
+    <h1 tabindex="-1" class="outline-none mt-[19px] text-heading leading-8 text-title">{{ title }}</h1>
   </nav>
 </template>

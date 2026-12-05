@@ -82,5 +82,11 @@ export const useProjectsStore = defineStore('projects', () => {
     if (project) project.favorite = !project.favorite
   }
 
-  return { search, favoritesOnly, sort, items, visible, find, create, update, toggleFavorite }
+  function remove(id: number) {
+    const project = find(id)
+    if (project?.coverUrl) URL.revokeObjectURL(project.coverUrl)
+    items.value = items.value.filter(item => item.id !== id)
+  }
+
+  return { search, favoritesOnly, sort, items, visible, find, create, update, toggleFavorite, remove }
 })
