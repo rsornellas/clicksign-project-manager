@@ -4,6 +4,6 @@ useHead({ title: 'Projetos' })
 
 <template>
   <section>
-    <h1 class="text-3xl font-bold text-red-500">Projetos</h1>
+    <h1 class="text-heading text-title">Projetos</h1>
   </section>
 </template>
