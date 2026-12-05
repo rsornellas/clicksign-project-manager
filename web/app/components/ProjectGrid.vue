@@ -1,28 +1,31 @@
 <script setup lang="ts">
 import { AnimatePresence, motion } from 'motion-v'
 import type { Project } from '~/stores/projects'
+import { enter, hidden, leave, shown } from '~/utils/motion'
 
-defineProps<{ projects: Project[]; highlight?: string }>()
+const props = defineProps<{ projects: Project[]; highlight?: string }>()
 
-const hidden = { opacity: 0, scale: 0.95 }
-const shown = { opacity: 1, scale: 1 }
-const transition = { duration: 0.15 }
+const leaving = ref(false)
+
+watch(() => props.projects.length, (length, previous) => {
+  leaving.value = length === 0 && previous > 0
+})
 </script>
 
 <template>
   <ul
-    v-if="projects.length"
+    v-if="projects.length || leaving"
     class="relative mt-[22px] mr-[42px] mb-[60px] ml-10 grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-x-8 gap-y-[34px]"
   >
-    <AnimatePresence mode="popLayout">
+    <AnimatePresence mode="popLayout" @exit-complete="leaving = false">
       <motion.li
         v-for="project in projects"
         :key="project.id"
         layout
         :initial="hidden"
-        :animate="shown"
-        :exit="hidden"
-        :transition="transition"
+        :animate="{ ...shown, transition: enter }"
+        :exit="{ ...hidden, transition: leave }"
+        :transition="enter"
       >
         <ProjectCard :project="project" :highlight="highlight" />
       </motion.li>

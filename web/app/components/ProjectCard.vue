@@ -28,7 +28,7 @@ function closeMenu() {
 
 function requestRemoval() {
   menu.close()
-  removal.request(props.project, toggle.value ?? undefined)
+  removal.request(props.project, toggle.value)
 }
 
 function onFocusout(event: FocusEvent) {

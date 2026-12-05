@@ -110,7 +110,9 @@
 - O helper que monta o app nos testes desmonta cada app ao fim do teste com `enableAutoUnmount` e limpa o Projeto pendente. Sem isso, os apps de testes anteriores ficavam no `document` e respondiam ao mesmo estado de remoção.
 - A grade usa `AnimatePresence` no modo `popLayout`: o card que sai deixa o fluxo na hora, e os outros deslizam para o lugar enquanto ele some. Por isso a lista tem `position: relative`.
 - Os cards também animam a entrada ao abrir a página. Desligar isso tiraria a animação do Projeto recém-criado, porque a listagem é montada de novo depois de salvar.
-- Quando a lista fica vazia, o último card sai sem animação, porque a grade dá lugar à mensagem de lista vazia na hora.
+- Quando a grade fica vazia, o último card anima a saída e só depois aparece "Nenhum projeto encontrado". Vale na busca e com o filtro de favoritos. Na listagem, ao remover o último Projeto, a página troca para o estado vazio na hora: esperar a animação ali faria o foco ir para o título "Projetos" e se perder quando a página trocasse.
+- A animação de entrada e saída fica em `utils/motion.ts`, usada pelo modal e pela grade.
+- Se o usuário aperta Esc duas vezes seguidas, o Chrome fecha o `<dialog>` na segunda sem deixar a página impedir, e a saída do modal é cortada. É uma proteção do navegador contra páginas que prendem o usuário, então não tem como evitar. O fechamento e o foco continuam certos.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy

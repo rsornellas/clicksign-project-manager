@@ -84,9 +84,7 @@ export const useProjectsStore = defineStore('projects', () => {
 
   function remove(id: number) {
     const project = find(id)
-    if (!project) return
-
-    if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)
+    if (project?.coverUrl) URL.revokeObjectURL(project.coverUrl)
     items.value = items.value.filter(item => item.id !== id)
   }
 

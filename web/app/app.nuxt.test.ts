@@ -10,16 +10,23 @@ const project = {
   endDate: '2026-03-20',
 }
 
-describe('App', () => {
-  beforeEach(() => {
-    freshPinia()
-    stubObjectUrls()
-  })
+beforeEach(() => {
+  freshPinia()
+  stubObjectUrls()
+})
 
+function seed() {
+  const store = useProjectsStore()
+  store.create(project)
+  store.create({ ...project, name: 'Projeto Órion' })
+  return store
+}
+
+const toggles = (app: VueWrapper) => app.findAll('button[aria-label="Opções do projeto"]')
+
+describe('App', () => {
   it('mostra o topo e a listagem com os projetos em /', async () => {
-    const store = useProjectsStore()
-    store.create(project)
-    store.create({ ...project, name: 'Projeto Órion' })
+    seed()
 
     const app = await mountApp('/')
 
@@ -37,24 +44,46 @@ describe('App', () => {
   })
 })
 
-describe('Remover projeto', () => {
-  beforeEach(() => {
-    freshPinia()
-    stubObjectUrls()
+describe('Menu do card', () => {
+  it('tem Editar e Remover e navega entre eles pelo teclado', async () => {
+    seed()
+    const app = await mountApp('/')
+    const focused = () => document.activeElement?.textContent?.trim()
+
+    await toggles(app)[0]!.trigger('keydown', { key: 'ArrowUp' })
+    expect(app.findAll('[role="menuitem"]').map(item => item.text())).toEqual(['Editar', 'Remover'])
+    expect(focused()).toBe('Remover')
+
+    const menu = app.get('[role="menu"]')
+    await menu.trigger('keydown', { key: 'ArrowDown' })
+    expect(focused()).toBe('Editar')
+
+    await menu.trigger('keydown', { key: 'ArrowUp' })
+    expect(focused()).toBe('Remover')
+
+    await menu.trigger('keydown', { key: 'Home' })
+    expect(focused()).toBe('Editar')
+
+    await menu.trigger('keydown', { key: 'End' })
+    expect(focused()).toBe('Remover')
   })
+})
 
-  function seed() {
-    const store = useProjectsStore()
-    store.create(project)
-    store.create({ ...project, name: 'Projeto Órion' })
-    return store
-  }
-
+describe('Remover projeto', () => {
   async function openRemoval(app: VueWrapper, index: number) {
-    await app.findAll('button[aria-label="Opções do projeto"]')[index]!.trigger('click')
+    await toggles(app)[index]!.trigger('click')
     const items = app.findAll('[role="menu"] [role="menuitem"]')
     await items.find(item => item.text() === 'Remover')!.trigger('click')
     await flushPromises()
+  }
+
+  function modalButton(app: VueWrapper, text: string) {
+    return app.get('[role="alertdialog"]').findAll('button').find(item => item.text() === text)!
+  }
+
+  async function waitModalClosed(app: VueWrapper) {
+    const dialog = app.get('[role="alertdialog"]').element as HTMLDialogElement
+    await vi.waitFor(() => expect(dialog.open).toBe(false))
   }
 
   it('abre o modal com o nome do projeto a partir do menu do card', async () => {
@@ -71,38 +100,30 @@ describe('Remover projeto', () => {
     expect(dialog.text()).toContain('Projeto Órion')
   })
 
-  function button(app: VueWrapper, text: string) {
-    return app.get('[role="alertdialog"]').findAll('button').find(item => item.text() === text)!
-  }
-
-  async function closed(app: VueWrapper) {
-    const dialog = app.get('[role="alertdialog"]').element as HTMLDialogElement
-    await vi.waitFor(() => expect(dialog.open).toBe(false))
-  }
-
   it('remove o projeto ao confirmar', async () => {
     seed()
     const app = await mountApp('/')
 
     await openRemoval(app, 1)
-    await button(app, 'Confirmar').trigger('click')
-    await closed(app)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await waitModalClosed(app)
 
     expect(app.get('h1').text()).toContain('(1)')
     expect(app.text()).not.toContain('Projeto Órion')
     expect(app.text()).toContain('Projeto Iridium')
   })
 
-  it('mantém o projeto ao cancelar', async () => {
+  it('mantém o projeto ao cancelar e devolve o foco aos três pontos', async () => {
     seed()
     const app = await mountApp('/')
 
     await openRemoval(app, 1)
-    await button(app, 'Cancelar').trigger('click')
-    await closed(app)
+    await modalButton(app, 'Cancelar').trigger('click')
+    await waitModalClosed(app)
 
     expect(app.get('h1').text()).toContain('(2)')
     expect(app.text()).toContain('Projeto Órion')
+    expect(document.activeElement).toBe(toggles(app)[1]!.element)
   })
 
   it('remove pelo card do resultado da busca', async () => {
@@ -111,8 +132,8 @@ describe('Remover projeto', () => {
 
     await openRemoval(app, 0)
     expect(app.get('[role="alertdialog"]').text()).toContain('Projeto Órion')
-    await button(app, 'Confirmar').trigger('click')
-    await closed(app)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await waitModalClosed(app)
 
     expect(useProjectsStore().items.map(p => p.name)).toEqual(['Projeto Iridium'])
   })
@@ -123,17 +144,17 @@ describe('Remover projeto', () => {
 
     await openRemoval(app, 1)
 
-    expect(document.activeElement).toBe(button(app, 'Cancelar').element)
+    expect(document.activeElement).toBe(modalButton(app, 'Cancelar').element)
   })
 
   it('fecha no Esc sem remover e devolve o foco aos três pontos', async () => {
     seed()
     const app = await mountApp('/')
-    const toggle = app.findAll('button[aria-label="Opções do projeto"]')[1]!
+    const toggle = toggles(app)[1]!
 
     await openRemoval(app, 1)
     await app.get('[role="alertdialog"]').trigger('cancel')
-    await closed(app)
+    await waitModalClosed(app)
 
     expect(app.text()).toContain('Projeto Órion')
     expect(toggle.attributes('aria-expanded')).toBe('false')
@@ -145,8 +166,8 @@ describe('Remover projeto', () => {
     const app = await mountApp('/')
 
     await openRemoval(app, 1)
-    await button(app, 'Confirmar').trigger('click')
-    await closed(app)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await waitModalClosed(app)
 
     expect(document.activeElement).toBe(app.get('h1').element)
   })
@@ -162,9 +183,10 @@ describe('Remover projeto', () => {
     expect((dialog.element as HTMLDialogElement).open).toBe(true)
 
     await dialog.get('div[aria-hidden="true"]').trigger('click')
-    await closed(app)
+    await waitModalClosed(app)
 
     expect(app.text()).toContain('Projeto Órion')
+    expect(document.activeElement).toBe(toggles(app)[1]!.element)
   })
 
   it('mostra o estado vazio ao remover o último projeto', async () => {
@@ -172,8 +194,8 @@ describe('Remover projeto', () => {
     const app = await mountApp('/')
 
     await openRemoval(app, 0)
-    await button(app, 'Confirmar').trigger('click')
-    await closed(app)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await waitModalClosed(app)
 
     expect(app.get('h1').text()).toBe('Nenhum projeto')
     expect(document.activeElement).toBe(app.get('h1').element)
@@ -184,12 +206,12 @@ describe('Remover projeto', () => {
     const app = await mountApp('/busca?q=orion')
 
     await openRemoval(app, 0)
-    await button(app, 'Confirmar').trigger('click')
-    await closed(app)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await waitModalClosed(app)
 
     expect(useRoute().fullPath).toBe('/busca?q=orion')
     expect(app.get('h1').text()).toBe('Resultado da busca')
-    expect(app.text()).toContain('Nenhum projeto encontrado')
+    await vi.waitFor(() => expect(app.text()).toContain('Nenhum projeto encontrado'))
     expect(document.activeElement).toBe(app.get('h1').element)
   })
 
@@ -205,8 +227,8 @@ describe('Remover projeto', () => {
     expect(names()).toEqual(['Gama Sul', 'Projeto Órion'])
 
     await openRemoval(app, 1)
-    await button(app, 'Confirmar').trigger('click')
-    await closed(app)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await waitModalClosed(app)
 
     expect(names()).toEqual(['Gama Sul'])
     expect(app.get('h1').text()).toContain('(2)')

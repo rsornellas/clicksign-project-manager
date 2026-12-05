@@ -1,12 +1,12 @@
 import type { Project } from '~/stores/projects'
 
 const pending = shallowRef<Project>()
-let origin: HTMLElement | undefined
+let origin: HTMLElement | null = null
 
 export function useProjectRemoval() {
   const store = useProjectsStore()
 
-  function request(project: Project, from?: HTMLElement) {
+  function request(project: Project, from: HTMLElement | null) {
     pending.value = project
     origin = from
   }
@@ -16,15 +16,15 @@ export function useProjectRemoval() {
   }
 
   function confirm() {
-    if (pending.value) store.remove(pending.value.id)
+    store.remove(pending.value!.id)
     pending.value = undefined
-    origin = undefined
+    origin = null
   }
 
   function restoreFocus() {
     const target = origin ?? document.querySelector<HTMLElement>('main h1')
     target?.focus()
-    origin = undefined
+    origin = null
   }
 
   return { pending: readonly(pending), request, cancel, confirm, restoreFocus }

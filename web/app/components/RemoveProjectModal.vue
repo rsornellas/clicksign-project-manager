@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { AnimatePresence, motion } from 'motion-v'
+import { enter, hidden, leave, shown } from '~/utils/motion'
 
 const removal = useProjectRemoval()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const cancelButton = useTemplateRef<HTMLButtonElement>('cancelButton')
 const titleId = useId()
 const descriptionId = useId()
-
-const enter = { duration: 0.15, ease: 'easeOut' } as const
-const leave = { duration: 0.15, ease: 'easeIn' } as const
 
 watch(removal.pending, async (project) => {
   if (!project || dialog.value?.open) return
@@ -49,9 +47,9 @@ function onExitComplete() {
         v-if="removal.pending.value"
         key="box"
         class="fixed inset-0 m-auto h-fit w-[582px] max-w-[calc(100vw-32px)] rounded-md bg-surface px-8 pt-12 pb-8 text-center shadow-default"
-        :initial="{ opacity: 0, scale: 0.95 }"
-        :animate="{ opacity: 1, scale: 1, transition: enter }"
-        :exit="{ opacity: 0, scale: 0.95, transition: leave }"
+        :initial="hidden"
+        :animate="{ ...shown, transition: enter }"
+        :exit="{ ...hidden, transition: leave }"
       >
         <span class="absolute -top-8 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-white shadow-default">
           <IconTrash />
