@@ -25,13 +25,13 @@ Só escreve código de aplicação quando o pedido for explícito.
 - Testes no nível mais alto: página montada pela rota com o store real. Componente não ganha teste isolado se a página cobre.
 - A API entra só depois de todas as telas. Até lá os dados passam pelas actions do store Pinia de projetos.
 - Use os termos do `GLOSSARY.md` (Projeto, Capa, Favorito, Remoção).
-- Commits em Conventional Commits com escopo: `feat(web):`, `test(web):`, `docs:`. Uma branch `feat/<slug>` por funcionalidade.
+- Commits em Conventional Commits com escopo: `feat(web):`, `test(web):`, `docs:`. Uma branch por mudança (`feat/<slug>`, `docs/<slug>`) e PR para a `main`.
 
 ## Limites
 
 - Sempre: rodar `npm test` em `web/` e revisar o diff antes de dar algo como pronto.
-- Pergunte antes: adicionar dependência, mudar o fluxo de spec, criar ADR, mexer na `main`.
-- Nunca: commitar `.env` ou credenciais, fazer push sem pedido, apagar specs ou decisões.
+- Pergunte antes: adicionar dependência, mudar o fluxo de spec, criar ADR.
+- Nunca: commitar direto na `main`, commitar `.env` ou credenciais, fazer push sem pedido, apagar specs ou decisões.
 
 ## Quando precisar
 
