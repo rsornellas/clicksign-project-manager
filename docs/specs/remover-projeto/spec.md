@@ -1,6 +1,6 @@
 # Remover projeto
 
-Status: ready-for-agent
+Status: implementada
 Figma: frames "Remover Projeto - Desktop", "Menu Opções Aberto - Lista - Desktop"
 
 ## Problem Statement
