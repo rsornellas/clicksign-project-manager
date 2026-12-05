@@ -9,6 +9,7 @@ const menu = useProjectMenu()
 const menuId = useId()
 const toggle = useTemplateRef<HTMLButtonElement>('toggle')
 const menuList = useTemplateRef<HTMLElement>('menuList')
+const menuRoot = useTemplateRef<HTMLElement>('menuRoot')
 
 const menuItems = () => [...(menuList.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
 
@@ -28,9 +29,17 @@ function onFocusout(event: FocusEvent) {
   if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) menu.close()
 }
 
-onBeforeUnmount(menu.close)
+function onPointerdownOutside(event: PointerEvent) {
+  if (!menuRoot.value?.contains(event.target as Node)) menu.close()
+}
 
 function onToggleKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && menu.open.value) {
+    event.preventDefault()
+    closeMenu()
+    return
+  }
+
   const focus = { Enter: 'first', ' ': 'first', ArrowDown: 'first', ArrowUp: 'last' } as const
   const target = focus[event.key as keyof typeof focus]
   if (!target) return
@@ -56,6 +65,16 @@ function onMenuKeydown(event: KeyboardEvent) {
   event.preventDefault()
   action()
 }
+
+watch(menu.open, (open) => {
+  if (open) document.addEventListener('pointerdown', onPointerdownOutside)
+  else document.removeEventListener('pointerdown', onPointerdownOutside)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onPointerdownOutside)
+  menu.close()
+})
 </script>
 
 <template>
@@ -75,7 +94,7 @@ function onMenuKeydown(event: KeyboardEvent) {
           <IconStar :filled="project.favorite" />
         </button>
 
-        <div class="relative" @focusout="onFocusout">
+        <div ref="menuRoot" class="relative" @focusout="onFocusout">
           <button
             ref="toggle"
             type="button"

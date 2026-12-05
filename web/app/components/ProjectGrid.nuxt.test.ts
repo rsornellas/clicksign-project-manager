@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { Project } from '~/stores/projects'
 import type { VueWrapper } from '@vue/test-utils'
@@ -80,5 +81,35 @@ describe('Menu de opções do card', () => {
     await toggle.trigger('focusout', { relatedTarget: item.element })
 
     expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+  it('fecha ao clicar fora, mesmo sem foco dentro do menu', async () => {
+    const grid = await mountGrid()
+    const toggle = toggles(grid)[0]!
+    await toggle.trigger('click')
+
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await nextTick()
+
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('não fecha ao clicar dentro do menu', async () => {
+    const grid = await mountGrid()
+    const toggle = toggles(grid)[0]!
+    await toggle.trigger('click')
+
+    await grid.get('[role="menuitem"]').trigger('pointerdown')
+
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('fecha com Esc nos três pontos quando aberto pelo mouse', async () => {
+    const grid = await mountGrid()
+    const toggle = toggles(grid)[0]!
+    await toggle.trigger('click')
+
+    await toggle.trigger('keydown', { key: 'Escape' })
+
+    expect(toggle.attributes('aria-expanded')).toBe('false')
   })
 })
