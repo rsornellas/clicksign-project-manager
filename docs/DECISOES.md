@@ -9,6 +9,12 @@
 - **Zod** no formulário. Um schema só valida e gera o tipo TypeScript. A validação de verdade continua na API.
 - **Fontes via `@nuxt/fonts`.** Servidas pelo próprio app, sem chamada ao Google no navegador.
 
+## Processo
+
+- Spec-driven development: entrevista, spec, tickets, TDD e revisão (detalhes no README).
+- A spec guarda escopo e critérios de aceite. Este arquivo continua sendo o log curto do porquê de cada decisão.
+- As specs ficam em `docs/specs/`, versionadas, e não em `.scratch/`, para quem avalia o teste conseguir ler.
+
 ## API
 
 - Busca, filtro e ordenação ficam no backend: `GET /projects?q=&favorite=&sort=`.
