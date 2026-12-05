@@ -5,12 +5,65 @@ import { highlight as highlightParts } from '~/utils/highlight'
 defineProps<{ project: Project; highlight?: string }>()
 
 const store = useProjectsStore()
+const menu = useProjectMenu()
+const menuId = useId()
+const toggle = useTemplateRef<HTMLButtonElement>('toggle')
+const menuList = useTemplateRef<HTMLElement>('menuList')
+
+const menuItems = () => [...(menuList.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+
+async function openMenu(focus: 'first' | 'last') {
+  menu.show()
+  await nextTick()
+  const items = menuItems()
+  items[focus === 'first' ? 0 : items.length - 1]?.focus()
+}
+
+function closeMenu() {
+  menu.close()
+  toggle.value?.focus()
+}
+
+function onFocusout(event: FocusEvent) {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) menu.close()
+}
+
+onBeforeUnmount(menu.close)
+
+function onToggleKeydown(event: KeyboardEvent) {
+  const focus = { Enter: 'first', ' ': 'first', ArrowDown: 'first', ArrowUp: 'last' } as const
+  const target = focus[event.key as keyof typeof focus]
+  if (!target) return
+  event.preventDefault()
+  openMenu(target)
+}
+
+function onMenuKeydown(event: KeyboardEvent) {
+  const items = menuItems()
+  const current = items.indexOf(document.activeElement as HTMLElement)
+  const focusAt = (index: number) => items[(index + items.length) % items.length]?.focus()
+
+  const actions: Record<string, () => void> = {
+    ArrowDown: () => focusAt(current + 1),
+    ArrowUp: () => focusAt(current - 1),
+    Home: () => focusAt(0),
+    End: () => focusAt(items.length - 1),
+    Escape: closeMenu,
+  }
+
+  const action = actions[event.key]
+  if (!action) return
+  event.preventDefault()
+  action()
+}
 </script>
 
 <template>
   <article class="w-full min-w-0">
-    <div class="relative aspect-[346/231] overflow-hidden rounded-t-xl">
-      <img :src="project.coverUrl ?? '/images/cover-placeholder.png'" alt="" class="size-full object-cover">
+    <div class="relative">
+      <div class="aspect-[346/231] overflow-hidden rounded-t-xl">
+        <img :src="project.coverUrl ?? '/images/cover-placeholder.png'" alt="" class="size-full object-cover">
+      </div>
 
       <div class="absolute right-4 bottom-[17px] flex items-center gap-6">
         <button
@@ -22,14 +75,45 @@ const store = useProjectsStore()
           <IconStar :filled="project.favorite" />
         </button>
 
-        <button
-          type="button"
-          aria-label="Opções do projeto"
-          aria-haspopup="menu"
-          class="flex size-8 items-center justify-center rounded-full bg-white text-primary shadow-default"
-        >
-          <IconDots />
-        </button>
+        <div class="relative" @focusout="onFocusout">
+          <button
+            ref="toggle"
+            type="button"
+            aria-label="Opções do projeto"
+            aria-haspopup="menu"
+            :aria-expanded="menu.open.value"
+            :aria-controls="menu.open.value ? menuId : undefined"
+            class="flex size-8 items-center justify-center rounded-full bg-white text-primary shadow-default"
+            @click="menu.open.value ? menu.close() : menu.show()"
+            @keydown="onToggleKeydown"
+          >
+            <IconDots />
+          </button>
+
+          <div v-if="menu.open.value" class="absolute top-full right-[2px] z-10 mt-1 w-60">
+            <svg width="16" height="12" viewBox="0 0 16 12" class="ml-auto mr-[7px] block text-white" aria-hidden="true">
+              <path d="M8 0L16 12H0Z" fill="currentColor" />
+            </svg>
+            <div
+              :id="menuId"
+              ref="menuList"
+              role="menu"
+              aria-label="Opções do projeto"
+              class="-mt-[5px] overflow-hidden rounded-md bg-white shadow-default"
+              @keydown="onMenuKeydown"
+            >
+              <NuxtLink
+                :to="`/projects/${project.id}/edit`"
+                role="menuitem"
+                tabindex="-1"
+                class="flex h-[52px] items-center gap-3 px-5 text-base leading-4 text-primary outline-none hover:bg-background focus:bg-background"
+              >
+                <IconEdit />
+                Editar
+              </NuxtLink>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

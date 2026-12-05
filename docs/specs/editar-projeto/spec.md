@@ -1,6 +1,6 @@
 # Editar projeto
 
-Status: ready-for-agent
+Status: implementada
 Figma: frames "Editar Projeto - Desktop", "Menu Opções Aberto - Lista - Desktop"
 
 ## Problem Statement

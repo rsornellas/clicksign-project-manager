@@ -81,8 +81,10 @@
 - Depois de salvar a edição, o usuário volta para a listagem, mesmo que tenha vindo da busca. Igual à criação.
 - Os três pontos do card abrem um menu. No Figma ele tem "Editar" e "Remover", mas por enquanto só tem "Editar". "Remover" entra junto com o modal de remoção, para não aparecer um botão que não faz nada.
 - O menu segue o padrão menu button do APG: setas, Home/End, Enter ativa, Esc fecha e devolve o foco aos três pontos. Fecha também ao clicar fora. O item ativo ganha o fundo `background`, como no select, porque o Figma não desenha hover.
-- Só um menu fica aberto por vez. Ele fica fora do `overflow-hidden` da capa para não ser cortado e aparece por cima do card de baixo.
+- Só um menu fica aberto por vez. Ele fica fora do `overflow-hidden` da capa para não ser cortado e aparece por cima do card de baixo. Qual card está com o menu aberto fica num composable de módulo, não no store de projetos, porque é estado de interface e não dado do projeto. A chave é a instância do card, não o id do projeto, porque o mesmo projeto pode aparecer em mais de um card (listagem e busca). O menu fecha quando o card sai da tela, para não reaparecer aberto ao voltar da edição.
 - O menu vem no `ProjectCard`, então também funciona nos cards do resultado da busca.
+- O menu fecha quando o foco sai dele, do mesmo jeito que o select de ordenação. O foco vai de fato para o item (padrão menu do APG), em vez de usar `aria-activedescendant` como o select, porque os itens são links e botões que já ativam com Enter.
+- O menu tem 240px, raio de 8px e a sombra padrão, com a seta de 16×12 do Figma sob os três pontos. Cada item tem 52px de altura, para o fundo de hover e de foco cobrir a linha inteira.
 - Editar não muda o id nem o favorito. A posição na listagem pode mudar, porque a ordenação é recalculada.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
