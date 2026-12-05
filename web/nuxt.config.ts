@@ -4,6 +4,10 @@ export default defineNuxtConfig({
   ssr: false,
   modules: ['@pinia/nuxt', '@nuxt/fonts'],
   css: ['~/assets/css/main.css'],
+  components: [
+    { path: '~/components/icons', pathPrefix: false },
+    '~/components',
+  ],
   fonts: {
     families: [
       { name: 'Encode Sans Semi Expanded', provider: 'google', weights: [400, 500, 600, 700] },
