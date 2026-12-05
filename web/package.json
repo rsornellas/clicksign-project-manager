@@ -7,7 +7,8 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "test": "vitest run"
   },
   "dependencies": {
     "@nuxt/fonts": "^1.2.2",
@@ -19,5 +20,8 @@
     "vue": "^3.5.46",
     "vue-router": "^5.5.3",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
