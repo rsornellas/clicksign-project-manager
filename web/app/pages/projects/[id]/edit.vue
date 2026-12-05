@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ProjectInput } from '~/schemas/project'
+import type { ProjectChanges } from '~/schemas/project'
 
 useHead({ title: 'Editar projeto' })
 definePageMeta({ search: false })
@@ -11,7 +11,7 @@ const project = store.find(id)
 
 if (!project) await navigateTo('/', { replace: true })
 
-async function save(changes: ProjectInput) {
+async function save(changes: ProjectChanges) {
   store.update(id, changes)
   await navigateTo('/')
 }

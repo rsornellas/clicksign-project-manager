@@ -1,27 +1,27 @@
 <script setup lang="ts">
-import { isValidCover, projectSchema, type ProjectInput } from '~/schemas/project'
+import { isValidCover, projectSchema, type ProjectChanges } from '~/schemas/project'
 import type { Project } from '~/stores/projects'
 
 type Field = 'name' | 'client' | 'startDate' | 'endDate'
 
 const props = defineProps<{ project?: Project }>()
-const emit = defineEmits<{ submit: [project: ProjectInput] }>()
+const emit = defineEmits<{ submit: [changes: ProjectChanges] }>()
 
 const form = reactive({
   name: props.project?.name ?? '',
   client: props.project?.client ?? '',
   startDate: props.project?.startDate ?? '',
   endDate: props.project?.endDate ?? '',
-  cover: undefined as File | undefined,
+  cover: undefined as File | null | undefined,
 })
 
 const touched = reactive(new Set<Field>())
 const fileInput = ref<HTMLInputElement>()
 const coverError = ref('')
 const fileUrl = ref('')
-const coverUrl = computed(() => fileUrl.value || props.project?.coverUrl || '')
+const coverUrl = computed(() => fileUrl.value || (form.cover === undefined && props.project?.coverUrl) || '')
 
-const result = computed(() => projectSchema.safeParse(form))
+const result = computed(() => projectSchema.safeParse({ ...form, cover: form.cover ?? undefined }))
 
 const errors = computed(() => {
   const messages: Partial<Record<Field, string>> = {}
@@ -67,7 +67,7 @@ function onDrop(event: DragEvent) {
 }
 
 function removeCover() {
-  form.cover = undefined
+  form.cover = null
 }
 
 watch(() => form.cover, (file) => {
@@ -80,7 +80,7 @@ onBeforeUnmount(() => {
 })
 
 function submit() {
-  if (result.value.success) emit('submit', result.value.data)
+  if (result.value.success) emit('submit', { ...result.value.data, cover: form.cover })
 }
 </script>
 

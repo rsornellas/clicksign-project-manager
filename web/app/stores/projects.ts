@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { ProjectInput } from '~/schemas/project'
+import type { ProjectChanges, ProjectInput } from '~/schemas/project'
 import { fold } from '../utils/highlight'
 
 export type Project = ProjectInput & {
@@ -65,9 +65,16 @@ export const useProjectsStore = defineStore('projects', () => {
     return items.value.find(item => item.id === id)
   }
 
-  function update(id: number, { cover, ...fields }: ProjectInput) {
+  function update(id: number, { cover, ...fields }: ProjectChanges) {
     const project = find(id)
-    if (project) Object.assign(project, fields)
+    if (!project) return
+
+    Object.assign(project, fields)
+    if (cover !== undefined) {
+      if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)
+      project.cover = cover ?? undefined
+      project.coverUrl = cover ? URL.createObjectURL(cover) : undefined
+    }
   }
 
   function toggleFavorite(id: number) {

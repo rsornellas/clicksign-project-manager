@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { ProjectInput } from '~/schemas/project'
+import type { ProjectChanges } from '~/schemas/project'
 
 useHead({ title: 'Novo projeto' })
 definePageMeta({ search: false })
 
 const store = useProjectsStore()
 
-async function create(project: ProjectInput) {
-  store.create(project)
+async function create(project: ProjectChanges) {
+  store.create({ ...project, cover: project.cover ?? undefined })
   await navigateTo('/')
 }
 </script>

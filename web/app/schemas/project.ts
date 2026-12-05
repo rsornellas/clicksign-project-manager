@@ -35,3 +35,5 @@ export const projectSchema = fields.refine(data => data.endDate >= data.startDat
 })
 
 export type ProjectInput = z.infer<typeof projectSchema>
+
+export type ProjectChanges = Omit<ProjectInput, 'cover'> & { cover?: File | null }

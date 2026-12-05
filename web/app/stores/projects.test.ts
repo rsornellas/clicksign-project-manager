@@ -227,4 +227,16 @@ describe('useProjectsStore.update', () => {
 
     expect(store.visible.map(p => p.name)).toEqual(['Beta Norte', 'Gama Sul'])
   })
+  it('libera a URL da capa antiga ao remover ou trocar', () => {
+    const store = useProjectsStore()
+    const revoke = vi.spyOn(URL, 'revokeObjectURL')
+    const { id, coverUrl: first } = store.create({ ...input, cover: new File(['x'], 'capa.png', { type: 'image/png' }) })
+
+    store.update(id, { ...input, cover: new File(['y'], 'nova.png', { type: 'image/png' }) })
+    const second = store.find(id)?.coverUrl
+    store.update(id, { ...input, cover: null })
+
+    expect(revoke.mock.calls).toEqual([[first], [second]])
+    revoke.mockRestore()
+  })
 })

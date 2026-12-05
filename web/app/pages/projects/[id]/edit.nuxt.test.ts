@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import type { VueWrapper } from '@vue/test-utils'
 import EditProjectPage from './edit.vue'
 
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }))
@@ -10,6 +11,12 @@ const project = {
   client: 'Clicksign',
   startDate: '2026-01-10',
   endDate: '2026-03-20',
+}
+
+async function chooseCover(page: VueWrapper, file: File) {
+  const input = page.get('input[type="file"]')
+  Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+  await input.trigger('change')
 }
 
 function mountPage(id: number) {
@@ -84,5 +91,29 @@ describe('Editar projeto', () => {
 
     await page.get('form').trigger('submit')
     expect(store.find(id)?.coverUrl).toBe('blob:capa')
+  })
+  it('remove a capa', async () => {
+    const store = useProjectsStore()
+    const { id } = store.create({ ...project, cover: new File(['capa'], 'capa.png', { type: 'image/png' }) })
+    const page = await mountPage(id)
+
+    await page.get('button[aria-label="Remover capa"]').trigger('click')
+    expect(page.find('img[alt="Capa do projeto"]').exists()).toBe(false)
+
+    await page.get('form').trigger('submit')
+    expect(store.find(id)?.coverUrl).toBeUndefined()
+  })
+  it('troca a capa por outra', async () => {
+    const store = useProjectsStore()
+    const { id } = store.create({ ...project, cover: new File(['capa'], 'capa.png', { type: 'image/png' }) })
+    const page = await mountPage(id)
+    vi.mocked(URL.createObjectURL).mockReturnValue('blob:nova')
+
+    await page.get('button[aria-label="Remover capa"]').trigger('click')
+    await chooseCover(page, new File(['nova'], 'nova.jpg', { type: 'image/jpeg' }))
+    expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:nova')
+
+    await page.get('form').trigger('submit')
+    expect(store.find(id)?.coverUrl).toBe('blob:nova')
   })
 })

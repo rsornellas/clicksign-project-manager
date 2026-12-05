@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] `ProjectForm` emite a Capa em três estados: `undefined` mantém, `null` remove e `File` troca. Na edição, remover esconde a prévia da Capa atual.
-- [ ] Store: `update` com Capa `null` deixa o Projeto sem Capa e revoga a URL temporária antiga.
-- [ ] Store: `update` com um `File` gera uma nova URL e revoga a antiga.
-- [ ] Página: remover a Capa e salvar faz o card mostrar a capa padrão na listagem.
-- [ ] Página: remover, escolher outra Capa (clicando ou arrastando) e salvar faz o card mostrar a nova.
-- [ ] A nova Capa segue as regras da criação: .jpg ou .png de até 5 MB, com a mesma mensagem de erro.
+- [x] `ProjectForm` emite a Capa em três estados: `undefined` mantém, `null` remove e `File` troca. Na edição, remover esconde a prévia da Capa atual.
+- [x] Store: `update` com Capa `null` deixa o Projeto sem Capa e revoga a URL temporária antiga.
+- [x] Store: `update` com um `File` gera uma nova URL e revoga a antiga.
+- [x] Página: remover a Capa e salvar faz o card mostrar a capa padrão na listagem.
+- [x] Página: remover, escolher outra Capa (clicando ou arrastando) e salvar faz o card mostrar a nova.
+- [x] A nova Capa segue as regras da criação: .jpg ou .png de até 5 MB, com a mesma mensagem de erro.
