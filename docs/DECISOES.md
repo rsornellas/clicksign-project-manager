@@ -32,10 +32,26 @@
 - A busca preenchida usa o mesmo raio de 16px da aberta, porque o Figma não define raio para ela.
 - "Novo projeto" é um link para `/projects/new`, porque leva a outra página. A rota entra junto com o formulário.
 - O layout não tem largura máxima. Cada página define o próprio espaçamento, como no Figma.
+- O Figma vale sobre qualquer decisão minha. Onde ele não desenha algo, reaproveito um padrão que ele já tem.
+- A página de criação esconde a lupa com `definePageMeta({ search: false })`. O Topbar lê isso da rota, porque o layout renderiza o Topbar sem props.
+- O raio dos inputs segue cada tela do Figma, que não é consistente: na criação, os de texto têm 8px e os de data 4px, e na tela de validações tudo tem 4px. Por isso o input de texto passa a 4px quando entra em erro.
+- Nome exige duas palavras e cliente exige uma, como dizem as mensagens do Figma. Palavra é o que sobra ao separar o texto por qualquer espaço em branco.
+- Datas no passado são válidas, porque a listagem ordena projetos já encerrados. A data final precisa ser igual ou posterior à inicial, e o erro aparece nela. O exemplo do Figma com as duas datas em 01/01/2000 é só ilustração do estado de erro.
+- As datas são comparadas como texto `YYYY-MM-DD`, sem `new Date`, para o fuso não deslocar um dia.
+- O erro de cada campo aparece depois que o usuário sai dele. O botão fica desabilitado até o formulário ficar válido.
+- O Figma não desenha o foco dos inputs. Uso a borda `primary`, a mesma cor da busca aberta, para quem navega pelo teclado ver onde está. Em erro, a borda continua vermelha.
+- O input de data é o nativo do navegador. O ícone do navegador fica transparente por cima do ícone do Figma, e o "dd/mm/aaaa" fica escondido enquanto o campo está vazio e sem foco, porque o Figma mostra o campo vazio.
+- A capa aceita .jpg e .png de até 5 MB, por seleção ou arrastando o arquivo. O limite e a mensagem de erro são decisões minhas: o Figma não desenha esse estado, então usei o mesmo estilo dos outros erros.
+- Com a capa escolhida, a imagem substitui a dropzone e só tem o botão de remover, como no Figma. Para trocar, o usuário remove e escolhe outra.
+- Os ícones usam o path exportado do Figma dentro de componentes Vue, com `fill="currentColor"` no lugar da máscara. Assim a cor vem da classe e não fica presa no `#717171`.
+- O tracejado da dropzone usa `border-dashed`. Não é idêntico ao "2, 2" do Figma, mas a diferença quase não aparece.
+- Até a API existir, salvar guarda o projeto no store e volta para a listagem.
+- O "Voltar" sai sem pedir confirmação, porque o Figma não tem esse modal.
 
 ## Testes, infra e deploy
 
 - RSpec na API, Vitest e Cypress no front, rodando no GitHub Actions.
+- O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
 - docker-compose sobe só Postgres e MinIO. Rails e Nuxt rodam direto na máquina.
 - Deploy: API no Render, front na Vercel, imagens no S3.
 

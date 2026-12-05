@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const store = useProjectsStore()
+const route = useRoute()
+const showSearch = computed(() => route.meta.search !== false)
 const { items: history, add: saveSearch, remove: removeSearch } = useSearchHistory()
 
 const open = ref(false)
@@ -47,7 +49,7 @@ function onFocusOut(event: FocusEvent) {
 <template>
   <header class="relative h-20">
     <div
-      v-if="open"
+      v-if="open && showSearch"
       class="absolute inset-x-0 top-0 z-50 overflow-hidden rounded-xl border-2 border-primary bg-surface shadow-default"
       @focusout="onFocusOut"
       @keydown.esc="close"
@@ -88,11 +90,12 @@ function onFocusOut(event: FocusEvent) {
       </ul>
     </div>
 
-    <div v-else-if="!store.search" class="flex h-full items-center justify-center border border-black bg-ink shadow-default">
+    <div v-else-if="!store.search || !showSearch" class="flex h-full items-center justify-center border border-black bg-ink shadow-default">
       <NuxtLink to="/">
         <img src="/images/logo.svg" alt="Gerenciador de Projetos" width="193" height="72">
       </NuxtLink>
       <button
+        v-if="showSearch"
         type="button"
         aria-label="Buscar"
         class="absolute top-1/2 right-16 -translate-y-1/2 text-white"
