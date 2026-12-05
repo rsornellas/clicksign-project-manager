@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion-v'
 
 const removal = useProjectRemoval()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const cancelButton = useTemplateRef<HTMLButtonElement>('cancelButton')
 const titleId = useId()
 const descriptionId = useId()
 
@@ -13,10 +14,13 @@ watch(removal.pending, async (project) => {
   if (!project || dialog.value?.open) return
   await nextTick()
   dialog.value?.showModal()
+  cancelButton.value?.focus()
 })
 
 function onExitComplete() {
-  if (!removal.pending.value) dialog.value?.close()
+  if (removal.pending.value) return
+  dialog.value?.close()
+  removal.restoreFocus()
 }
 </script>
 
@@ -33,6 +37,7 @@ function onExitComplete() {
       <motion.div
         v-if="removal.pending.value"
         key="backdrop"
+        aria-hidden="true"
         class="fixed inset-0 bg-overlay backdrop-blur-[10px]"
         :initial="{ opacity: 0 }"
         :animate="{ opacity: 1, transition: enter }"
@@ -63,6 +68,7 @@ function onExitComplete() {
 
         <div class="mt-8 flex gap-8">
           <button
+            ref="cancelButton"
             type="button"
             class="h-[52px] w-[226px] shrink-0 rounded-pill border border-primary text-button-lg text-primary"
             @click="removal.cancel()"

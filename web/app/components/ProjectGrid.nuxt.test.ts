@@ -116,4 +116,27 @@ describe('Menu de opções do card', () => {
 
     expect(toggle.attributes('aria-expanded')).toBe('false')
   })
+
+  it('tem Editar e Remover e navega entre eles pelo teclado', async () => {
+    const grid = await mountGrid()
+    const toggle = toggles(grid)[0]!
+    const focused = () => document.activeElement?.textContent?.trim()
+
+    await toggle.trigger('keydown', { key: 'ArrowUp' })
+    expect(grid.findAll('[role="menuitem"]').map(item => item.text())).toEqual(['Editar', 'Remover'])
+    expect(focused()).toBe('Remover')
+
+    const menu = grid.get('[role="menu"]')
+    await menu.trigger('keydown', { key: 'ArrowDown' })
+    expect(focused()).toBe('Editar')
+
+    await menu.trigger('keydown', { key: 'ArrowUp' })
+    expect(focused()).toBe('Remover')
+
+    await menu.trigger('keydown', { key: 'Home' })
+    expect(focused()).toBe('Editar')
+
+    await menu.trigger('keydown', { key: 'End' })
+    expect(focused()).toBe('Remover')
+  })
 })

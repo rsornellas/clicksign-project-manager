@@ -116,4 +116,54 @@ describe('Remover projeto', () => {
 
     expect(useProjectsStore().items.map(p => p.name)).toEqual(['Projeto Iridium'])
   })
+
+  it('abre com o foco em Cancelar', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await openRemoval(app, 1)
+
+    expect(document.activeElement).toBe(button(app, 'Cancelar').element)
+  })
+
+  it('fecha no Esc sem remover e devolve o foco aos três pontos', async () => {
+    seed()
+    const app = await mountApp('/')
+    const toggle = app.findAll('button[aria-label="Opções do projeto"]')[1]!
+
+    await openRemoval(app, 1)
+    await app.get('[role="alertdialog"]').trigger('cancel')
+    await closed(app)
+
+    expect(app.text()).toContain('Projeto Órion')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(toggle.element)
+  })
+
+  it('leva o foco ao título da página depois de remover', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await openRemoval(app, 1)
+    await button(app, 'Confirmar').trigger('click')
+    await closed(app)
+
+    expect(document.activeElement).toBe(app.get('h1').element)
+  })
+
+  it('fecha sem remover no clique no fundo, mas não no clique na caixa', async () => {
+    seed()
+    const app = await mountApp('/')
+    const dialog = app.get('[role="alertdialog"]')
+
+    await openRemoval(app, 1)
+    await dialog.get('h2').trigger('click')
+    await flushPromises()
+    expect((dialog.element as HTMLDialogElement).open).toBe(true)
+
+    await dialog.get('div[aria-hidden="true"]').trigger('click')
+    await closed(app)
+
+    expect(app.text()).toContain('Projeto Órion')
+  })
 })

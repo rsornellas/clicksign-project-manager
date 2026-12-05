@@ -103,6 +103,10 @@
 - Ao confirmar, o Projeto sai do store na hora. O modal e o card animam a saída juntos.
 - O texto do modal fica numa coluna de 366px, como no Figma, e o nome do Projeto quebra linha dentro dela. O botão "Confirmar" ocupa o resto da linha depois do "Cancelar" de 226px, o que dá os 260px do Figma.
 - O fundo do modal tem `backdrop-blur` de 10px sobre a cor `overlay`, como o "Background blur" do Figma.
+- O foco vai para "Cancelar" de forma explícita depois do `showModal()`, sem depender do foco automático do navegador.
+- Os títulos das páginas têm `tabindex="-1"` para receber o foco depois da Remoção. Como o foco vem por script, o contorno fica escondido.
+- O fundo escuro do modal é `aria-hidden`, porque só serve para fechar com o clique. Quem usa teclado fecha com Esc ou "Cancelar".
+- O helper que monta o app nos testes desmonta cada app ao fim do teste com `enableAutoUnmount` e limpa o Projeto pendente. Sem isso, os apps de testes anteriores ficavam no `document` e respondiam ao mesmo estado de remoção.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy
