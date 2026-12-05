@@ -25,6 +25,11 @@
 
 - O histórico das 5 últimas buscas fica no `localStorage`. É preferência do usuário, não precisa ir para a API.
 - Código sem comentários. O contexto fica aqui.
+- O logo é um SVG só, com o texto já convertido em path. Assim não preciso carregar a Encode Sans Expanded 400 só pra ele.
+- A busca dispara no Enter, a partir de 3 caracteres. Enter com o campo vazio limpa a busca.
+- O Figma não desenha como fechar a busca, então fecha com Esc ou clicando fora.
+- O "Pressione ENTER" está oculto no Figma. Usei como dica, que aparece quando o termo já tem 3 caracteres.
+- A busca preenchida usa o mesmo raio de 16px da aberta, porque o Figma não define raio para ela.
 
 ## Testes, infra e deploy
 
