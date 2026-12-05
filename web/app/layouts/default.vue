@@ -1,7 +1,7 @@
 <template>
-  <div class="min-h-screen bg-background">
+  <div class="flex min-h-screen flex-col bg-background">
     <Topbar />
-    <main class="mx-auto max-w-6xl px-6 py-8">
+    <main class="flex flex-1 flex-col">
       <slot />
     </main>
   </div>
