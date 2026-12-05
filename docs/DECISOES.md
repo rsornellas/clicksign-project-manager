@@ -107,6 +107,9 @@
 - Os títulos das páginas têm `tabindex="-1"` para receber o foco depois da Remoção. Como o foco vem por script, o contorno fica escondido.
 - O fundo escuro do modal é `aria-hidden`, porque só serve para fechar com o clique. Quem usa teclado fecha com Esc ou "Cancelar".
 - O helper que monta o app nos testes desmonta cada app ao fim do teste com `enableAutoUnmount` e limpa o Projeto pendente. Sem isso, os apps de testes anteriores ficavam no `document` e respondiam ao mesmo estado de remoção.
+- A grade usa `AnimatePresence` no modo `popLayout`: o card que sai deixa o fluxo na hora, e os outros deslizam para o lugar enquanto ele some. Por isso a lista tem `position: relative`.
+- Os cards também animam a entrada ao abrir a página. Desligar isso tiraria a animação do Projeto recém-criado, porque a listagem é montada de novo depois de salvar.
+- Quando a lista fica vazia, o último card sai sem animação, porque a grade dá lugar à mensagem de lista vazia na hora.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy
