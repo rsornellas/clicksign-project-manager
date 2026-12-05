@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useProjectsStore } from './projects'
 
@@ -54,5 +54,82 @@ describe('useProjectsStore.create', () => {
     store.create(original)
 
     expect(original).toEqual(input)
+  })
+})
+
+describe('useProjectsStore.toggleFavorite', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('favorita e desfavorita o projeto', () => {
+    const store = useProjectsStore()
+    const { id } = store.create(input)
+
+    store.toggleFavorite(id)
+    expect(store.items[0]?.favorite).toBe(true)
+
+    store.toggleFavorite(id)
+    expect(store.items[0]?.favorite).toBe(false)
+  })
+})
+
+describe('useProjectsStore.visible', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 5, 15, 12))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function seed() {
+    const store = useProjectsStore()
+    store.create({ ...input, name: 'Órion Beta', startDate: '2026-02-01', endDate: '2026-09-01' })
+    store.create({ ...input, name: 'Alfa Zeta', startDate: '2026-04-01', endDate: '2026-01-01' })
+    store.create({ ...input, name: 'Delta Sul', startDate: '2026-03-01', endDate: '2026-07-01' })
+    store.create({ ...input, name: 'beta Norte', startDate: '2025-12-01', endDate: '2026-06-15' })
+    return store
+  }
+
+  const names = (store: ReturnType<typeof useProjectsStore>) => store.visible.map(p => p.name)
+
+  it('ordena por nome por padrão, ignorando acento e caixa', () => {
+    const store = seed()
+
+    expect(names(store)).toEqual(['Alfa Zeta', 'beta Norte', 'Delta Sul', 'Órion Beta'])
+  })
+
+  it('ordena pelos iniciados mais recentes', () => {
+    const store = seed()
+    store.sort = 'recent'
+
+    expect(names(store)).toEqual(['Alfa Zeta', 'Delta Sul', 'Órion Beta', 'beta Norte'])
+  })
+
+  it('ordena pelo prazo mais próximo, com os encerrados no fim', () => {
+    const store = seed()
+    store.sort = 'ending'
+
+    expect(names(store)).toEqual(['beta Norte', 'Delta Sul', 'Órion Beta', 'Alfa Zeta'])
+  })
+
+  it('mostra só os favoritos com o filtro ligado', () => {
+    const store = seed()
+    store.toggleFavorite(store.items[2]!.id)
+    store.favoritesOnly = true
+
+    expect(names(store)).toEqual(['Delta Sul'])
+  })
+
+  it('não reordena a lista original', () => {
+    const store = seed()
+    const before = store.items.map(p => p.name)
+
+    void store.visible
+
+    expect(store.items.map(p => p.name)).toEqual(before)
   })
 })
