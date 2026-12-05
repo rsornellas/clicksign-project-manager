@@ -133,3 +133,35 @@ describe('useProjectsStore.visible', () => {
     expect(store.items.map(p => p.name)).toEqual(before)
   })
 })
+
+describe('useProjectsStore.search', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  function seed() {
+    const store = useProjectsStore()
+    store.create({ ...input, name: 'Projeto Órion', client: 'Acme' })
+    store.create({ ...input, name: 'Gestão de contratos', client: 'Projetos SA' })
+    store.create({ ...input, name: 'app projeto', client: 'Acme' })
+    return store
+  }
+
+  it('encontra pelo nome ignorando caixa e acento, em ordem alfabética', () => {
+    const store = seed()
+
+    expect(store.search('PROJÉTO').map(p => p.name)).toEqual(['app projeto', 'Projeto Órion'])
+  })
+
+  it('não procura no cliente', () => {
+    const store = seed()
+
+    expect(store.search('acme')).toEqual([])
+  })
+
+  it('ignora espaços nas pontas do termo', () => {
+    const store = seed()
+
+    expect(store.search('  gestao ').map(p => p.name)).toEqual(['Gestão de contratos'])
+  })
+})

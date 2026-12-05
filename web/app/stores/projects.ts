@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { ProjectInput } from '~/schemas/project'
+import { fold } from '../utils/highlight'
 
 export type Project = ProjectInput & {
   id: number
@@ -32,7 +33,6 @@ const comparators: Record<ProjectSort, (a: Project, b: Project) => number> = {
 }
 
 export const useProjectsStore = defineStore('projects', () => {
-  const search = ref('')
   const favoritesOnly = ref(false)
   const sort = ref<ProjectSort>('alphabetical')
   const items = ref<Project[]>([])
@@ -42,6 +42,13 @@ export const useProjectsStore = defineStore('projects', () => {
     const list = favoritesOnly.value ? items.value.filter(project => project.favorite) : [...items.value]
     return list.sort(comparators[sort.value])
   })
+
+  function search(term: string) {
+    const needle = fold(term.trim())
+    return items.value
+      .filter(project => fold(project.name).includes(needle))
+      .sort(comparators.alphabetical)
+  }
 
   function create(input: ProjectInput) {
     const project: Project = {
