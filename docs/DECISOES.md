@@ -30,6 +30,8 @@
 - O Figma não desenha como fechar a busca, então fecha com Esc ou clicando fora.
 - O "Pressione ENTER" está oculto no Figma. Usei como dica, que aparece quando o termo já tem 3 caracteres.
 - A busca preenchida usa o mesmo raio de 16px da aberta, porque o Figma não define raio para ela.
+- "Novo projeto" é um link para `/projects/new`, porque leva a outra página. A rota entra junto com o formulário.
+- O layout não tem largura máxima. Cada página define o próprio espaçamento, como no Figma.
 
 ## Testes, infra e deploy
 
