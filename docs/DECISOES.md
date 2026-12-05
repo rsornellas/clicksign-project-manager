@@ -4,7 +4,7 @@
 
 - **Nuxt 4 sem SSR.** A vaga pede Vue e/ou Nuxt, e o Nuxt cobre os dois. Não tem SEO envolvido, então gerei como SPA estática. ([ADR 0001](./adr/0001-stack.md))
 - **Rails 8 API em vez de Go.** O Rails já traz validação, migrations e upload prontos. Em Go eu teria que montar tudo isso na mão, sem experiência com a linguagem. ([ADR 0001](./adr/0001-stack.md))
-- **Pinia** para o estado da listagem (filtros, ordenação, busca).
+- **Pinia** para o estado da listagem (filtros e ordenação). O termo da busca fica na URL.
 - **Tailwind v4.** Os tokens do Figma ficam todos no `@theme` do `main.css` e viram classes direto.
 - **Zod** no formulário. Um schema só valida e gera o tipo TypeScript. A validação de verdade continua na API.
 - **Fontes via `@nuxt/fonts`.** Servidas pelo próprio app, sem chamada ao Google no navegador.
@@ -26,7 +26,7 @@
 - O histórico das 5 últimas buscas fica no `localStorage`. É preferência do usuário, não precisa ir para a API.
 - Código sem comentários. O contexto fica aqui.
 - O logo é um SVG só, com o texto já convertido em path. Assim não preciso carregar a Encode Sans Expanded 400 só pra ele.
-- A busca dispara no Enter, a partir de 3 caracteres. Enter com o campo vazio limpa a busca.
+- A busca dispara no Enter, a partir de 3 caracteres, e leva para `/busca?q=termo`. Enter com o campo vazio volta para a listagem.
 - O Figma não desenha como fechar a busca, então fecha com Esc ou clicando fora.
 - O "Pressione ENTER" está oculto no Figma. Usei como dica, que aparece quando o termo já tem 3 caracteres.
 - A busca preenchida usa o mesmo raio de 16px da aberta, porque o Figma não define raio para ela.
@@ -56,6 +56,11 @@
 - Nome e cliente longos cortam com reticências, e o texto inteiro aparece no `title`. O Figma não mostra esse caso.
 - As datas do card aparecem por extenso ("01 de setembro de 2024") com `Intl` em UTC, para o fuso não puxar a data um dia para trás.
 - A busca não filtra a listagem, porque no Figma ela leva para a tela "Resultado da busca". A listagem só aplica o filtro de favoritos e a ordenação.
+- "Resultado da busca" é uma rota própria (`/busca?q=`). O termo fica na URL, então F5 e o voltar do navegador mantêm o resultado. Termo com menos de 3 caracteres na URL volta para a listagem.
+- O resultado compara só o nome, sem diferenciar maiúsculas nem acentos, e vem em ordem alfabética. A tela não tem filtro nem ordenação, como no Figma.
+- O trecho que bate com a busca aparece com fundo `accent` e texto branco, como no Figma. Para os acentos não desalinharem o destaque, a comparação troca cada caractere pela letra sem acento, mantendo as posições do texto.
+- Sem resultado, aparece "Nenhum projeto encontrado", o mesmo texto da listagem. O Figma não desenha esse estado.
+- "Voltar" + título viraram o componente `PageHeading`, usado no novo projeto e no resultado da busca, que têm a mesma posição no Figma. A grade de cards virou `ProjectGrid`, usada na listagem e no resultado.
 - O select de ordenação é feito à mão, porque o Figma desenha a lista aberta com um estilo que o `<select>` nativo não permite. Ele segue o padrão de combobox do APG, com setas, Home/End, Enter e Esc.
 - O Figma não desenha opção ativa nem hover no select. A opção ativa ganha o fundo `background`, para quem usa o teclado ver onde está. A opção selecionada não tem marcação, como no Figma.
 - Cada opção do select tem os 54px medidos no Figma. Com a borda de 1px em cima e embaixo, a lista fica com 164px em vez de 162px. Preferi manter a medida das opções e aceitar os 2px.
