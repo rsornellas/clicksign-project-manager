@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { freshPinia, stubObjectUrls } from '../test/project-page'
 import { mountApp } from '../test/app'
 
@@ -33,5 +34,86 @@ describe('App', () => {
     const app = await mountApp('/')
 
     expect(app.get('h1').text()).toBe('Nenhum projeto')
+  })
+})
+
+describe('Remover projeto', () => {
+  beforeEach(() => {
+    freshPinia()
+    stubObjectUrls()
+  })
+
+  function seed() {
+    const store = useProjectsStore()
+    store.create(project)
+    store.create({ ...project, name: 'Projeto Órion' })
+    return store
+  }
+
+  async function openRemoval(app: VueWrapper, index: number) {
+    await app.findAll('button[aria-label="Opções do projeto"]')[index]!.trigger('click')
+    const items = app.findAll('[role="menu"] [role="menuitem"]')
+    await items.find(item => item.text() === 'Remover')!.trigger('click')
+    await flushPromises()
+  }
+
+  it('abre o modal com o nome do projeto a partir do menu do card', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await openRemoval(app, 1)
+
+    expect(app.find('[role="menu"]').exists()).toBe(false)
+    const dialog = app.get('[role="alertdialog"]')
+    expect((dialog.element as HTMLDialogElement).open).toBe(true)
+    expect(dialog.get('h2').text()).toBe('Remover projeto')
+    expect(dialog.text()).toContain('Essa ação removerá definitivamente o projeto:')
+    expect(dialog.text()).toContain('Projeto Órion')
+  })
+
+  function button(app: VueWrapper, text: string) {
+    return app.get('[role="alertdialog"]').findAll('button').find(item => item.text() === text)!
+  }
+
+  async function closed(app: VueWrapper) {
+    const dialog = app.get('[role="alertdialog"]').element as HTMLDialogElement
+    await vi.waitFor(() => expect(dialog.open).toBe(false))
+  }
+
+  it('remove o projeto ao confirmar', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await openRemoval(app, 1)
+    await button(app, 'Confirmar').trigger('click')
+    await closed(app)
+
+    expect(app.get('h1').text()).toContain('(1)')
+    expect(app.text()).not.toContain('Projeto Órion')
+    expect(app.text()).toContain('Projeto Iridium')
+  })
+
+  it('mantém o projeto ao cancelar', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await openRemoval(app, 1)
+    await button(app, 'Cancelar').trigger('click')
+    await closed(app)
+
+    expect(app.get('h1').text()).toContain('(2)')
+    expect(app.text()).toContain('Projeto Órion')
+  })
+
+  it('remove pelo card do resultado da busca', async () => {
+    seed()
+    const app = await mountApp('/busca?q=orion')
+
+    await openRemoval(app, 0)
+    expect(app.get('[role="alertdialog"]').text()).toContain('Projeto Órion')
+    await button(app, 'Confirmar').trigger('click')
+    await closed(app)
+
+    expect(useProjectsStore().items.map(p => p.name)).toEqual(['Projeto Iridium'])
   })
 })

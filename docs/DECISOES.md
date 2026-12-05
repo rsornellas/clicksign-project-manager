@@ -77,7 +77,7 @@
 - A edição fica em `/projects/:id/edit`. Se o id não existe no store, a página volta para a listagem sem mensagem. Como os dados ainda estão só em memória, isso acontece em todo F5. Com a API, o 404 segue o mesmo caminho.
 - O formulário sai de `new.vue` para um `ProjectForm`, usado na criação e na edição. Ele recebe os valores iniciais e emite os dados validados. As páginas só cuidam do título e da action do store.
 - Na edição, a capa atual aparece como prévia e pode ficar como está, ser removida ou ser trocada. O formulário envia a capa em três estados: `undefined` mantém, `null` remove e `File` troca.
-- Os três pontos do card abrem um menu. No Figma ele tem "Editar" e "Remover", mas por enquanto só tem "Editar". "Remover" entra junto com o modal de remoção, para não aparecer um botão que não faz nada.
+- Os três pontos do card abrem um menu com "Editar" e "Remover", como no Figma. Os itens são separados por uma linha de 1px na cor `background`.
 - Só um menu de card fica aberto por vez. Qual está aberto fica num composable de módulo, não no store de projetos, porque é estado de interface e não dado do projeto. A chave é a instância do card, não o id, porque o mesmo projeto pode aparecer em mais de um card.
 - "Remover" entra no menu de três pontos do card, abaixo de "Editar", com o ícone de lixeira. Vale na listagem e no resultado da busca, porque os dois usam o mesmo card.
 - O modal de remoção segue o frame "Remover Projeto - Desktop" do Figma. É um `<dialog>` nativo aberto com `showModal()`, que já prende o foco e deixa o fundo inerte.
@@ -101,6 +101,8 @@
 - O menu do card continua sem animação, porque fica fora do escopo da remoção.
 - O `close()` do `<dialog>` tira o modal da tela na hora, sem esperar a animação de saída. Por isso o `<dialog>` fica montado, e o fundo e a caixa ficam dentro de um `AnimatePresence`. Cancelar, Confirmar e o clique no fundo limpam o Projeto pendente, a saída anima e só no fim o `close()` roda e o foco volta. O Esc cai no evento `cancel`, que tem o padrão cancelado e passa pelo mesmo caminho. O `::backdrop` fica transparente e o fundo escuro é um elemento animado.
 - Ao confirmar, o Projeto sai do store na hora. O modal e o card animam a saída juntos.
+- O texto do modal fica numa coluna de 366px, como no Figma, e o nome do Projeto quebra linha dentro dela. O botão "Confirmar" ocupa o resto da linha depois do "Cancelar" de 226px, o que dá os 260px do Figma.
+- O fundo do modal tem `backdrop-blur` de 10px sobre a cor `overlay`, como o "Background blur" do Figma.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy

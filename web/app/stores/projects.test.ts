@@ -245,3 +245,52 @@ describe('useProjectsStore.update', () => {
     expect(revoke.mock.calls).toEqual([[first], [second]])
   })
 })
+
+describe('useProjectsStore.remove', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('tira o projeto da lista', () => {
+    const store = useProjectsStore()
+    const alfa = store.create({ ...input, name: 'Alfa Zeta' })
+    store.create({ ...input, name: 'Beta Norte' })
+
+    store.remove(alfa.id)
+
+    expect(store.items.map(p => p.name)).toEqual(['Beta Norte'])
+  })
+
+  it('libera a URL da capa', () => {
+    const store = useProjectsStore()
+    const revoke = vi.spyOn(URL, 'revokeObjectURL')
+    const { id, coverUrl } = store.create({ ...input, cover: new File(['x'], 'capa.png', { type: 'image/png' }) })
+
+    store.remove(id)
+
+    expect(revoke.mock.calls).toEqual([[coverUrl]])
+  })
+
+  it('não libera URL de projeto sem capa', () => {
+    const store = useProjectsStore()
+    const revoke = vi.spyOn(URL, 'revokeObjectURL')
+    const { id } = store.create(input)
+
+    store.remove(id)
+
+    expect(revoke).not.toHaveBeenCalled()
+  })
+
+  it('ignora id inexistente', () => {
+    const store = useProjectsStore()
+    const before = { ...store.create(input) }
+
+    store.remove(99)
+
+    expect(store.items).toEqual([before])
+  })
+})

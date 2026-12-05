@@ -2,9 +2,10 @@
 import type { Project } from '~/stores/projects'
 import { highlight as highlightParts } from '~/utils/highlight'
 
-defineProps<{ project: Project; highlight?: string }>()
+const props = defineProps<{ project: Project; highlight?: string }>()
 
 const store = useProjectsStore()
+const removal = useProjectRemoval()
 const menu = useProjectMenu()
 const menuId = useId()
 const toggle = useTemplateRef<HTMLButtonElement>('toggle')
@@ -23,6 +24,11 @@ async function openMenu(focus: 'first' | 'last') {
 function closeMenu() {
   menu.close()
   toggle.value?.focus()
+}
+
+function requestRemoval() {
+  menu.close()
+  removal.request(props.project)
 }
 
 function onFocusout(event: FocusEvent) {
@@ -118,7 +124,7 @@ onBeforeUnmount(() => {
               ref="menuList"
               role="menu"
               aria-label="Opções do projeto"
-              class="-mt-[5px] overflow-hidden rounded-md bg-white shadow-default"
+              class="-mt-[5px] divide-y divide-background overflow-hidden rounded-md bg-white shadow-default"
               @keydown="onMenuKeydown"
             >
               <NuxtLink
@@ -130,6 +136,16 @@ onBeforeUnmount(() => {
                 <IconEdit />
                 Editar
               </NuxtLink>
+              <button
+                type="button"
+                role="menuitem"
+                tabindex="-1"
+                class="flex h-[52px] w-full items-center gap-3 px-5 text-base leading-4 text-primary outline-none hover:bg-background focus:bg-background"
+                @click="requestRemoval"
+              >
+                <IconTrash />
+                Remover
+              </button>
             </div>
           </div>
         </div>
