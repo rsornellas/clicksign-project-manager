@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { ProjectInput } from '~/schemas/project'
+import { fold } from '../utils/highlight'
 
 export type Project = ProjectInput & {
   id: number
@@ -8,10 +9,46 @@ export type Project = ProjectInput & {
   coverUrl?: string
 }
 
+export type ProjectSort = 'alphabetical' | 'recent' | 'ending'
+
+function today() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
+const comparators: Record<ProjectSort, (a: Project, b: Project) => number> = {
+  alphabetical: (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }),
+  recent: (a, b) => compareText(b.startDate, a.startDate),
+  ending: (a, b) => {
+    const now = today()
+    const aEnded = a.endDate < now
+    const bEnded = b.endDate < now
+    if (aEnded !== bEnded) return aEnded ? 1 : -1
+    return compareText(a.endDate, b.endDate)
+  },
+}
+
 export const useProjectsStore = defineStore('projects', () => {
-  const search = ref('')
+  const favoritesOnly = ref(false)
+  const sort = ref<ProjectSort>('alphabetical')
   const items = ref<Project[]>([])
   let nextId = 1
+
+  const visible = computed(() => {
+    const list = favoritesOnly.value ? items.value.filter(project => project.favorite) : [...items.value]
+    return list.sort(comparators[sort.value])
+  })
+
+  function search(term: string) {
+    const needle = fold(term.trim())
+    return items.value
+      .filter(project => fold(project.name).includes(needle))
+      .sort(comparators.alphabetical)
+  }
 
   function create(input: ProjectInput) {
     const project: Project = {
@@ -24,5 +61,10 @@ export const useProjectsStore = defineStore('projects', () => {
     return project
   }
 
-  return { search, items, create }
+  function toggleFavorite(id: number) {
+    const project = items.value.find(item => item.id === id)
+    if (project) project.favorite = !project.favorite
+  }
+
+  return { search, favoritesOnly, sort, items, visible, create, toggleFavorite }
 })

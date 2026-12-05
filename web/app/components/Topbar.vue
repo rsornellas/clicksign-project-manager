@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const store = useProjectsStore()
 const route = useRoute()
 const showSearch = computed(() => route.meta.search !== false)
+const current = computed(() => (route.path === '/busca' ? String(route.query.q ?? '') : ''))
 const { items: history, add: saveSearch, remove: removeSearch } = useSearchHistory()
 
 const open = ref(false)
@@ -9,7 +9,7 @@ const draft = ref('')
 const input = ref<HTMLInputElement>()
 
 async function openSearch() {
-  draft.value = store.search
+  draft.value = current.value
   open.value = true
   await nextTick()
   input.value?.focus()
@@ -19,20 +19,20 @@ function close() {
   open.value = false
 }
 
-function submit() {
+async function submit() {
   const term = draft.value.trim()
 
   if (!term) {
-    store.search = ''
     close()
+    await navigateTo('/')
     return
   }
 
   if (term.length < 3) return
 
-  store.search = term
   saveSearch(term)
   close()
+  await navigateTo({ path: '/busca', query: { q: term } })
 }
 
 function pick(term: string) {
@@ -90,7 +90,7 @@ function onFocusOut(event: FocusEvent) {
       </ul>
     </div>
 
-    <div v-else-if="!store.search || !showSearch" class="flex h-full items-center justify-center border border-black bg-ink shadow-default">
+    <div v-else-if="!current || !showSearch" class="flex h-full items-center justify-center border border-black bg-ink shadow-default">
       <NuxtLink to="/">
         <img src="/images/logo.svg" alt="Gerenciador de Projetos" width="193" height="72">
       </NuxtLink>
@@ -112,7 +112,7 @@ function onFocusOut(event: FocusEvent) {
       @click="openSearch"
     >
       <IconSearch class="text-primary" />
-      {{ store.search }}
+      {{ current }}
     </button>
   </header>
 </template>

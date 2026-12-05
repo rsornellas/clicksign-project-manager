@@ -2,8 +2,19 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   ssr: false,
+  app: {
+    head: {
+      title: 'Gestor de projetos',
+      htmlAttrs: { lang: 'pt-BR' },
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    },
+  },
   modules: ['@pinia/nuxt', '@nuxt/fonts'],
   css: ['~/assets/css/main.css'],
+  components: [
+    { path: '~/components/icons', pathPrefix: false },
+    '~/components',
+  ],
   fonts: {
     families: [
       { name: 'Encode Sans Semi Expanded', provider: 'google', weights: [400, 500, 600, 700] },

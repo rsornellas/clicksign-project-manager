@@ -4,10 +4,16 @@
 
 - **Nuxt 4 sem SSR.** A vaga pede Vue e/ou Nuxt, e o Nuxt cobre os dois. Não tem SEO envolvido, então gerei como SPA estática. ([ADR 0001](./adr/0001-stack.md))
 - **Rails 8 API em vez de Go.** O Rails já traz validação, migrations e upload prontos. Em Go eu teria que montar tudo isso na mão, sem experiência com a linguagem. ([ADR 0001](./adr/0001-stack.md))
-- **Pinia** para o estado da listagem (filtros, ordenação, busca).
+- **Pinia** para o estado da listagem (filtros e ordenação). O termo da busca fica na URL.
 - **Tailwind v4.** Os tokens do Figma ficam todos no `@theme` do `main.css` e viram classes direto.
 - **Zod** no formulário. Um schema só valida e gera o tipo TypeScript. A validação de verdade continua na API.
 - **Fontes via `@nuxt/fonts`.** Servidas pelo próprio app, sem chamada ao Google no navegador.
+
+## Processo
+
+- Spec-driven development: entrevista, spec, tickets, TDD e revisão (detalhes no README).
+- A spec guarda escopo e critérios de aceite. Este arquivo continua sendo o log curto do porquê de cada decisão.
+- As specs ficam em `docs/specs/`, versionadas, e não em `.scratch/`, para quem avalia o teste conseguir ler.
 
 ## API
 
@@ -26,7 +32,7 @@
 - O histórico das 5 últimas buscas fica no `localStorage`. É preferência do usuário, não precisa ir para a API.
 - Código sem comentários. O contexto fica aqui.
 - O logo é um SVG só, com o texto já convertido em path. Assim não preciso carregar a Encode Sans Expanded 400 só pra ele.
-- A busca dispara no Enter, a partir de 3 caracteres. Enter com o campo vazio limpa a busca.
+- A busca dispara no Enter, a partir de 3 caracteres, e leva para `/busca?q=termo`. Enter com o campo vazio volta para a listagem.
 - O Figma não desenha como fechar a busca, então fecha com Esc ou clicando fora.
 - O "Pressione ENTER" está oculto no Figma. Usei como dica, que aparece quando o termo já tem 3 caracteres.
 - A busca preenchida usa o mesmo raio de 16px da aberta, porque o Figma não define raio para ela.
@@ -48,6 +54,27 @@
 - A API entra só depois de todas as telas do front. Até lá, criar, listar, editar, favoritar e remover passam pelas actions do store Pinia de projetos. Na hora de ligar a API, só o store muda. Os dados ficam só em memória e somem ao recarregar a página. Não uso `localStorage` porque a capa teria que virar base64 e o espaço é limitado.
 - No store, o id vem de um contador e o projeto nasce não favorito. A capa ganha uma URL temporária com `URL.createObjectURL` para o card mostrar. Com a API, essa URL vira a do S3. Liberar essas URLs entra junto com remover projeto.
 - O "Voltar" sai sem pedir confirmação, porque o Figma não tem esse modal.
+- A grade usa colunas de no mínimo 300px que esticam para ocupar a linha. A margem é de 40px à esquerda e 42px à direita, como no frame de 1940px do Figma, e assim a grade termina alinhada com a toolbar. Em 1940px dá exatamente as 5 colunas de 346px do Figma. Em telas menores a grade perde colunas sem deixar vazio à direita, e a capa mantém a proporção 346×231. Abaixo de 300px, a data por extenso não caberia no card.
+- A capa padrão exportada do Figma vinha com a estrela e o menu embutidos na imagem. Apaguei os dois do PNG, porque em cards menores que 346px eles apareciam duplicados.
+- No Figma, o primeiro card tem a estrela e o menu cerca de 2px mais baixos que os outros oito. Segui os oito, com o menu a 17px da base da capa.
+- O espaço entre as linhas de cards é de 34px, e entre as colunas é de 32px. O bloco de cards do Figma tem 894px de altura, e duas linhas de 430px só fecham essa conta com 34px entre elas.
+- A margem abaixo da última linha de cards é de 60px, a mesma entre a topbar e a toolbar. O Figma não define esse espaço.
+- Nome e cliente longos cortam com reticências, e o texto inteiro aparece no `title`. O Figma não mostra esse caso.
+- As datas do card aparecem por extenso ("01 de setembro de 2024") com `Intl` em UTC, para o fuso não puxar a data um dia para trás.
+- A busca não filtra a listagem, porque no Figma ela leva para a tela "Resultado da busca". A listagem só aplica o filtro de favoritos e a ordenação.
+- "Resultado da busca" é uma rota própria (`/busca?q=`). O termo fica na URL, então F5 e o voltar do navegador mantêm o resultado. Termo com menos de 3 caracteres na URL volta para a listagem.
+- O resultado compara só o nome, sem diferenciar maiúsculas nem acentos, e vem em ordem alfabética. A tela não tem filtro nem ordenação, como no Figma.
+- O trecho que bate com a busca aparece com fundo `accent` e texto branco, como no Figma. Para os acentos não desalinharem o destaque, a comparação troca cada caractere pela letra sem acento, mantendo as posições do texto.
+- Sem resultado, aparece "Nenhum projeto encontrado", o mesmo texto da listagem. O Figma não desenha esse estado.
+- "Voltar" + título viraram o componente `PageHeading`, usado no novo projeto e no resultado da busca, que têm a mesma posição no Figma. A grade de cards virou `ProjectGrid`, usada na listagem e no resultado.
+- O select de ordenação é feito à mão, porque o Figma desenha a lista aberta com um estilo que o `<select>` nativo não permite. Ele segue o padrão de combobox do APG, com setas, Home/End, Enter e Esc.
+- O Figma não desenha opção ativa nem hover no select. A opção ativa ganha o fundo `background`, para quem usa o teclado ver onde está. A opção selecionada não tem marcação, como no Figma.
+- Cada opção do select tem os 54px medidos no Figma. Com a borda de 1px em cima e embaixo, a lista fica com 164px em vez de 162px. Preferi manter a medida das opções e aceitar os 2px.
+- O toggle "Apenas Favoritos" ligado usa a cor `accent`, como no Figma. A transição de 150ms é minha.
+- Com o filtro ligado e nenhum favorito, aparece "Nenhum projeto encontrado". O Figma não desenha esse estado.
+- O contador "(9)" conta todos os projetos, mesmo com o filtro ligado, como no Figma.
+- A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
+- A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy
 

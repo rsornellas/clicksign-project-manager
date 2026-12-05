@@ -11,10 +11,7 @@
         to="/projects/new"
         class="mt-8 flex h-[52px] w-[230px] items-center gap-4 rounded-pill bg-primary pl-8 text-button-lg text-white"
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 8v8M8 12h8" />
-        </svg>
+        <IconPlusCircle />
         Novo projeto
       </NuxtLink>
     </div>

@@ -6,4 +6,10 @@ const store = useProjectsStore()
 
 <template>
   <EmptyProjects v-if="!store.items.length" />
+
+  <template v-else>
+    <ProjectsToolbar />
+
+    <ProjectGrid :projects="store.visible" />
+  </template>
 </template>
