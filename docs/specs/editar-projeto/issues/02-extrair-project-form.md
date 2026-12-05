@@ -6,8 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] O teste da página de criação do 01 continua verde sem alterações.
-- [ ] `ProjectForm` recebe valores iniciais opcionais (nome, Cliente, data de início, data final e a URL da Capa atual).
-- [ ] `ProjectForm` emite `submit` com os dados validados pelo schema e a Capa em três estados: `undefined` mantém, `null` remove e `File` troca.
-- [ ] Toque de campos, mensagens, dropzone, prévia e liberação das URLs temporárias ficam dentro do `ProjectForm`.
-- [ ] A página de criação só monta o `PageHeading`, o `ProjectForm` e chama o store.
+- [x] O teste da página de criação do 01 continua verde sem alterações.
+- [x] `ProjectForm` emite `submit` com os dados validados pelo schema.
+- [x] Toque de campos, mensagens, dropzone, prévia e liberação das URLs temporárias ficam dentro do `ProjectForm`.
+- [x] A página de criação só monta o `PageHeading`, o `ProjectForm` e chama o store.
+
+## Comments
+
+Valores iniciais e Capa em três estados saíram deste ticket e foram para o 03. Sem a página de edição, nenhum teste exercitaria esse comportamento, e escrever agora seria código especulativo.

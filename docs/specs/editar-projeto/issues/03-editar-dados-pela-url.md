@@ -6,6 +6,7 @@
 
 **Status:** ready-for-agent
 
+- [ ] `ProjectForm` aceita valores iniciais (nome, Cliente, datas e URL da Capa atual) e emite a Capa em três estados: `undefined` mantém, `null` remove e `File` troca.
 - [ ] Store: a busca por id retorna o Projeto, ou `undefined` se ele não existir.
 - [ ] Store: `update(id, input)` troca nome, Cliente e datas, e mantém `id`, `favorite` e a Capa quando ela vem `undefined`.
 - [ ] Store: `update` com id inexistente não altera nada.
