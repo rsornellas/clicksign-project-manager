@@ -74,12 +74,19 @@
 - Com o filtro ligado e nenhum favorito, aparece "Nenhum projeto encontrado". O Figma não desenha esse estado.
 - O contador "(9)" conta todos os projetos, mesmo com o filtro ligado, como no Figma.
 - A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
+- A edição fica em `/projects/:id/edit`. Se o id não existe no store, a página volta para a listagem sem mensagem. Como os dados ainda estão só em memória, isso acontece em todo F5. Com a API, o 404 segue o mesmo caminho.
+- O formulário sai de `new.vue` para um `ProjectForm`, usado na criação e na edição. Ele recebe os valores iniciais e emite os dados validados. As páginas só cuidam do título e da action do store.
+- Na edição, a capa atual aparece como prévia e pode ficar como está, ser removida ou ser trocada. O formulário envia a capa em três estados: `undefined` mantém, `null` remove e `File` troca.
+- Os três pontos do card abrem um menu. No Figma ele tem "Editar" e "Remover", mas por enquanto só tem "Editar". "Remover" entra junto com o modal de remoção, para não aparecer um botão que não faz nada.
+- Só um menu de card fica aberto por vez. Qual está aberto fica num composable de módulo, não no store de projetos, porque é estado de interface e não dado do projeto. A chave é a instância do card, não o id, porque o mesmo projeto pode aparecer em mais de um card.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
 
 ## Testes, infra e deploy
 
 - RSpec na API, Vitest e Cypress no front, rodando no GitHub Actions.
 - O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
+- Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node.
+- Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
 - docker-compose sobe só Postgres e MinIO. Rails e Nuxt rodam direto na máquina.
 - Deploy: API no Render, front na Vercel, imagens no S3.
 
