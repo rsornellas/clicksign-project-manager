@@ -39,6 +39,7 @@
 - Datas no passado são válidas, porque a listagem ordena projetos já encerrados. A data final precisa ser igual ou posterior à inicial, e o erro aparece nela. O exemplo do Figma com as duas datas em 01/01/2000 é só ilustração do estado de erro.
 - As datas são comparadas como texto `YYYY-MM-DD`, sem `new Date`, para o fuso não deslocar um dia.
 - O erro de cada campo aparece depois que o usuário sai dele. O botão fica desabilitado até o formulário ficar válido.
+- O Figma não desenha o foco dos inputs. Uso a borda `primary`, a mesma cor da busca aberta, para quem navega pelo teclado ver onde está. Em erro, a borda continua vermelha.
 - O input de data é o nativo do navegador. O ícone do navegador fica transparente por cima do ícone do Figma, e o "dd/mm/aaaa" fica escondido enquanto o campo está vazio e sem foco, porque o Figma mostra o campo vazio.
 - A capa aceita .jpg e .png de até 5 MB, por seleção ou arrastando o arquivo. O limite e a mensagem de erro são decisões minhas: o Figma não desenha esse estado, então usei o mesmo estilo dos outros erros.
 - Com a capa escolhida, a imagem substitui a dropzone e só tem o botão de remover, como no Figma. Para trocar, o usuário remove e escolhe outra.

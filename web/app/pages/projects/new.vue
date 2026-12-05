@@ -37,11 +37,11 @@ function errorOf(field: Field) {
 }
 
 function textInputClass(invalid: boolean) {
-  return invalid ? 'rounded-xs border-danger text-danger' : 'rounded-md border-muted text-ink'
+  return invalid ? 'rounded-xs border-danger text-danger' : 'rounded-md border-muted text-ink focus:border-primary'
 }
 
 function dateInputClass(invalid: boolean, value: string) {
-  return [invalid ? 'border-danger text-danger' : 'border-muted text-ink', { 'has-value': value }]
+  return [invalid ? 'border-danger text-danger' : 'border-muted text-ink focus:border-primary', { 'has-value': value }]
 }
 
 function setCover(file?: File) {
