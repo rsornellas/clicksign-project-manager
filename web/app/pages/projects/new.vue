@@ -37,7 +37,7 @@ function errorOf(field: Field) {
 }
 
 function textInputClass(invalid: boolean) {
-  return invalid ? 'rounded-xs border-danger text-danger' : 'rounded-md border-muted text-ink focus:border-primary'
+  return invalid ? 'border-danger text-danger' : 'border-muted text-ink focus:border-primary'
 }
 
 function dateInputClass(invalid: boolean, value: string) {
@@ -106,7 +106,7 @@ async function submit() {
             required
             :aria-invalid="invalid"
             :aria-describedby="describedby"
-            class="h-10 w-full border bg-white px-4 text-body outline-none"
+            class="h-10 w-full rounded-xs border bg-white px-4 text-body outline-none"
             :class="textInputClass(invalid)"
             @blur="touched.add('name')"
           >
@@ -120,7 +120,7 @@ async function submit() {
             required
             :aria-invalid="invalid"
             :aria-describedby="describedby"
-            class="h-10 w-full border bg-white px-4 text-body outline-none"
+            class="h-10 w-full rounded-xs border bg-white px-4 text-body outline-none"
             :class="textInputClass(invalid)"
             @blur="touched.add('client')"
           >
