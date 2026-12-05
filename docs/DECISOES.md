@@ -23,6 +23,37 @@ Registro das decisões tomadas durante o desenvolvimento, com o motivo e as alte
 - **Como:** pelo plugin oficial `@tailwindcss/vite`, porque o módulo `@nuxtjs/tailwindcss` foi feito para o v3.
 - **Alternativa:** CSS escrito à mão com `<style scoped>` e variáveis CSS, que evidenciaria mais o CSS3, mas é mais lento.
 
+### Design tokens do Figma
+- Todos os tokens ficam no bloco `@theme` de `app/assets/css/main.css`, como fonte única de verdade. Cada token vira uma classe: `bg-primary`, `text-title`, `rounded-pill`, `shadow-default` etc.
+- **Tipografia como token composto:** cada `--text-*` define tamanho, line-height e peso juntos. Uma classe (`text-card-title`) aplica o estilo inteiro do Figma.
+- **Gradientes** ficam em `:root` (`--gradient-primary`, `--gradient-accent`), porque não são um namespace de tema no Tailwind v4. Uso: `bg-(image:--gradient-primary)`.
+- **Onde cada cor é usada:**
+
+| Token | Uso |
+|---|---|
+| `primary` | botões, links, labels, bordas de foco |
+| `primary-disabled` | botão "Salvar projeto" desabilitado |
+| `title` | títulos de página e nome do projeto no card |
+| `ink` | fundo da topbar, texto escuro (select, busca) |
+| `ink-alt` | label "Apenas Favoritos" |
+| `muted` | textos secundários, ícones, borda de input e select |
+| `placeholder` | placeholder da busca, divisor |
+| `border` | borda do card |
+| `divider` | linha dentro do card |
+| `background` | fundo das páginas |
+| `accent` | estrela favorita, toggle ligado, destaque da busca |
+| `toggle-off` | toggle desligado |
+| `danger` / `danger-strong` | borda, texto e mensagem de erro / label em erro |
+| `overlay` | fundo do modal |
+
+### Fontes: `@nuxt/fonts` em self-host
+- Encode Sans Semi Expanded é o texto geral. Encode Sans Expanded aparece só no logo "Gerenciador de Projetos".
+- O módulo baixa as fontes do Google Fonts no build e as serve do próprio app. O navegador do usuário não faz chamada ao Google, o que é melhor para privacidade (LGPD) e performance. O módulo também gera fallbacks com métricas ajustadas, que reduzem o salto de layout enquanto a fonte carrega.
+- As famílias e os pesos são declarados explicitamente no `nuxt.config.ts`, porque a detecção automática do módulo pode não enxergar fontes definidas só dentro do `@theme`.
+
+### Código sem comentários
+- O código não tem comentários nem TODOs. Contexto e justificativas ficam neste documento e nas ADRs.
+
 ### Validação no front: Zod
 - **Por quê:** um único schema define as regras e gera o tipo TypeScript (`z.infer`), sem duplicar tipos e validações. `z.flattenError` devolve os erros por campo, prontos para o formulário.
 - **Observação:** a validação definitiva é a da API (422). A do front serve para dar feedback imediato ao usuário.
