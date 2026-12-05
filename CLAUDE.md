@@ -1,13 +1,41 @@
-## Agent skills
+# Gestor de projetos
 
-### Issue tracker
+Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
+`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Rails 8, ainda vazia.
 
-Specs e tickets em markdown local, em `docs/specs/<feature>/`. See `docs/agents/issue-tracker.md`.
+## Comandos
 
-### Triage labels
+- Testes do front: `cd web && npm test`
+- Dev: `cd web && npm run dev`
+- Build: `cd web && npm run build`
 
-Cinco papéis padrão (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) como linha `Status:`. See `docs/agents/triage-labels.md`.
+Não existe lint nem typecheck configurado. Não invente comando.
 
-### Domain docs
+## Papel da IA
 
-Single-context: `GLOSSARY.md` e `docs/adr/` na raiz. See `docs/agents/domain.md`.
+A implementação é do autor. A IA questiona a spec, quebra tickets, orienta e revisa.
+Só escreve código de aplicação quando o pedido for explícito.
+
+## Regras
+
+- O Figma vale sobre qualquer decisão. Se uma decisão contradiz o Figma, pergunte.
+- Código sem comentários e sem TODO. O porquê vai para `docs/DECISOES.md`.
+- Toda decisão nova entra em `docs/DECISOES.md` na hora, uma linha curta.
+- TDD em toda feature e bugfix: teste vermelho antes do código.
+- Testes no nível mais alto: página montada pela rota com o store real. Componente não ganha teste isolado se a página cobre.
+- A API entra só depois de todas as telas. Até lá os dados passam pelas actions do store Pinia de projetos.
+- Use os termos do `GLOSSARY.md` (Projeto, Capa, Favorito, Remoção).
+- Commits em Conventional Commits com escopo: `feat(web):`, `test(web):`, `docs:`. Uma branch por mudança (`feat/<slug>`, `docs/<slug>`) e PR para a `main`.
+
+## Limites
+
+- Sempre: rodar `npm test` em `web/` e revisar o diff antes de dar algo como pronto.
+- Pergunte antes: adicionar dependência, mudar o fluxo de spec, criar ADR.
+- Nunca: commitar direto na `main`, commitar `.env` ou credenciais, fazer push sem pedido, apagar specs ou decisões.
+
+## Quando precisar
+
+- Nova funcionalidade: fluxo em `README.md` ("Como trabalho"); specs e tickets conforme `docs/agents/issue-tracker.md`.
+- Status de ticket: `docs/agents/triage-labels.md`.
+- Vocabulário e decisões difíceis: `docs/agents/domain.md`, `GLOSSARY.md`, `docs/adr/`.
+- Testes de página ou do app inteiro: helpers em `web/test/`.

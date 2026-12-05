@@ -14,10 +14,14 @@ Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
 ## Como trabalho
 
-O teste é feito com apoio de IA (Claude Code), em spec-driven development. Cada funcionalidade passa por:
+O teste é feito com apoio de IA (Claude Code), em spec-driven development. A IA trabalha como par crítico, não como autora: ela questiona a spec contra o Figma e a documentação, ajuda a quebrar em tickets e revisa. A implementação é minha.
 
-1. **Entrevista** (`/grill-with-docs`): fecha escopo e vocabulário; termos novos vão para o glossário e decisões difíceis viram ADR.
-2. **Spec** (`/to-spec`): grava `docs/specs/<funcionalidade>/spec.md`.
-3. **Tickets** (`/to-tickets`): fatias verticais em `docs/specs/<funcionalidade>/issues/`, com dependências.
-4. **Implementação** com TDD, ticket a ticket.
-5. **Revisão** (`/code-review`) contra a spec e os padrões do repo.
+Cada funcionalidade passa por:
+
+1. **Entrevista**: fecha escopo e vocabulário; termos novos vão para o glossário e decisões difíceis viram ADR.
+2. **Spec**: `docs/specs/<funcionalidade>/spec.md`.
+3. **Tickets**: fatias verticais em `docs/specs/<funcionalidade>/issues/`, com dependências.
+4. **Implementação** com TDD, ticket a ticket: teste vermelho antes do código.
+5. **Revisão** contra a spec e os padrões do repo.
+
+Os limites da IA estão no `CLAUDE.md` e em `docs/agents/`. Toda decisão fica registrada em `docs/DECISOES.md` no momento em que é tomada.
