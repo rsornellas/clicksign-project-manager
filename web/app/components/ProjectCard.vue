@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Project } from '~/stores/projects'
+import { highlight as highlightParts } from '~/utils/highlight'
 
-defineProps<{ project: Project }>()
+defineProps<{ project: Project; highlight?: string }>()
 
 const store = useProjectsStore()
 </script>
@@ -33,7 +34,12 @@ const store = useProjectsStore()
     </div>
 
     <div class="h-[199px] rounded-b-xl border border-border bg-white px-[23px] pt-6">
-      <h2 class="truncate text-card-title text-title" :title="project.name">{{ project.name }}</h2>
+      <h2 class="truncate text-card-title text-title" :title="project.name">
+        <template v-for="(part, index) in highlightParts(project.name, highlight ?? '')" :key="index">
+          <mark v-if="part.match" class="bg-accent text-white">{{ part.text }}</mark>
+          <template v-else>{{ part.text }}</template>
+        </template>
+      </h2>
 
       <p class="mt-[10px] flex gap-2 text-base leading-5 text-muted">
         <b class="shrink-0">Cliente:</b>
