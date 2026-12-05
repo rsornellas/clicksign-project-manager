@@ -1,0 +1,11 @@
+# Glossário
+
+**Projeto**: Trabalho gerenciado pelo usuário. Tem nome, cliente, data de início, data final e capa, e pode ser favoritado.
+
+**Cliente**: Pessoa ou empresa para quem o Projeto é feito. Neste domínio é só um atributo de texto do Projeto, não uma entidade própria.
+
+**Favorito**: Marcação que o usuário liga ou desliga num Projeto para destacá-lo e poder filtrar por ele.
+
+**Capa**: Imagem que representa o Projeto na listagem.
+
+**Busca**: Termo de pelo menos 3 caracteres que restringe a listagem aos Projetos correspondentes.
