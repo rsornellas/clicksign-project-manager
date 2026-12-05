@@ -45,7 +45,8 @@
 - Com a capa escolhida, a imagem substitui a dropzone e só tem o botão de remover, como no Figma. Para trocar, o usuário remove e escolhe outra.
 - Os ícones usam o path exportado do Figma dentro de componentes Vue, com `fill="currentColor"` no lugar da máscara. Assim a cor vem da classe e não fica presa no `#717171`.
 - O tracejado da dropzone usa `border-dashed`. Não é idêntico ao "2, 2" do Figma, mas a diferença quase não aparece.
-- Até a API existir, salvar guarda o projeto no store e volta para a listagem.
+- A API entra só depois de todas as telas do front. Até lá, criar, listar, editar, favoritar e remover passam pelas actions do store Pinia de projetos. Na hora de ligar a API, só o store muda. Os dados ficam só em memória e somem ao recarregar a página. Não uso `localStorage` porque a capa teria que virar base64 e o espaço é limitado.
+- No store, o id vem de um contador e o projeto nasce não favorito. A capa ganha uma URL temporária com `URL.createObjectURL` para o card mostrar. Com a API, essa URL vira a do S3. Liberar essas URLs entra junto com remover projeto.
 - O "Voltar" sai sem pedir confirmação, porque o Figma não tem esse modal.
 
 ## Testes, infra e deploy
