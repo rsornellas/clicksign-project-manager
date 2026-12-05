@@ -92,6 +92,7 @@
 - O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
 - Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node.
 - Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
+- Nos testes do ambiente Nuxt, `URL.createObjectURL` e `URL.revokeObjectURL` são simulados. A implementação do Node não aceita o `File` do `happy-dom`, e o que importa no teste é a prévia aparecer, não a URL em si.
 - docker-compose sobe só Postgres e MinIO. Rails e Nuxt rodam direto na máquina.
 - Deploy: API no Render, front na Vercel, imagens no S3.
 
