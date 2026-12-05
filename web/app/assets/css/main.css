@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+@theme {
+  /* TODO: replace with Figma tokens */
+  --color-primary: #000;
+  --font-sans: system-ui, sans-serif;
+}
