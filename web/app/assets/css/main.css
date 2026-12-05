@@ -49,3 +49,19 @@
 body {
   @apply bg-background text-ink font-sans;
 }
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+input[type="date"]:not(:focus):not(.has-value)::-webkit-datetime-edit {
+  color: transparent;
+}
