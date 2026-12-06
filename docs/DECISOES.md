@@ -50,11 +50,8 @@
 - Favoritar usa o próprio `PATCH /projects/:id`, sem rota extra.
 - Remover apaga de vez. O modal de confirmação já protege contra engano.
 - Capas ficam no S3. Localmente roda com MinIO, então não precisa de conta na AWS.
-- A Capa sobe junto com o formulário, pela API. São imagens de até 5 MB, então passar pela API não pesa, e ela consegue conferir o tipo real pelos primeiros bytes do arquivo, sem confiar no tipo que o navegador declara.
-- Com arquivos grandes, como PDFs de 100 MB, eu iria de URL pré-assinada: o navegador manda direto ao S3 e a API não carrega o arquivo. Aí a conferência vira assíncrona: o S3 avisa numa fila, um worker valida e marca como pronto, e uma regra do bucket apaga o que nunca foi confirmado.
-- Banco e S3 não têm transação em comum. Por isso a imagem vai primeiro para o S3, com um nome UUID, e o Projeto é gravado no banco por último, porque é o banco que deixa o Projeto visível na listagem. Se o banco falhar, a API apaga a imagem e devolve o erro.
-- Se a API morrer entre os dois passos, sobra uma imagem órfã que ninguém vê. O comando `api reconcile` apaga as imagens sem Projeto com mais de 1 hora. A margem existe para não apagar a imagem de um Projeto que ainda está sendo salvo. Ele roda na mão e fica para o fim, se sobrar tempo.
-- Gravar o Projeto antes e a imagem depois deixaria um card com Capa quebrada se o S3 falhasse. Evitar isso exigiria um status pendente e um job para os Projetos presos nele.
+- A Capa sobe por URL pré-assinada: a API assina um endereço temporário e o navegador manda a imagem direto ao S3. Comecei com upload pela API, mas o Lambda aceita no máximo 6 MB por request e o base64 aumenta o arquivo em cerca de um terço. Isso deixa uns 4,5 MB úteis, abaixo dos 5 MB da Capa. Baixar o limite seria mudar o produto por causa da plataforma.
+- Ainda em aberto no upload: a ordem dos passos entre S3 e banco, como conferir o tipo real do arquivo e como limpar imagens que nunca viraram Capa.
 - A UI otimista (mostrar o card antes da API responder, com a prévia local) ficou de fora pelo prazo.
 
 ## Front
@@ -170,15 +167,19 @@
 - O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
 - Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node.
 - Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
-- A configuração vem de variáveis de ambiente: o mesmo binário roda local, no CI e no Render, mudando só os endereços. O `.env` fica fora do git e o `.env.example` sobe só com os nomes.
+- A configuração vem de variáveis de ambiente: o mesmo binário roda local, no CI e no Lambda, mudando só os endereços. O `.env` fica fora do git e o `.env.example` sobe só com os nomes.
 - Variável obrigatória sem valor faz a API se recusar a ligar, com mensagem dizendo qual falta. Assim o deploy falha e a versão anterior continua no ar, em vez de o usuário descobrir o erro. Só o que é seguro de errar tem valor padrão (porta e nível de log).
 - O CORS libera só o endereço do front, que vem do `FRONT_URL`. Hoje um `*` quase não faria diferença, porque não existe login com cookie, mas a API já fica certa para quando existir. O CORS protege o usuário no navegador, não a API: um `curl` ignora o CORS, e quem barra dado ruim são as validações.
 - A API não tem autenticação, porque o teste não pede. Qualquer pessoa com o endereço consegue criar, editar ou apagar Projetos. É um risco conhecido, que num produto real seria a primeira coisa a resolver.
 - Os logs são estruturados em JSON com o `slog`, que já vem no Go. Cada request ganha um id que aparece em todas as linhas de log dela e volta no cabeçalho `X-Request-Id`. Com uma reclamação de usuário, o id leva à história inteira do pedido. Métricas e traces ficam para depois, pelo prazo.
-- O `/health` consulta o banco, com tempo-limite de 2 segundos. Isso pega o que o fail fast não pega, como uma senha errada: a versão nova não passa no check e o Render mantém a anterior.
-- O lado ruim é que, com o banco fora, o Render reinicia a API a cada minuto sem resolver nada. Aqui isso custa pouco, porque há uma cópia só e todo pedido depende do banco. Com várias cópias eu separaria liveness (raso, reinicia) de readiness (consulta o banco, só tira do tráfego), como no Kubernetes, para uma piscada do banco não virar queda total. O Render só oferece um check.
+- O `/health` consulta o banco, com tempo-limite de 2 segundos. Isso pega o que o fail fast não pega, como uma senha errada. O Lambda não tem health check da plataforma, então como o `/health` entra no deploy ainda está em aberto.
+- Com várias cópias rodando atrás de um health check, eu separaria liveness (raso, reinicia) de readiness (consulta o banco, só tira do tráfego), como no Kubernetes. Assim uma piscada do banco não reinicia todas as cópias juntas.
 - docker-compose sobe só Postgres e MinIO. A API e o Nuxt rodam direto na máquina.
-- Deploy: API no Render, front na Vercel, imagens no S3.
+- A API roda no AWS Lambda, com o mesmo `net/http` atrás do Lambda Web Adapter. Comparei com Render, Railway, Fly.io e Cloud Run. O Render grátis dorme e leva cerca de 1 minuto para acordar, e o Postgres dele expira em 30 dias. Um binário Go no Lambda acorda rápido, cabe no plano sempre grátis (1 milhão de requests por mês) e usa o S3 com permissão da própria AWS, sem chave de acesso. A AWS também está nos diferenciais da vaga.
+- Só a porta de entrada muda para rodar no Lambda. Handler, service e store são os mesmos, porque as camadas não sabem onde rodam.
+- O banco é Postgres no Neon, que não expira no plano grátis. A API usa o pooler do Neon e no máximo 2 conexões por cópia, porque o Lambda pode abrir muitas cópias ao mesmo tempo e o Postgres tem limite de conexões.
+- O deploy é um pipeline no GitHub Actions: testes, depois migrations, depois atualização do Lambda. Cada etapa só roda se a anterior passou, então código sem teste verde não vai para o ar. É o mesmo passo separado de migration decidido acima.
+- Front na Vercel.
 - Quality gate local: Husky e lint-staged ficam num `package.json` na raiz do monorepo, porque o gate é do repositório e não só do front. A config do lint-staged fica em `web/`, onde as tarefas rodam. O hook roda `lint-staged --cwd web` porque, com uma config só, o lint-staged roda as tarefas na raiz, e a config do `@nuxt/eslint` resolve os arquivos a partir do diretório atual. Quando a API entrar com a própria config, o `--cwd` sai: com mais de uma config, cada tarefa já roda no diretório da sua.
 - ESLint via `@nuxt/eslint`, que já conhece auto-imports, Vue e TS. O Prettier cuida da formatação e o `eslint-config-prettier` desliga as regras de estilo do ESLint, para os dois não brigarem.
 - Prettier igual ao estilo que o código já tinha: sem ponto e vírgula, aspas simples, trailing comma e 100 colunas. Os `.md` de `docs/` ficam fora do Prettier.
