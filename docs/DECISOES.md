@@ -84,7 +84,8 @@
 - No resultado da Busca a estrela funciona, mas não tem Filtro de Favoritos, como no Figma. Desfavoritar ali não tira o card.
 - A estrela tem rótulo fixo "Favoritar <nome do Projeto>" e o estado só em `aria-pressed`. Trocar o rótulo junto com o estado faz o leitor de tela anunciar "Desfavoritar, pressionado", e sem o nome os cards ficam iguais para quem não vê.
 - O Figma não desenha hover nem foco na estrela. Ela ganha anel de foco só no teclado (`focus-visible`) e fica sem hover. O anel é duplo, branco por dentro e `primary` por fora, para aparecer sobre Capa clara ou escura: na Capa padrão, que é roxa, quem aparece é o branco.
-- Enter e Espaço na estrela vêm do `<button>` nativo. Não têm teste automatizado, porque o happy-dom não transforma tecla em clique; foram conferidos no navegador.
+- Enter e Espaço na estrela e no switch "Apenas Favoritos" vêm do `<button>` nativo. Não têm teste automatizado, porque o happy-dom não transforma tecla em clique; foram conferidos no navegador.
+- Os testes do Filtro de Favoritos conferem a lista filtrada, e não só o `aria-checked` do switch. Sem o `v-model`, o `defineModel` do `ToggleSwitch` guarda o estado sozinho: o switch aparece ligado e a lista não filtra.
 - Favoritar e o Filtro de Favoritos já funcionavam antes da spec própria. Os testes desse comportamento são de caracterização: nascem verdes, então cada um é visto falhando com o código quebrado de propósito antes de ser aceito, para provar que testa alguma coisa.
 - A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 - A edição fica em `/projects/:id/edit`. Se o id não existe no store, a página volta para a listagem sem mensagem. Como os dados ainda estão só em memória, isso acontece em todo F5. Com a API, o 404 segue o mesmo caminho.
