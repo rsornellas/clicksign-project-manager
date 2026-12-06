@@ -45,7 +45,9 @@
 - O total no título conta todos os projetos, independente do filtro.
 - Favoritar usa o próprio `PATCH /projects/:id`, sem rota extra.
 - Remover apaga de vez. O modal de confirmação já protege contra engano.
-- Capas ficam no S3. Localmente roda com MinIO, então não precisa de conta na AWS. Como o upload chega ao bucket ainda está em aberto.
+- Capas ficam no S3. Localmente roda com MinIO, então não precisa de conta na AWS.
+- A Capa sobe junto com o formulário, pela API. São imagens de até 5 MB, então passar pela API não pesa, e ela consegue conferir o tipo real pelos primeiros bytes do arquivo, sem confiar no tipo que o navegador declara.
+- Com arquivos grandes, como PDFs de 100 MB, eu iria de URL pré-assinada: o navegador manda direto ao S3 e a API não carrega o arquivo. Aí a conferência vira assíncrona: o S3 avisa numa fila, um worker valida e marca como pronto, e uma regra do bucket apaga o que nunca foi confirmado.
 
 ## Front
 
