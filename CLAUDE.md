@@ -1,7 +1,7 @@
 # Gestor de projetos
 
 Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
-`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, ainda vazia.
+`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, esqueleto (`/health`, configuração, logs, CORS); o CRUD vem nos próximos tickets.
 
 ## Comandos
 
@@ -10,8 +10,12 @@ Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
 - Build: `cd web && npm run build`
 - Lint: `cd web && npm run lint` (`lint:fix` corrige)
 - Formatação: `cd web && npm run format` (`format:check` só confere)
+- Banco e S3 locais da API: `docker compose -f api/compose.yaml up -d --wait`
+- Testes da API: `cd api && go test ./...` (precisa do Postgres do compose)
+- Lint e formatação da API: `cd api && go vet ./...` e `gofmt -l .` (`gofmt -w .` corrige)
+- Dev da API: `cd api && go run ./cmd/api`, com as variáveis do `api/.env.example`
 
-O pre-commit (Husky + lint-staged) roda ESLint e Prettier nos arquivos staged do `web/`. O CI (`.github/workflows/web.yml`) roda lint, format:check e test nos PRs. Não existe typecheck configurado. Não invente comando.
+O pre-commit (Husky + lint-staged) roda ESLint e Prettier nos arquivos staged do `web/` e `gofmt` + `go vet` nos do `api/`. O CI roda lint, format:check e test do front (`.github/workflows/web.yml`) e gofmt, vet e test da API (`.github/workflows/api.yml`) nos PRs. Não existe typecheck configurado. Não invente comando.
 
 ## Papel da IA
 
@@ -26,11 +30,11 @@ A IA implementa. O autor define a estrutura e decide: antes de virar spec, cada 
 - Testes no nível mais alto: página montada pela rota com o store real. Componente não ganha teste isolado se a página cobre.
 - O front fala com os dados só pelas actions do store Pinia de projetos. Ao ligar a API, só o store muda.
 - Use os termos do `GLOSSARY.md` (Projeto, Capa, Favorito, Remoção).
-- Commits em Conventional Commits com escopo: `feat(web):`, `test(web):`, `docs:`. Uma branch por mudança (`feat/<slug>`, `docs/<slug>`) e PR para a `main`.
+- Commits em Conventional Commits com escopo: `feat(web):`, `feat(api):`, `test(web):`, `docs:`. Uma branch por mudança (`feat/<slug>`, `docs/<slug>`) e PR para a `main`.
 
 ## Limites
 
-- Sempre: rodar `npm test` em `web/` e revisar o diff antes de dar algo como pronto.
+- Sempre: rodar `npm test` em `web/`, `go test ./...` em `api/` e revisar o diff antes de dar algo como pronto.
 - Pergunte antes: adicionar dependência, mudar o fluxo de spec, criar ADR.
 - Nunca: commitar direto na `main`, commitar `.env` ou credenciais, fazer push sem pedido, apagar specs ou decisões.
 

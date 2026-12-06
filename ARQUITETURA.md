@@ -5,7 +5,7 @@ Visão geral do Gestor de Projetos, o teste técnico da Clicksign: o que existe,
 ## Estado atual (2026-12-06)
 
 - **Front (`web/`): completo.** Todas as telas e todos os requisitos, inclusive os opcionais. Os dados ainda ficam em memória, no store Pinia, que é o único ponto a trocar quando a API entrar (`FRT-08`).
-- **API (`api/`): decidida, ainda sem código.** Todas as decisões abaixo marcadas como `decidida` são o desenho da API. A pasta está vazia de propósito: primeiro fechei a arquitetura, depois vem o código.
+- **API (`api/`): esqueleto local.** O binário Go liga com fail fast na configuração, responde `/health` consultando o Postgres, loga em JSON com request id e libera CORS só para o front. Roda com Postgres e S3 local no docker-compose, e o CI roda `go test ./...` com Postgres de serviço. O resto das decisões marcadas como `decidida` é o desenho que os próximos tickets implementam ([tickets](./docs/specs/api/issues/)).
 
 ## Visão geral
 
@@ -48,6 +48,7 @@ API
 - Cursor opaco e resposta `{ data, meta: { total, next_cursor } }` (`API-03`, `API-04`).
 - Ordem alfabética por `name_key` normalizado, a mesma regra do front. "Próximos da finalização" usa uma chave calculada para caber num cursor só (`API-05`, `API-06`).
 - Toda request passa por handler → service → store. O SQL fica só no store, e o service depende de uma interface (`API-13`, `API-18`).
+- Rotas no `net/http` puro, com middlewares próprios para request id, log e CORS. Driver `pgx/v5` (`API-42`, `API-43`).
 - Pacotes por assunto (`internal/project`) e pacotes de apoio com nome do que fazem (`internal/storage`, `internal/apierror`). Sem `utils/` (`API-14`, `API-15`, `API-16`).
 - SQL explícito com sqlc, sem ORM. Migrations com golang-migrate, compatíveis com a versão anterior (expand/contract) (`API-19`, `API-22`, `API-24`).
 - Erros: 400/404/422/500. O 422 traz `{ field, code, message }` (`API-25`, `API-26`). Validação em três portas: handler, service e constraint (`API-27`).
