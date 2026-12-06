@@ -49,4 +49,6 @@ npm run format        # Prettier formatando
 npm run format:check  # Prettier só conferindo
 ```
 
+No GitHub, o workflow [`web`](./.github/workflows/web.yml) roda `lint`, `format:check` e `npm test` no projeto inteiro em todo PR para a `main` e em todo push nela, sempre que algo em `web/` muda.
+
 Quando a API Rails entrar, ela ganha a própria config do lint-staged, com RuboCop.

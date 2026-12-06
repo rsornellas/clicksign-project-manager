@@ -130,6 +130,8 @@
 - O pre-commit roda só o lint-staged. Testes e typecheck rodam no projeto inteiro e deixariam cada commit lento.
 - A primeira formatação do código existente vai num commit separado, para não misturar estilo com mudança real.
 - As páginas têm um único elemento raiz (`div` com `flex flex-1 flex-col`, para manter o `flex-1` do layout), porque o Nuxt precisa de raiz única para transições de página e `KeepAlive`. O Topbar virou `AppTopbar` para cumprir a regra do Vue de nome de componente com duas palavras.
+- O workflow `web` do GitHub Actions roda ESLint, Prettier (`format:check`) e Vitest no projeto inteiro, em PR e em push para a `main`. Ele só dispara quando `web/**` ou o próprio workflow mudam. Um único `npm ci` atende os três passos, que ficam separados no log. A versão do Node vem do `web/.nvmrc`, o mesmo arquivo para local e CI.
+- O check do CI é informativo: o repositório é privado no plano Free, que não permite proteção de branch, então o merge não fica bloqueado por ele.
 - A API vai ser gerada com `rails new api --api --skip-git`. Sem o `--skip-git`, o Rails cria um `.git` dentro de `api/` e o hook da raiz não pega nada lá.
 
 ## Git
