@@ -124,6 +124,12 @@
 - Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
 - docker-compose sobe só Postgres e MinIO. Rails e Nuxt rodam direto na máquina.
 - Deploy: API no Render, front na Vercel, imagens no S3.
+- Quality gate local: Husky e lint-staged ficam num `package.json` na raiz do monorepo, porque o gate é do repositório e não só do front. A config do lint-staged fica em `web/`, onde as tarefas rodam. O hook roda `lint-staged --cwd web` porque, com uma config só, o lint-staged roda as tarefas na raiz, e a config do `@nuxt/eslint` resolve os arquivos a partir do diretório atual. Quando a API entrar com a própria config (RuboCop), o `--cwd` sai: com mais de uma config, cada tarefa já roda no diretório da sua.
+- ESLint via `@nuxt/eslint`, que já conhece auto-imports, Vue e TS. O Prettier cuida da formatação e o `eslint-config-prettier` desliga as regras de estilo do ESLint, para os dois não brigarem.
+- Prettier igual ao estilo que o código já tinha: sem ponto e vírgula, aspas simples, trailing comma e 100 colunas. Os `.md` de `docs/` ficam fora do Prettier.
+- O pre-commit roda só o lint-staged. Testes e typecheck rodam no projeto inteiro e deixariam cada commit lento.
+- A primeira formatação do código existente vai num commit separado, para não misturar estilo com mudança real.
+- A API vai ser gerada com `rails new api --api --skip-git`. Sem o `--skip-git`, o Rails cria um `.git` dentro de `api/` e o hook da raiz não pega nada lá.
 
 ## Git
 

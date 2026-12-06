@@ -9,12 +9,9 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
-  modules: ['@pinia/nuxt', '@nuxt/fonts', 'motion-v/nuxt'],
+  modules: ['@pinia/nuxt', '@nuxt/fonts', 'motion-v/nuxt', '@nuxt/eslint'],
   css: ['~/assets/css/main.css'],
-  components: [
-    { path: '~/components/icons', pathPrefix: false },
-    '~/components',
-  ],
+  components: [{ path: '~/components/icons', pathPrefix: false }, '~/components'],
   fonts: {
     families: [
       { name: 'Encode Sans Semi Expanded', provider: 'google', weights: [400, 500, 600, 700] },
