@@ -48,6 +48,10 @@
 - Capas ficam no S3. Localmente roda com MinIO, então não precisa de conta na AWS.
 - A Capa sobe junto com o formulário, pela API. São imagens de até 5 MB, então passar pela API não pesa, e ela consegue conferir o tipo real pelos primeiros bytes do arquivo, sem confiar no tipo que o navegador declara.
 - Com arquivos grandes, como PDFs de 100 MB, eu iria de URL pré-assinada: o navegador manda direto ao S3 e a API não carrega o arquivo. Aí a conferência vira assíncrona: o S3 avisa numa fila, um worker valida e marca como pronto, e uma regra do bucket apaga o que nunca foi confirmado.
+- Banco e S3 não têm transação em comum. Por isso a imagem vai primeiro para o S3, com um nome UUID, e o Projeto é gravado no banco por último, porque é o banco que deixa o Projeto visível na listagem. Se o banco falhar, a API apaga a imagem e devolve o erro.
+- Se a API morrer entre os dois passos, sobra uma imagem órfã que ninguém vê. O comando `api reconcile` apaga as imagens sem Projeto com mais de 1 hora. A margem existe para não apagar a imagem de um Projeto que ainda está sendo salvo. Ele roda na mão e fica para o fim, se sobrar tempo.
+- Gravar o Projeto antes e a imagem depois deixaria um card com Capa quebrada se o S3 falhasse. Evitar isso exigiria um status pendente e um job para os Projetos presos nele.
+- A UI otimista (mostrar o card antes da API responder, com a prévia local) ficou de fora pelo prazo.
 
 ## Front
 
