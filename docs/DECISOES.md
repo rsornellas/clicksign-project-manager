@@ -68,6 +68,10 @@
 - O trecho que bate com a busca aparece com fundo `accent` e texto branco, como no Figma. Para os acentos não desalinharem o destaque, a comparação troca cada caractere pela letra sem acento, mantendo as posições do texto.
 - Sem resultado, aparece "Nenhum projeto encontrado", o mesmo texto da listagem. O Figma não desenha esse estado.
 - "Voltar" + título viraram o componente `PageHeading`, usado no novo projeto e no resultado da busca, que têm a mesma posição no Figma. A grade de cards virou `ProjectGrid`, usada na listagem e no resultado.
+- Empate na ordenação desempata pelo nome, com a regra da ordem alfabética, e depois pelo id, do mais antigo para o mais novo. A mesma cadeia vale nos três critérios, para a ordem não depender da inserção e virar um `ORDER BY` direto na API.
+- Em "Próximos da finalização", os encerrados ficam no fim, do encerrado mais recentemente para o mais antigo. O que acabou ontem importa mais que o de um ano atrás.
+- Projeto com data final igual a hoje ainda não está encerrado. O último dia ainda é de trabalho.
+- A ordenação fica só no Pinia: sobrevive à navegação e volta para alfabética no F5. O teste não pede persistência.
 - O select de ordenação é feito à mão, porque o Figma desenha a lista aberta com um estilo que o `<select>` nativo não permite. Ele segue o padrão de combobox do APG, com setas, Home/End, Enter e Esc.
 - O Figma não desenha opção ativa nem hover no select. A opção ativa ganha o fundo `background`, para quem usa o teclado ver onde está. A opção selecionada não tem marcação, como no Figma.
 - Cada opção do select tem os 54px medidos no Figma. Com a borda de 1px em cima e embaixo, a lista fica com 164px em vez de 162px. Preferi manter a medida das opções e aceitar os 2px.
