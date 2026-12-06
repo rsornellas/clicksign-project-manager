@@ -1,5 +1,7 @@
 <template>
-  <section class="mx-[42px] my-[60px] flex flex-1 items-center justify-center rounded-xs bg-surface">
+  <section
+    class="mx-[42px] my-[60px] flex flex-1 items-center justify-center rounded-xs bg-surface"
+  >
     <div class="flex flex-col items-center text-center">
       <h1 tabindex="-1" class="outline-none text-heading text-title">Nenhum projeto</h1>
 

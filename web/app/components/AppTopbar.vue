@@ -63,7 +63,7 @@ function onFocusOut(event: FocusEvent) {
           placeholder="Digite o nome do projeto..."
           class="min-w-0 flex-1 bg-transparent text-search text-ink outline-none placeholder:text-placeholder"
           @keydown.enter="submit"
-        >
+        />
         <span v-if="draft.trim().length >= 3" class="text-caption text-muted">Pressione ENTER</span>
       </div>
 
@@ -73,7 +73,16 @@ function onFocusOut(event: FocusEvent) {
           :key="term"
           class="flex h-[52px] items-center gap-4 border-t border-background px-6 text-body leading-4 text-muted"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
             <path d="M3 3v5h5" />
             <path d="M12 7v5l4 2" />
@@ -81,8 +90,21 @@ function onFocusOut(event: FocusEvent) {
           <button type="button" class="flex-1 text-left" @mousedown.prevent @click="pick(term)">
             {{ term }}
           </button>
-          <button type="button" aria-label="Remover" class="mr-4" @mousedown.prevent @click="removeSearch(term)">
-            <svg width="15" height="15" viewBox="0 0 15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <button
+            type="button"
+            aria-label="Remover"
+            class="mr-4"
+            @mousedown.prevent
+            @click="removeSearch(term)"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 15 15"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            >
               <path d="m3 3 9 9M12 3l-9 9" />
             </svg>
           </button>
@@ -90,9 +112,12 @@ function onFocusOut(event: FocusEvent) {
       </ul>
     </div>
 
-    <div v-else-if="!current || !showSearch" class="flex h-full items-center justify-center border border-black bg-ink shadow-default">
+    <div
+      v-else-if="!current || !showSearch"
+      class="flex h-full items-center justify-center border border-black bg-ink shadow-default"
+    >
       <NuxtLink to="/">
-        <img src="/images/logo.svg" alt="Gerenciador de Projetos" width="193" height="72">
+        <img src="/images/logo.svg" alt="Gerenciador de Projetos" width="193" height="72" />
       </NuxtLink>
       <button
         v-if="showSearch"

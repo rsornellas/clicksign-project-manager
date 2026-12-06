@@ -6,8 +6,22 @@ import type { VueWrapper } from '@vue/test-utils'
 import ProjectGrid from './ProjectGrid.vue'
 
 const projects: Project[] = [
-  { id: 1, name: 'Projeto Iridium', client: 'Clicksign', startDate: '2026-01-10', endDate: '2026-03-20', favorite: false },
-  { id: 2, name: 'Projeto Órion', client: 'Acme', startDate: '2026-02-01', endDate: '2026-04-30', favorite: false },
+  {
+    id: 1,
+    name: 'Projeto Iridium',
+    client: 'Clicksign',
+    startDate: '2026-01-10',
+    endDate: '2026-03-20',
+    favorite: false,
+  },
+  {
+    id: 2,
+    name: 'Projeto Órion',
+    client: 'Acme',
+    startDate: '2026-02-01',
+    endDate: '2026-04-30',
+    favorite: false,
+  },
 ]
 
 const toggles = (grid: VueWrapper) => grid.findAll('button[aria-label="Opções do projeto"]')
@@ -44,15 +58,18 @@ describe('Menu de opções do card', () => {
     expect(grid.findAll('[role="menu"]')).toHaveLength(1)
   })
 
-  it.each(['Enter', ' ', 'ArrowDown'])('abre pelo teclado com %j e foca o primeiro item', async (key) => {
-    const grid = await mountGrid()
-    const toggle = toggles(grid)[0]!
+  it.each(['Enter', ' ', 'ArrowDown'])(
+    'abre pelo teclado com %j e foca o primeiro item',
+    async (key) => {
+      const grid = await mountGrid()
+      const toggle = toggles(grid)[0]!
 
-    await toggle.trigger('keydown', { key })
+      await toggle.trigger('keydown', { key })
 
-    expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(document.activeElement?.textContent?.trim()).toBe('Editar')
-  })
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(document.activeElement?.textContent?.trim()).toBe('Editar')
+    },
+  )
 
   it('fecha com Esc e devolve o foco aos três pontos', async () => {
     const grid = await mountGrid()
@@ -116,5 +133,4 @@ describe('Menu de opções do card', () => {
 
     expect(toggle.attributes('aria-expanded')).toBe('false')
   })
-
 })

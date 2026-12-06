@@ -10,7 +10,9 @@ const valid = {
 
 function errorsOf(input: Record<string, unknown>) {
   const result = projectSchema.safeParse(input)
-  return result.success ? {} : Object.fromEntries(result.error.issues.map(issue => [issue.path[0], issue.message]))
+  return result.success
+    ? {}
+    : Object.fromEntries(result.error.issues.map((issue) => [issue.path[0], issue.message]))
 }
 
 describe('projectSchema', () => {
@@ -19,7 +21,9 @@ describe('projectSchema', () => {
   })
 
   it('exige ao menos duas palavras no nome', () => {
-    expect(errorsOf({ ...valid, name: 'Iridium' }).name).toBe('Por favor, digite ao menos duas palavras')
+    expect(errorsOf({ ...valid, name: 'Iridium' }).name).toBe(
+      'Por favor, digite ao menos duas palavras',
+    )
     expect(errorsOf({ ...valid, name: '   ' }).name).toBeDefined()
   })
 
@@ -38,15 +42,21 @@ describe('projectSchema', () => {
   })
 
   it('marca a data final quando ela é anterior à inicial', () => {
-    expect(errorsOf({ ...valid, endDate: '2026-01-09' })).toEqual({ endDate: 'Selecione uma data válida' })
+    expect(errorsOf({ ...valid, endDate: '2026-01-09' })).toEqual({
+      endDate: 'Selecione uma data válida',
+    })
   })
 
   it('valida a ordem das datas mesmo com outro campo inválido', () => {
-    expect(errorsOf({ ...valid, name: '', endDate: '2026-01-09' }).endDate).toBe('Selecione uma data válida')
+    expect(errorsOf({ ...valid, name: '', endDate: '2026-01-09' }).endDate).toBe(
+      'Selecione uma data válida',
+    )
   })
 
   it('aceita datas iguais e datas no passado', () => {
-    expect(projectSchema.safeParse({ ...valid, startDate: '2000-01-01', endDate: '2000-01-01' }).success).toBe(true)
+    expect(
+      projectSchema.safeParse({ ...valid, startDate: '2000-01-01', endDate: '2000-01-01' }).success,
+    ).toBe(true)
   })
 
   it('aceita capa jpg ou png de até 5 MB', () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ProjectSort } from '~/stores/projects'
 
-const options: { value: ProjectSort, label: string }[] = [
+const options: { value: ProjectSort; label: string }[] = [
   { value: 'alphabetical', label: 'Ordem alfabética' },
   { value: 'recent', label: 'Iniciados mais recentes' },
   { value: 'ending', label: 'Prazo mais próximo' },
@@ -13,7 +13,7 @@ const id = useId()
 const open = ref(false)
 const active = ref(0)
 
-const selectedIndex = computed(() => options.findIndex(option => option.value === selected.value))
+const selectedIndex = computed(() => options.findIndex((option) => option.value === selected.value))
 const optionId = (index: number) => `${id}-option-${index}`
 
 function show() {

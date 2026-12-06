@@ -51,7 +51,10 @@ describe('Menu do card', () => {
     const focused = () => document.activeElement?.textContent?.trim()
 
     await toggles(app)[0]!.trigger('keydown', { key: 'ArrowUp' })
-    expect(app.findAll('[role="menuitem"]').map(item => item.text())).toEqual(['Editar', 'Remover'])
+    expect(app.findAll('[role="menuitem"]').map((item) => item.text())).toEqual([
+      'Editar',
+      'Remover',
+    ])
     expect(focused()).toBe('Remover')
 
     const menu = app.get('[role="menu"]')
@@ -73,12 +76,15 @@ describe('Remover projeto', () => {
   async function openRemoval(app: VueWrapper, index: number) {
     await toggles(app)[index]!.trigger('click')
     const items = app.findAll('[role="menu"] [role="menuitem"]')
-    await items.find(item => item.text() === 'Remover')!.trigger('click')
+    await items.find((item) => item.text() === 'Remover')!.trigger('click')
     await flushPromises()
   }
 
   function modalButton(app: VueWrapper, text: string) {
-    return app.get('[role="alertdialog"]').findAll('button').find(item => item.text() === text)!
+    return app
+      .get('[role="alertdialog"]')
+      .findAll('button')
+      .find((item) => item.text() === text)!
   }
 
   async function waitModalClosed(app: VueWrapper) {
@@ -135,7 +141,7 @@ describe('Remover projeto', () => {
     await modalButton(app, 'Confirmar').trigger('click')
     await waitModalClosed(app)
 
-    expect(useProjectsStore().items.map(p => p.name)).toEqual(['Projeto Iridium'])
+    expect(useProjectsStore().items.map((p) => p.name)).toEqual(['Projeto Iridium'])
   })
 
   it('abre com o foco em Cancelar', async () => {
@@ -223,7 +229,7 @@ describe('Remover projeto', () => {
     store.favoritesOnly = true
     store.sort = 'recent'
     const app = await mountApp('/')
-    const names = () => app.findAll('article h2').map(item => item.text())
+    const names = () => app.findAll('article h2').map((item) => item.text())
     expect(names()).toEqual(['Gama Sul', 'Projeto Órion'])
 
     await openRemoval(app, 1)

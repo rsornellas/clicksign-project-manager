@@ -8,7 +8,11 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@nuxt/fonts": "^1.2.2",
@@ -23,9 +27,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@nuxt/eslint": "^1.17.0",
     "@nuxt/test-utils": "^4.4.0",
     "@vue/test-utils": "^2.6.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "happy-dom": "^21.0.4",
+    "prettier": "^3.10.2",
     "vitest": "^5.1.2"
   }
 }

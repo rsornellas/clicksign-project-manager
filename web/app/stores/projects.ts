@@ -39,14 +39,16 @@ export const useProjectsStore = defineStore('projects', () => {
   let nextId = 1
 
   const visible = computed(() => {
-    const list = favoritesOnly.value ? items.value.filter(project => project.favorite) : [...items.value]
+    const list = favoritesOnly.value
+      ? items.value.filter((project) => project.favorite)
+      : [...items.value]
     return list.sort(comparators[sort.value])
   })
 
   function search(term: string) {
     const needle = fold(term.trim())
     return items.value
-      .filter(project => fold(project.name).includes(needle))
+      .filter((project) => fold(project.name).includes(needle))
       .sort(comparators.alphabetical)
   }
 
@@ -62,7 +64,7 @@ export const useProjectsStore = defineStore('projects', () => {
   }
 
   function find(id: number) {
-    return items.value.find(item => item.id === id)
+    return items.value.find((item) => item.id === id)
   }
 
   function update(id: number, { cover, ...fields }: ProjectChanges) {
@@ -85,8 +87,19 @@ export const useProjectsStore = defineStore('projects', () => {
   function remove(id: number) {
     const project = find(id)
     if (project?.coverUrl) URL.revokeObjectURL(project.coverUrl)
-    items.value = items.value.filter(item => item.id !== id)
+    items.value = items.value.filter((item) => item.id !== id)
   }
 
-  return { search, favoritesOnly, sort, items, visible, find, create, update, toggleFavorite, remove }
+  return {
+    search,
+    favoritesOnly,
+    sort,
+    items,
+    visible,
+    find,
+    create,
+    update,
+    toggleFavorite,
+    remove,
+  }
 })

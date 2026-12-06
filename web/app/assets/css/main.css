@@ -1,35 +1,49 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --font-sans: "Encode Sans Semi Expanded", sans-serif;
-  --font-logo: "Encode Sans Expanded", sans-serif;
+  --font-sans: 'Encode Sans Semi Expanded', sans-serif;
+  --font-logo: 'Encode Sans Expanded', sans-serif;
 
-  --color-primary: #695CCD;
-  --color-primary-disabled: #B2A8FF;
-  --color-title: #1F1283;
-  --color-ink: #1C1930;
-  --color-ink-alt: #1E1E1E;
+  --color-primary: #695ccd;
+  --color-primary-disabled: #b2a8ff;
+  --color-title: #1f1283;
+  --color-ink: #1c1930;
+  --color-ink-alt: #1e1e1e;
   --color-muted: #717171;
-  --color-placeholder: #8C8B93;
-  --color-border: #DCDCDC;
-  --color-divider: #ECECEC;
-  --color-background: #F4F2FF;
-  --color-surface: #FFFFFF;
-  --color-accent: #FFB23D;
-  --color-toggle-off: #53525D;
-  --color-danger: #C40000;
-  --color-danger-strong: #9F0000;
+  --color-placeholder: #8c8b93;
+  --color-border: #dcdcdc;
+  --color-divider: #ececec;
+  --color-background: #f4f2ff;
+  --color-surface: #ffffff;
+  --color-accent: #ffb23d;
+  --color-toggle-off: #53525d;
+  --color-danger: #c40000;
+  --color-danger-strong: #9f0000;
   --color-overlay: rgb(24 24 24 / 0.9);
 
-  --text-caption: 14px;      --text-caption--line-height: 22px;
-  --text-body: 16px;         --text-body--line-height: 22px;
-  --text-label: 18px;        --text-label--line-height: 22px;    --text-label--font-weight: 500;
-  --text-search: 18px;       --text-search--line-height: 24px;
-  --text-card-title: 20px;   --text-card-title--line-height: 25px;  --text-card-title--font-weight: 700;
-  --text-button-lg: 20px;    --text-button-lg--line-height: 22px;
-  --text-modal-title: 22px;  --text-modal-title--line-height: 32px; --text-modal-title--font-weight: 600;
-  --text-heading: 24px;      --text-heading--line-height: 1;     --text-heading--font-weight: 600;
-  --text-modal-name: 24px;   --text-modal-name--line-height: 32px; --text-modal-name--font-weight: 500;
+  --text-caption: 14px;
+  --text-caption--line-height: 22px;
+  --text-body: 16px;
+  --text-body--line-height: 22px;
+  --text-label: 18px;
+  --text-label--line-height: 22px;
+  --text-label--font-weight: 500;
+  --text-search: 18px;
+  --text-search--line-height: 24px;
+  --text-card-title: 20px;
+  --text-card-title--line-height: 25px;
+  --text-card-title--font-weight: 700;
+  --text-button-lg: 20px;
+  --text-button-lg--line-height: 22px;
+  --text-modal-title: 22px;
+  --text-modal-title--line-height: 32px;
+  --text-modal-title--font-weight: 600;
+  --text-heading: 24px;
+  --text-heading--line-height: 1;
+  --text-heading--font-weight: 600;
+  --text-modal-name: 24px;
+  --text-modal-name--line-height: 32px;
+  --text-modal-name--font-weight: 500;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -42,15 +56,15 @@
 }
 
 :root {
-  --gradient-primary: linear-gradient(#695CCD, #2C0063);
-  --gradient-accent: linear-gradient(#FFC367, #FC8A00);
+  --gradient-primary: linear-gradient(#695ccd, #2c0063);
+  --gradient-accent: linear-gradient(#ffc367, #fc8a00);
 }
 
 body {
   @apply bg-background text-ink font-sans;
 }
 
-input[type="date"]::-webkit-calendar-picker-indicator {
+input[type='date']::-webkit-calendar-picker-indicator {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -62,6 +76,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
-input[type="date"]:not(:focus):not(.has-value)::-webkit-datetime-edit {
+input[type='date']:not(:focus):not(.has-value)::-webkit-datetime-edit {
   color: transparent;
 }

@@ -6,7 +6,9 @@ const store = useProjectsStore()
   <div class="mx-[42px] mt-[60px] flex h-10 items-center justify-between">
     <h1 tabindex="-1" class="outline-none text-heading text-title">
       Projetos
-      <span class="ml-2 text-[17px] leading-none font-normal text-primary">({{ store.items.length }})</span>
+      <span class="ml-2 text-[17px] leading-none font-normal text-primary"
+        >({{ store.items.length }})</span
+      >
     </h1>
 
     <div class="flex items-center gap-8">

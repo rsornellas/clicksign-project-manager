@@ -8,8 +8,10 @@ Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
 - Testes do front: `cd web && npm test`
 - Dev: `cd web && npm run dev`
 - Build: `cd web && npm run build`
+- Lint: `cd web && npm run lint` (`lint:fix` corrige)
+- Formatação: `cd web && npm run format` (`format:check` só confere)
 
-Não existe lint nem typecheck configurado. Não invente comando.
+O pre-commit (Husky + lint-staged) roda ESLint e Prettier nos arquivos staged do `web/`. Não existe typecheck configurado. Não invente comando.
 
 ## Papel da IA
 
