@@ -11,3 +11,7 @@
 **Busca**: Termo de pelo menos 3 caracteres que restringe a listagem aos Projetos correspondentes.
 
 **Remoção**: Exclusão definitiva de um Projeto, sem desfazer. Sempre confirmada pelo usuário antes de acontecer.
+
+**Ordenação**: Critério que define a ordem dos Projetos na listagem: alfabética (padrão), iniciados mais recentemente ou próximos da finalização.
+
+**Projeto encerrado**: Projeto cuja data final já passou. No último dia ele ainda não está encerrado.
