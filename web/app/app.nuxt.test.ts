@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { freshPinia, stubObjectUrls } from '../test/project-page'
 import { mountApp } from '../test/app'
+import { getByRole, queryByRole } from '../test/queries'
 
 const project = {
   name: 'Projeto Iridium',
@@ -23,6 +24,8 @@ function seed() {
 }
 
 const toggles = (app: VueWrapper) => app.findAll('button[aria-label="Opções do projeto"]')
+const names = (app: VueWrapper) => app.findAll('article h2').map((item) => item.text())
+const favoritesSwitch = (app: VueWrapper) => getByRole(app, 'switch', 'Apenas Favoritos')
 
 describe('App', () => {
   it('mostra o topo e a listagem com os projetos em /', async () => {
@@ -229,14 +232,13 @@ describe('Remover projeto', () => {
     store.favoritesOnly = true
     store.sort = 'recent'
     const app = await mountApp('/')
-    const names = () => app.findAll('article h2').map((item) => item.text())
-    expect(names()).toEqual(['Gama Sul', 'Projeto Órion'])
+    expect(names(app)).toEqual(['Gama Sul', 'Projeto Órion'])
 
     await openRemoval(app, 1)
     await modalButton(app, 'Confirmar').trigger('click')
     await waitModalClosed(app)
 
-    expect(names()).toEqual(['Gama Sul'])
+    expect(names(app)).toEqual(['Gama Sul'])
     expect(app.get('h1').text()).toContain('(2)')
     expect(store.favoritesOnly).toBe(true)
     expect(store.sort).toBe('recent')
@@ -247,8 +249,6 @@ describe('Ordenação', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
-
-  const names = (app: VueWrapper) => app.findAll('article h2').map((item) => item.text())
 
   async function sortBy(app: VueWrapper, label: string) {
     await app.get('[role="combobox"]').trigger('click')
@@ -360,7 +360,7 @@ describe('Ordenação', () => {
     const app = await mountApp('/')
 
     await sortBy(app, 'Prazo mais próximo')
-    await app.get('[role="switch"]').trigger('click')
+    await favoritesSwitch(app).trigger('click')
 
     await vi.waitFor(() =>
       expect(names(app)).toEqual(['Ativo', 'Encerrado ontem', 'Encerrado há um ano']),
@@ -369,13 +369,15 @@ describe('Ordenação', () => {
 })
 
 describe('Favoritos', () => {
-  const star = (app: VueWrapper, name: string) => app.get(`button[aria-label="Favoritar ${name}"]`)
-  const filled = (app: VueWrapper, name: string) =>
+  const star = (app: VueWrapper, name: string) => getByRole(app, 'button', `Favoritar ${name}`)
+  const starFilled = (app: VueWrapper, name: string) =>
     star(app, name).find('path[fill="var(--color-accent)"]').exists()
-  const favoritesSwitch = (app: VueWrapper) => app.get('[role="switch"]')
-  const names = (app: VueWrapper) => app.findAll('article h2').map((item) => item.text())
-  const link = (app: VueWrapper, text: string) =>
-    app.findAll('a').find((item) => item.text() === text)!
+  const link = (app: VueWrapper, name: string) => getByRole(app, 'link', name)
+
+  async function goToSearch(app: VueWrapper) {
+    await useRouter().push('/busca?q=projeto')
+    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Resultado da busca'))
+  }
 
   it('alterna o Favorito pela estrela sem mudar o rótulo', async () => {
     seed()
@@ -406,8 +408,8 @@ describe('Favoritos', () => {
 
     await star(app, 'Projeto Iridium').trigger('click')
 
-    expect(filled(app, 'Projeto Iridium')).toBe(true)
-    expect(filled(app, 'Projeto Órion')).toBe(false)
+    expect(starFilled(app, 'Projeto Iridium')).toBe(true)
+    expect(starFilled(app, 'Projeto Órion')).toBe(false)
   })
 
   it('mostra só os Favoritos com o filtro ligado e todos ao desligar', async () => {
@@ -428,11 +430,7 @@ describe('Favoritos', () => {
     seed()
     const app = await mountApp('/')
     await star(app, 'Projeto Iridium').trigger('click')
-    const label = favoritesSwitch(app).element.closest('label')!
-
-    expect(label.textContent?.trim()).toBe('Apenas Favoritos')
-
-    label.click()
+    favoritesSwitch(app).element.closest('label')!.click()
     await flushPromises()
     expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
     await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Iridium']))
@@ -505,7 +503,7 @@ describe('Favoritos', () => {
     await star(app, 'Projeto Iridium').trigger('click')
     await link(app, 'Voltar').trigger('click')
 
-    await vi.waitFor(() => expect(app.find('[role="switch"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(queryByRole(app, 'switch', 'Apenas Favoritos')).toBeDefined())
     expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
     expect(star(app, 'Projeto Órion').attributes('aria-pressed')).toBe('false')
   })
@@ -516,8 +514,7 @@ describe('Favoritos', () => {
     await favoritesSwitch(app).trigger('click')
     await vi.waitFor(() => expect(names(app)).toEqual([]))
 
-    await useRouter().push('/busca?q=projeto')
-    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Resultado da busca'))
+    await goToSearch(app)
     await star(app, 'Projeto Órion').trigger('click')
     await link(app, 'Voltar').trigger('click')
 
@@ -532,8 +529,7 @@ describe('Favoritos', () => {
     await star(app, 'Projeto Órion').trigger('click')
     await favoritesSwitch(app).trigger('click')
 
-    await useRouter().push('/busca?q=projeto')
-    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Resultado da busca'))
+    await goToSearch(app)
     await star(app, 'Projeto Iridium').trigger('click')
     await link(app, 'Voltar').trigger('click')
 
