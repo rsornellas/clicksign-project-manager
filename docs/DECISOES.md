@@ -29,6 +29,10 @@
 - Um Projeto que encerra à meia-noite enquanto o usuário rola muda de grupo no meio da paginação. Aceitei: é raro e o pior caso é ele aparecer de novo no fim.
 - O resultado da busca usa o mesmo endpoint e o mesmo cursor, em ordem alfabética.
 - Toda request passa por handler, service e store, inclusive o favoritar. Não é por performance, que quem dita é o banco, e sim para o caminho ser sempre o mesmo e as regras do Projeto terem um lugar só. O handler lê e responde HTTP, o service aplica as regras e o store é o único que tem SQL.
+- Os pacotes são organizados por assunto, não por camada: `internal/project/` tem `handler.go`, `service.go`, `store.go` e os SQLs. Um assunto novo vira uma pasta nova, sem espalhar arquivos por pastas de camada.
+- O que não é de assunto nenhum fica num pacote com o nome do que faz: `internal/storage` para os arquivos no S3 e `internal/apierror` para o formato de erro. Não existe `utils/` nem `common/`.
+- A dependência vai num sentido só: `project` usa `storage` e `apierror`, e eles nunca usam `project`. O Go não compila import circular, então essa regra é garantida.
+- O `cmd/api/main.go` só monta e liga as peças. As migrations ficam em `api/migrations/`.
 - O service depende de uma interface do store, não do Postgres. Trocar o banco mexe só no store, e o service pode ser testado com um store em memória.
 - O store usa sqlc: os SQLs ficam em arquivos `.sql` e o código Go é gerado a partir deles e do schema. Uma coluna errada aparece quando o código é gerado, não com a API rodando. Não uso ORM porque esconderia o SQL, que é o que a ADR 0002 quis deixar à vista.
 - Cada ordenação é uma query separada no sqlc, porque cada uma tem uma chave de cursor diferente. O filtro de favoritos é opcional dentro da mesma query.
