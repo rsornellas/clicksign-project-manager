@@ -1,6 +1,6 @@
 # Favoritos
 
-Status: ready-for-human
+Status: implementada
 Figma: frames "Todos os Projetos - Lista - Desktop", "Apenas Favoritos - Lista - Desktop"
 Base: `docs/specs/listagem/spec.md` (histórias 8 a 10)
 

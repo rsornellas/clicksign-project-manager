@@ -484,4 +484,59 @@ describe('Favoritos', () => {
     await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
     expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
   })
+
+  it('alterna o Favorito no resultado da Busca sem tirar o card', async () => {
+    seed()
+    const app = await mountApp('/busca?q=projeto')
+
+    await star(app, 'Projeto Iridium').trigger('click')
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
+    expect(names(app)).toEqual(['Projeto Iridium', 'Projeto Órion'])
+
+    await star(app, 'Projeto Iridium').trigger('click')
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('false')
+    expect(names(app)).toEqual(['Projeto Iridium', 'Projeto Órion'])
+  })
+
+  it('leva o Favorito marcado na Busca para a listagem', async () => {
+    seed()
+    const app = await mountApp('/busca?q=projeto')
+
+    await star(app, 'Projeto Iridium').trigger('click')
+    await link(app, 'Voltar').trigger('click')
+
+    await vi.waitFor(() => expect(app.find('[role="switch"]').exists()).toBe(true))
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
+    expect(star(app, 'Projeto Órion').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('mostra na lista filtrada o Projeto favoritado na Busca', async () => {
+    seed()
+    const app = await mountApp('/')
+    await favoritesSwitch(app).trigger('click')
+    await vi.waitFor(() => expect(names(app)).toEqual([]))
+
+    await useRouter().push('/busca?q=projeto')
+    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Resultado da busca'))
+    await star(app, 'Projeto Órion').trigger('click')
+    await link(app, 'Voltar').trigger('click')
+
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
+    expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
+  })
+
+  it('tira da lista filtrada o Projeto desfavoritado na Busca', async () => {
+    seed()
+    const app = await mountApp('/')
+    await star(app, 'Projeto Iridium').trigger('click')
+    await star(app, 'Projeto Órion').trigger('click')
+    await favoritesSwitch(app).trigger('click')
+
+    await useRouter().push('/busca?q=projeto')
+    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Resultado da busca'))
+    await star(app, 'Projeto Iridium').trigger('click')
+    await link(app, 'Voltar').trigger('click')
+
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
+  })
 })
