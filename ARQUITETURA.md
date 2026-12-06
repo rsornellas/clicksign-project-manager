@@ -16,7 +16,8 @@ Navegador
  │                                                 └─> storage ──> S3 (assina URL, confere a Capa)
  └─ PUT da Capa direto no S3, com URL pré-assinada (uploads/ → covers/)
 
-GitHub Actions: testes → migrations → sam deploy → /health (fumaça) → rollback do alias se falhar
+GitHub Actions: testes → migrations → deploy → /health (fumaça) → rollback do alias se falhar
+Infra (Lambda, URL, S3, IAM) em Terraform, estado num bucket S3 com lock
 ```
 
 ## Decisões estruturais
@@ -40,7 +41,7 @@ API
 - Capa por URL pré-assinada, porque o Lambda limita a request a 6 MB. A API só aceita chaves que ela gerou e confere existência, tamanho e assinatura do arquivo. O lifecycle do bucket limpa as imagens abandonadas (`API-31`, `API-34`, `API-36`).
 
 Operação
-- AWS Lambda + Neon + S3, com infra em código no SAM. O Render grátis dorme e o Postgres dele expira em 30 dias (`OPS-15`, `OPS-17`, `OPS-19`, [ADR 0003](./docs/adr/0003-api-no-lambda.md)).
+- AWS Lambda + Neon + S3, com infra em código no Terraform, a ferramenta que a Clicksign usa. O Render grátis dorme e o Postgres dele expira em 30 dias (`OPS-15`, `OPS-17`, `OPS-19`, [ADR 0003](./docs/adr/0003-api-no-lambda.md)).
 - Pipeline: testes → migrations → deploy → teste de fumaça → rollback por alias (`OPS-18`, `API-23`, `OPS-24`).
 - Configuração por variáveis de ambiente, com fail fast se faltar alguma obrigatória (`OPS-10`, `OPS-11`).
 - CORS só para o front (`OPS-12`). Logs JSON com request id (`OPS-22`). `/health` consulta o banco (`OPS-23`).
