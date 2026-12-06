@@ -14,7 +14,7 @@ Navegador
  ├─ Nuxt 4 SPA (Vercel) ── HTTPS ──> Lambda Function URL ──> Go net/http (Lambda Web Adapter)
  │                                     handler → service → store (sqlc) ──> Postgres (Neon, pooler)
  │                                                 └─> storage ──> S3 (assina URL, confere a Capa)
- └─ PUT da Capa direto no S3, com URL pré-assinada (uploads/ → covers/)
+ └─ POST da Capa direto no S3, com URL pré-assinada (uploads/ → covers/)
 
 GitHub Actions: testes → migrations → deploy → /health (fumaça) → rollback do alias se falhar
 Infra (Lambda, URL, S3, IAM) em Terraform, estado num bucket S3 com lock
@@ -70,7 +70,7 @@ A lista vem do enunciado do teste, que não está neste repositório.
 | Busca a partir de 3 caracteres | implementada | [busca](./docs/specs/busca/spec.md) | `web/app/components/AppTopbar.vue`, `web/app/pages/busca.vue` | `web/app/stores/projects.test.ts` (a regra dos 3 caracteres no Topbar não tem teste automatizado) |
 | (Opcional) Histórico das 5 últimas buscas | implementada | [busca](./docs/specs/busca/spec.md) | `web/app/composables/useSearchHistory.ts` | sem teste automatizado |
 | (Opcional) Destaque do termo no resultado | implementada | [busca](./docs/specs/busca/spec.md) | `web/app/utils/highlight.ts` | `web/app/utils/highlight.test.ts` |
-| Dados salvos por uma API | decidida | a escrever | `api/` (vazia) | — |
+| Dados salvos por uma API | decidida | [api](./docs/specs/api/spec.md), tickets em `docs/specs/api/issues/` | `api/` (vazia) | — |
 
 | Critério de avaliação | Onde ver |
 |---|---|
@@ -89,7 +89,7 @@ A lista vem do enunciado do teste, que não está neste repositório.
 - O teste de fumaça roda depois de o alias mudar, então por alguns segundos os usuários podem ver uma versão quebrada (`OPS-24`, `OPS-27`).
 - Métricas, traces, ambiente de dev e deploy canário ficam como evolução (`OPS-22`, `OPS-25`).
 - Conta AWS nova tem plano grátis de até 6 meses ([ADR 0003](./docs/adr/0003-api-no-lambda.md)).
-- Se o prazo apertar, sai primeiro, nesta ordem: o scroll infinito (`FRT-44`), a conferência dos primeiros bytes da Capa (`API-34`) e o teste de fumaça automático (`OPS-24`).
+- Se o prazo apertar, sai primeiro, nesta ordem: o scroll infinito (`FRT-44`), a conferência dos primeiros bytes da Capa (`API-34`) e o rollback automático, que vira manual (`OPS-24`).
 
 ## Onde ler mais
 

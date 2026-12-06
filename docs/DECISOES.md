@@ -84,6 +84,10 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-35` · decidida — O endereço assinado já limita o arquivo a 5 MB, e o S3 recusa na entrada o que passar disso.
 - `API-36` · decidida — Imagem aprovada sai de `uploads/` para `covers/`. Uma regra de lifecycle do bucket, declarada no Terraform, apaga o que ficar em `uploads/` por mais de 1 dia. Isso limpa as imagens abandonadas sem job de conciliação.
 - `API-37` · evolução — A UI otimista (mostrar o card antes da API responder, com a prévia local) ficou de fora pelo prazo.
+- `API-38` · decidida — A página da listagem tem 20 Projetos: quatro linhas de cinco cards na tela de 1940px do Figma.
+- `API-39` · decidida — "Hoje", para saber se um Projeto está encerrado, é a data em UTC, a mesma regra das datas do front.
+- `API-40` · decidida — O bucket das Capas é privado, e o `cover_url` é um GET pré-assinado de algumas horas, gerado a cada resposta. Abrir o bucket ao público iria contra o Block Public Access. O custo é o navegador não reaproveitar a imagem em cache entre respostas, já que a URL muda.
+- `API-41` · decidida — Se salvar falha sem um campo culpado (rede ou erro 500), aparece um aviso perto do botão, no estilo dos erros de campo, e o formulário mantém o que foi preenchido. O Figma não desenha esse estado.
 
 ## Front
 
@@ -214,13 +218,13 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 
 ### Testes
 
-- `OPS-01` · parcial — Vitest e Cypress no front, rodando no GitHub Actions.
+- `OPS-01` · implementada — Vitest no front, rodando no GitHub Actions. O Cypress ficou fora pelo prazo: o teste de fumaça do deploy cobre o sistema no ar.
 - `OPS-02` · decidida — Na API, a maioria dos testes faz uma request HTTP de verdade contra um Postgres de verdade. O risco maior está no SQL (cursor, chave calculada, filtro opcional), e um store falso não roda SQL: o teste passaria com o SQL errado.
 - `OPS-03` · decidida — Teste de unidade com dublês só em dois casos: funções puras com muitos casos (normalização do nome, ida e volta do cursor) e caminhos de falha, como o store falhar e a imagem precisar ser apagada. Dublê serve para simular falha, não para simular SQL.
 - `OPS-04` · decidida — Cada regra é testada uma vez só, no nível onde o risco aparece. Testar a mesma regra em dois níveis dobra a manutenção sem dar mais garantia.
 - `OPS-05` · decidida — Os testes da API rodam com o mesmo `go test ./...` na máquina e no CI. Rodar a integração só no CI quebraria o ciclo do TDD justo no SQL.
 - `OPS-06` · decidida — Nos testes, o `storage` é sempre falso. O S3 não é onde está o risco, e o MinIO só entra rodando a app.
-- `OPS-07` · implementada — O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
+- `OPS-07` · implementada — O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress ficou fora pelo prazo (`OPS-01`).
 - `OPS-08` · implementada — Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node. (`web/test/`)
 - `OPS-09` · implementada — Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
 
@@ -237,6 +241,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-15` · decidida — A API roda no AWS Lambda ([ADR 0003](./adr/0003-api-no-lambda.md)), com o mesmo `net/http` atrás do Lambda Web Adapter. Comparei com Render, Railway, Fly.io e Cloud Run. O Render grátis dorme e leva cerca de 1 minuto para acordar, e o Postgres dele expira em 30 dias. Um binário Go no Lambda acorda rápido, cabe no plano sempre grátis (1 milhão de requests por mês) e usa o S3 com permissão da própria AWS, sem chave de acesso. A AWS também está nos diferenciais da vaga.
 - `OPS-16` · decidida — Só a porta de entrada muda para rodar no Lambda. Handler, service e store são os mesmos, porque as camadas não sabem onde rodam.
 - `OPS-17` · decidida — O banco é Postgres no Neon, que não expira no plano grátis. A API usa o pooler do Neon e no máximo 2 conexões por cópia, porque o Lambda pode abrir muitas cópias ao mesmo tempo e o Postgres tem limite de conexões.
+- `OPS-44` · decidida — A API usa a URL do pooler (`DATABASE_URL`) e as migrations usam a conexão direta (`DATABASE_URL_UNPOOLED`). O pooler reaproveita a conexão a cada transação, e a trava que o golang-migrate pega para duas migrations não rodarem juntas vale para a conexão inteira. Pelo pooler, ela poderia ser perdida no meio.
 - `OPS-18` · decidida — O deploy é um pipeline no GitHub Actions: testes, depois migrations, depois atualização do Lambda. Cada etapa só roda se a anterior passou, então código sem teste verde não vai para o ar. É o mesmo passo separado de migration decidido acima.
 - `OPS-19` · decidida — A infraestrutura da AWS fica descrita em código com Terraform, no repositório, em vez de ser criada clicando no console. Assim dá para recriar tudo igual, revisar mudança de infra num PR e ver o plano antes de aplicar. Comecei com SAM, que é mais simples para uma infra pequena só na AWS, mas troquei porque a Clicksign usa Terraform: prefiro mostrar a ferramenta do time.
 - `OPS-20` · decidida — O `terraform plan` compara a planta com a AWS de verdade, então uma mudança feita na mão no console aparece como diferença e o `apply` desfaz. O SAM (CloudFormation) compara só com a planta anterior e deixaria a mudança passar. Mesmo assim, a regra é não mexer em infra pelo console.
@@ -246,6 +251,8 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-39` · decidida — São duas roles. A de leitura serve aos PRs (testes e `terraform plan`). A de escrita só é entregue para a branch `main` (migrations, publicação do código, alias e `apply`). Um PR roda o workflow que o próprio PR trouxe, então um PR malicioso, até de fork, só conseguiria ler.
 - `OPS-40` · decidida — A role de leitura pode escrever só no arquivo de trava do estado (`.tflock`), porque o `plan` pega a trava antes de ler. Em mais nenhum lugar.
 - `OPS-41` · risco — Sem proteção de branch (`OPS-35`), quem tem acesso ao repositório pode dar push direto na `main` e usar a role de escrita. Hoje só eu tenho acesso. Num time, a proteção de branch fecha esse buraco.
+- `OPS-42` · decidida — Tudo roda em `us-east-1`, e o Neon fica na mesma região. É a região padrão da AWS, mais barata fora do plano gratuito e onde os serviços chegam primeiro. API e banco ficam juntos porque cada request vai e volta ao banco, e separar os dois faria todo request pagar essa distância. O custo é a latência maior para quem acessa do Brasil, em cada request do navegador até a API.
+- `OPS-43` · risco — Na minha máquina, a AWS CLI usa o usuário root, pelo prazo. O risco é menor por três motivos: o root tem MFA, o `aws login` guarda só credenciais temporárias, sem access key do root, e o pipeline e o Lambda nunca usam o root, só as roles do OIDC com permissão mínima. Sem o prazo, eu criaria um usuário administrador para o dia a dia.
 - `OPS-21` · decidida — Front na Vercel.
 - `OPS-22` · decidida — Os logs são estruturados em JSON com o `slog`, que já vem no Go. Cada request ganha um id que aparece em todas as linhas de log dela e volta no cabeçalho `X-Request-Id`. Com uma reclamação de usuário, o id leva à história inteira do pedido. Métricas e traces ficam para depois, pelo prazo.
 - `OPS-23` · decidida — O `/health` consulta o banco, com tempo-limite de 2 segundos. Isso pega o que o fail fast não pega, como uma senha errada.
