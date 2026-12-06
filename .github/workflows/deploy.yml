@@ -1,0 +1,132 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'infra/**'
+      - '.github/workflows/api.yml'
+      - '.github/workflows/deploy.yml'
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/api.yml
+
+  infra:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_WRITE_ARN }}
+          aws-region: us-east-1
+
+      - run: terraform init -input=false
+
+      - name: terraform apply
+        run: terraform apply -input=false -auto-approve -lock-timeout=60s
+
+  deploy:
+    needs: infra
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    env:
+      FUNCTION: project-manager-api
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_WRITE_ARN }}
+          aws-region: us-east-1
+
+      - name: Migrations
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          if ! compgen -G "migrations/*.up.sql" > /dev/null; then
+            echo "::notice::Sem migrations em api/migrations, passo pulado."
+            exit 0
+          fi
+          go run -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1 \
+            -path migrations -database "$DATABASE_URL_UNPOOLED" up
+
+      - name: Build
+        env:
+          GOOS: linux
+          GOARCH: arm64
+          CGO_ENABLED: '0'
+        run: |
+          go build -trimpath -ldflags='-s -w' -o "$RUNNER_TEMP/bootstrap" ./cmd/api
+          cd "$RUNNER_TEMP" && zip -q -j function.zip bootstrap
+
+      - name: Publicar versão
+        id: publish
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FRONT_URL: ${{ vars.FRONT_URL }}
+        run: |
+          aws lambda update-function-code --function-name "$FUNCTION" \
+            --zip-file "fileb://$RUNNER_TEMP/function.zip" > /dev/null
+          aws lambda wait function-updated-v2 --function-name "$FUNCTION"
+
+          jq -n '{Variables: {DATABASE_URL: env.DATABASE_URL, FRONT_URL: env.FRONT_URL}}' > "$RUNNER_TEMP/env.json"
+          aws lambda update-function-configuration --function-name "$FUNCTION" \
+            --environment "file://$RUNNER_TEMP/env.json" > /dev/null
+          rm "$RUNNER_TEMP/env.json"
+          aws lambda wait function-updated-v2 --function-name "$FUNCTION"
+
+          version=$(aws lambda publish-version --function-name "$FUNCTION" \
+            --description "${GITHUB_SHA::7}" --query Version --output text)
+          previous=$(aws lambda get-alias --function-name "$FUNCTION" --name live \
+            --query FunctionVersion --output text)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "Nova versão $version, alias estava na $previous"
+
+      - name: Virar o alias
+        run: |
+          aws lambda update-alias --function-name "$FUNCTION" --name live \
+            --function-version "${{ steps.publish.outputs.version }}" > /dev/null
+
+      - name: Teste de fumaça
+        id: smoke
+        run: |
+          url=$(aws lambda get-function-url-config --function-name "$FUNCTION" \
+            --qualifier live --query FunctionUrl --output text)
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 3 --max-time 10 "${url%/}/health"
+
+      - name: Rollback
+        if: failure() && steps.smoke.conclusion == 'failure'
+        run: |
+          aws lambda update-alias --function-name "$FUNCTION" --name live \
+            --function-version "${{ steps.publish.outputs.previous }}" > /dev/null
+          echo "::error::/health falhou na versão ${{ steps.publish.outputs.version }}. Alias voltou para a ${{ steps.publish.outputs.previous }}."

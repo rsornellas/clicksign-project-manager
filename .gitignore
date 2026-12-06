@@ -11,3 +11,9 @@
 
 # Node
 node_modules/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

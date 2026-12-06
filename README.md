@@ -5,7 +5,8 @@ Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 <img src="docs/assets/hld-light.png" width="720" alt="Visão geral: o navegador fala com a API Go no Lambda, que usa o S3 para as Capas, o Postgres no Neon e os logs no CloudWatch">
 
 - `web/` — frontend (Nuxt 4, SPA)
-- `api/` — backend (Go) — em construção: esqueleto com `/health`, configuração, logs e CORS
+- `api/` — backend (Go) — em construção: esqueleto no ar, em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws/health`
+- `infra/` — infraestrutura da AWS em Terraform
 
 ## Arquitetura
 
@@ -54,6 +55,30 @@ curl -i localhost:8080/health
 
 Sem `DATABASE_URL` ou `FRONT_URL`, a API não liga e diz qual variável falta. `PORT` (8080) e `LOG_LEVEL` (`info`) têm valor padrão. Os testes leem `TEST_DATABASE_URL`, que por padrão aponta para o Postgres do compose.
 
+## Infra e deploy
+
+A infra da AWS fica em `infra/`, em Terraform, na região `us-east-1`. O estado mora num bucket S3 criado por uma planta separada, `infra/bootstrap/`, que roda uma vez só.
+
+Do zero, com uma conta AWS logada na CLI:
+
+```bash
+terraform -chdir=infra/bootstrap init && terraform -chdir=infra/bootstrap apply
+TF_VAR_alert_email=<e-mail> terraform -chdir=infra init
+TF_VAR_alert_email=<e-mail> terraform -chdir=infra apply
+```
+
+O primeiro `apply` da planta principal precisa ser local, porque é ele que cria o OIDC do GitHub. Depois, o GitHub precisa de:
+
+- secrets `DATABASE_URL` (pooler do Neon), `DATABASE_URL_UNPOOLED` (conexão direta, para migrations) e `ALERT_EMAIL`;
+- variables `AWS_ROLE_READ_ARN` e `AWS_ROLE_WRITE_ARN` (saídas do `apply`) e `FRONT_URL`.
+
+A partir daí, tudo passa pelo GitHub Actions, que entra na AWS por OIDC, sem chave guardada:
+
+- PR que mexe em `infra/`: o workflow [`infra`](./.github/workflows/infra.yml) roda `fmt`, `validate` e `plan` com a role de leitura.
+- Push na `main` que mexe em `api/` ou `infra/`: o workflow [`deploy`](./.github/workflows/deploy.yml) roda os testes, o `terraform apply`, as migrations, publica uma versão nova do Lambda, vira o alias `live` e chama o `/health`. Se o `/health` falhar, o alias volta para a versão anterior.
+
+Para trocar a senha do banco: troque no Neon, atualize o secret `DATABASE_URL` (e o `DATABASE_URL_UNPOOLED`) e rode o deploy de novo.
+
 ## Quality gate
 
 Antes de cada commit, um hook local confere os arquivos que estão no stage:
@@ -83,7 +108,7 @@ gofmt -l .            # lista arquivos fora do formato (gofmt -w . corrige)
 go vet ./...
 ```
 
-No GitHub, dois workflows rodam em todo PR para a `main` e em todo push nela, cada um só quando a sua pasta muda:
+No GitHub, os workflows de qualidade rodam só quando a sua pasta muda:
 
-- [`web`](./.github/workflows/web.yml): `lint`, `format:check` e `npm test`, quando algo em `web/` muda;
-- [`api`](./.github/workflows/api.yml): `gofmt`, `go vet` e `go test ./...` com um Postgres de serviço, quando algo em `api/` muda.
+- [`web`](./.github/workflows/web.yml): `lint`, `format:check` e `npm test`, em todo PR e push na `main` que mexe em `web/`;
+- [`api`](./.github/workflows/api.yml): `gofmt`, `go vet` e `go test ./...` com um Postgres de serviço, em todo PR que mexe em `api/`. Na `main`, o mesmo workflow roda como primeiro passo do `deploy`.

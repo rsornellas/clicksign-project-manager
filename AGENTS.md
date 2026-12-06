@@ -3,7 +3,8 @@
 Gestor de Projetos, teste técnico da Clicksign. CRUD de Projetos com busca, favoritos, ordenação e Capa.
 
 - `web/`: Nuxt 4 SPA com Pinia, Zod e Tailwind. Completo.
-- `api/`: Go, em construção. Já tem o esqueleto (`/health`, configuração, logs, CORS); o desenho completo está em `ARQUITETURA.md`.
+- `api/`: Go, em construção. O esqueleto (`/health`, configuração, logs, CORS) já roda no AWS Lambda; o desenho completo está em `ARQUITETURA.md`.
+- `infra/`: Terraform da AWS (Lambda, Function URL, OIDC, orçamento). `infra/bootstrap/` cria o bucket do estado.
 
 ## Ordem de leitura
 
@@ -29,6 +30,8 @@ Gestor de Projetos, teste técnico da Clicksign. CRUD de Projetos com busca, fav
 - `cd api && go test ./...`
 - `cd api && go vet ./...`
 - `cd api && gofmt -l .`
+- `terraform -chdir=infra fmt -check -recursive`
+- `terraform -chdir=infra validate`
 
 ## Regras para quem altera o código
 
