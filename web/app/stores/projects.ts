@@ -20,16 +20,35 @@ function today() {
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
-const comparators: Record<ProjectSort, (a: Project, b: Project) => number> = {
-  alphabetical: (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }),
-  recent: (a, b) => compareText(b.startDate, a.startDate),
-  ending: (a, b) => {
-    const now = today()
-    const aEnded = a.endDate < now
-    const bEnded = b.endDate < now
-    if (aEnded !== bEnded) return aEnded ? 1 : -1
-    return compareText(a.endDate, b.endDate)
-  },
+type Comparator = (a: Project, b: Project) => number
+
+const byName: Comparator = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+const byCreation: Comparator = (a, b) => a.id - b.id
+
+const chain =
+  (...comparators: Comparator[]): Comparator =>
+  (a, b) => {
+    for (const compare of comparators) {
+      const result = compare(a, b)
+      if (result !== 0) return result
+    }
+    return 0
+  }
+
+const comparators: Record<ProjectSort, Comparator> = {
+  alphabetical: chain(byName, byCreation),
+  recent: chain((a, b) => compareText(b.startDate, a.startDate), byName, byCreation),
+  ending: chain(
+    (a, b) => {
+      const now = today()
+      const aEnded = a.endDate < now
+      const bEnded = b.endDate < now
+      if (aEnded !== bEnded) return aEnded ? 1 : -1
+      return compareText(a.endDate, b.endDate)
+    },
+    byName,
+    byCreation,
+  ),
 }
 
 export const useProjectsStore = defineStore('projects', () => {

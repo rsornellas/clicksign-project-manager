@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { freshPinia, stubObjectUrls } from '../test/project-page'
 import { mountApp } from '../test/app'
@@ -240,5 +240,68 @@ describe('Remover projeto', () => {
     expect(app.get('h1').text()).toContain('(2)')
     expect(store.favoritesOnly).toBe(true)
     expect(store.sort).toBe('recent')
+  })
+})
+
+describe('Ordenação', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const names = (app: VueWrapper) => app.findAll('article h2').map((item) => item.text())
+
+  async function sortBy(app: VueWrapper, label: string) {
+    await app.get('[role="combobox"]').trigger('click')
+    const options = app.findAll('[role="option"]')
+    await options.find((option) => option.text() === label)!.trigger('click')
+  }
+
+  it('desempata pela ordem de criação quando o nome é igual sem acento e caixa', async () => {
+    const store = useProjectsStore()
+    store.create({ ...project, name: 'acao' })
+    store.create({ ...project, name: 'Ação' })
+    const app = await mountApp('/')
+
+    expect(names(app)).toEqual(['acao', 'Ação'])
+  })
+
+  it('desempata pelo nome quando a data de início é igual', async () => {
+    const store = useProjectsStore()
+    store.create({ ...project, name: 'Zeta' })
+    store.create({ ...project, name: 'alfa' })
+    store.create({ ...project, name: 'Alfa' })
+    const app = await mountApp('/')
+
+    await sortBy(app, 'Iniciados mais recentes')
+
+    expect(names(app)).toEqual(['alfa', 'Alfa', 'Zeta'])
+  })
+
+  it('reposiciona o projeto editado mantendo o desempate', async () => {
+    const store = useProjectsStore()
+    const zeta = store.create({ ...project, name: 'Zeta', startDate: '2026-03-01' })
+    store.create({ ...project, name: 'Alfa' })
+    store.create({ ...project, name: 'Gama', startDate: '2026-02-01' })
+    const app = await mountApp('/')
+    await sortBy(app, 'Iniciados mais recentes')
+    expect(names(app)).toEqual(['Zeta', 'Gama', 'Alfa'])
+
+    store.update(zeta.id, { startDate: project.startDate })
+    await flushPromises()
+
+    expect(names(app)).toEqual(['Gama', 'Alfa', 'Zeta'])
+  })
+
+  it('desempata pelo prazo igual por nome e depois pela ordem de criação', async () => {
+    vi.setSystemTime(new Date(2026, 0, 15))
+    const store = useProjectsStore()
+    store.create({ ...project, name: 'Zeta', endDate: '2026-02-01' })
+    store.create({ ...project, name: 'beta', endDate: '2026-02-01' })
+    store.create({ ...project, name: 'Beta', endDate: '2026-02-01' })
+    const app = await mountApp('/')
+
+    await sortBy(app, 'Prazo mais próximo')
+
+    expect(names(app)).toEqual(['beta', 'Beta', 'Zeta'])
   })
 })
