@@ -15,6 +15,7 @@
 - A spec guarda escopo e critérios de aceite. Este arquivo continua sendo o log curto do porquê de cada decisão.
 - As specs ficam em `docs/specs/`, versionadas, e não em `.scratch/`, para quem avalia o teste conseguir ler.
 - O CLAUDE.md fica curto, só com regras que valem em toda tarefa. O resto fica nos docs que ele aponta, para não gastar contexto à toa.
+- Ticket entregue é ticket com todos os critérios marcados. A linha `Status:` do ticket guarda o rótulo de triagem com que ele foi liberado e não muda depois. Quem marca a entrega da funcionalidade inteira é a spec, com `Status: implementada`.
 
 ## API
 

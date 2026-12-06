@@ -82,4 +82,4 @@ A estrela passa a ter um rótulo fixo com o nome do Projeto, "Favoritar <nome>",
 
 - Decisões registradas em `docs/DECISOES.md`, seção Front. O termo "Filtro de Favoritos" foi adicionado ao `GLOSSARY.md`.
 - A lacuna "sem teste de componente" da spec `listagem` fica coberta, para a estrela e o switch, pelos testes de página desta spec.
-- O status é `ready-for-human`, e não `ready-for-agent`, porque o código deste teste é escrito pelo autor.
+- Os tickets foram liberados como `ready-for-human`, e não `ready-for-agent`, porque o código deste teste é escrito pelo autor.

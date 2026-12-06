@@ -11,6 +11,7 @@ Issues and specs for this repo live as markdown files in `docs/specs/`, versione
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
 - Feature slugs are in Portuguese, matching the existing ones (`listagem`, `novo-projeto`, `busca`)
 - A spec whose feature has shipped carries `Status: implementada` near the top
+- A shipped ticket has every acceptance criterion checked; its `Status:` line keeps the triage label it was released with
 
 ## When a skill says "publish to the issue tracker"
 
