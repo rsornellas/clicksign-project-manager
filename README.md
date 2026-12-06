@@ -2,8 +2,16 @@
 
 Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
+<img src="docs/assets/hld-light.png" width="720" alt="Visão geral: o navegador fala com a API Go no Lambda, que usa o S3 para as Capas, o Postgres no Neon e os logs no CloudWatch">
+
 - `web/` — frontend (Nuxt 4, SPA)
 - `api/` — backend (Go) — em construção
+
+## Arquitetura
+
+<img src="docs/architecture/v1.png" alt="Arquitetura: navegador, API Go no Lambda com handler, service, store e storage, S3 das Capas, Postgres no Neon, deploy pelo GitHub Actions com OIDC e infra em Terraform">
+
+Toda request passa por handler (garçom), service (cozinheiro) e store (despenseiro). Só o store conhece o banco. A Capa vai do navegador direto ao S3, por URL pré-assinada. O GitHub Actions entra na AWS por OIDC, roda as migrations e publica a versão nova. O Terraform cuida da infra. Os fluxos passo a passo e o porquê de cada decisão estão no [`ARQUITETURA.md`](./ARQUITETURA.md).
 
 ## Documentação
 
