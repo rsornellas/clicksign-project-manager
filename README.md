@@ -3,18 +3,23 @@
 Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
 - `web/` — frontend (Nuxt 4, SPA)
-- `api/` — backend (Rails 8 API) — em construção
+- `api/` — backend (Go) — em construção
 
 ## Documentação
 
-- [`docs/specs/`](./docs/specs): uma spec por funcionalidade (problema, histórias, decisões, testes, fora de escopo).
-- [`docs/DECISOES.md`](./docs/DECISOES.md): log curto das decisões técnicas.
-- [`docs/adr/`](./docs/adr): decisões difíceis de reverter.
-- [`GLOSSARY.md`](./GLOSSARY.md): vocabulário do domínio.
+Ordem de leitura:
+
+1. [`ARQUITETURA.md`](./ARQUITETURA.md): visão geral, estado atual, decisões estruturais e onde está a prova de cada requisito do teste.
+2. [`docs/DECISOES.md`](./docs/DECISOES.md): todas as decisões técnicas, uma por linha, com id (`API-02`) e status (`implementada`, `decidida`, `evolução`, `risco`).
+3. [`docs/specs/`](./docs/specs): uma spec por funcionalidade (problema, histórias, decisões, testes, fora de escopo).
+4. [`docs/adr/`](./docs/adr): decisões difíceis de reverter.
+5. [`GLOSSARY.md`](./GLOSSARY.md): vocabulário do domínio.
+
+Agentes de IA: ver [`AGENTS.md`](./AGENTS.md).
 
 ## Como trabalho
 
-O teste é feito com apoio de IA (Claude Code), em spec-driven development. A IA trabalha como par crítico, não como autora: ela questiona a spec contra o Figma e a documentação, ajuda a quebrar em tickets e revisa. A implementação é minha.
+O teste é feito com apoio de IA (Claude Code), em spec-driven development. A IA escreve o código. O meu papel é definir a estrutura e decidir: cada ponto é discutido com ela pelos trade-offs antes de virar spec, e eu reviso o que ela entrega. Ela também questiona a spec contra o Figma e a documentação e ajuda a quebrar em tickets.
 
 Cada funcionalidade passa por:
 
@@ -24,7 +29,7 @@ Cada funcionalidade passa por:
 4. **Implementação** com TDD, ticket a ticket: teste vermelho antes do código.
 5. **Revisão** contra a spec e os padrões do repo.
 
-Os limites da IA estão no `CLAUDE.md` e em `docs/agents/`. Toda decisão fica registrada em `docs/DECISOES.md` no momento em que é tomada.
+Os limites da IA estão no `CLAUDE.md` e em `docs/agents/`. Toda decisão fica registrada em `docs/DECISOES.md` no momento em que é tomada, e as estruturais também entram no `ARQUITETURA.md`.
 
 ## Quality gate
 
@@ -51,4 +56,4 @@ npm run format:check  # Prettier só conferindo
 
 No GitHub, o workflow [`web`](./.github/workflows/web.yml) roda `lint`, `format:check` e `npm test` no projeto inteiro em todo PR para a `main` e em todo push nela, sempre que algo em `web/` muda.
 
-Quando a API Rails entrar, ela ganha a própria config do lint-staged, com RuboCop.
+Quando a API entrar, ela ganha a própria config do lint-staged.
