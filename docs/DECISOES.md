@@ -33,6 +33,9 @@
 - O store usa sqlc: os SQLs ficam em arquivos `.sql` e o código Go é gerado a partir deles e do schema. Uma coluna errada aparece quando o código é gerado, não com a API rodando. Não uso ORM porque esconderia o SQL, que é o que a ADR 0002 quis deixar à vista.
 - Cada ordenação é uma query separada no sqlc, porque cada uma tem uma chave de cursor diferente. O filtro de favoritos é opcional dentro da mesma query.
 - As linhas `-- name:` do sqlc têm cara de comentário, mas são instrução para o gerador, não explicação. A regra de não comentar o código continua valendo.
+- Migrations com golang-migrate: um arquivo `.up.sql` e um `.down.sql` por mudança, só SQL. O sqlc lê a pasta de migrations como schema, então o banco tem uma fonte da verdade só.
+- No deploy, as migrations rodam num passo antes da API nova subir. Se alguma falhar, a versão nova não sobe e a antiga continua no ar.
+- Como a API antiga ainda roda depois da migration, toda migration precisa funcionar com o código antigo. Renomear ou remover coluna vira duas etapas: primeiro cria a nova, depois de um deploy apaga a antiga (expand/contract).
 - A validação tem três portas: formato no handler, regra de negócio no service (data final não antes da inicial) e constraint no banco como rede de segurança.
 - A busca é só pelo nome, sem diferenciar maiúsculas, e começa com 3 caracteres.
 - "Iniciados mais recentemente" ordena pela data de início, da mais nova para a mais antiga.
