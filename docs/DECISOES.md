@@ -79,6 +79,12 @@
 - O toggle "Apenas Favoritos" ligado usa a cor `accent`, como no Figma. A transição de 150ms é minha.
 - Com o filtro ligado e nenhum favorito, aparece "Nenhum projeto encontrado". O Figma não desenha esse estado.
 - O contador "(9)" conta todos os projetos, mesmo com o filtro ligado, como no Figma.
+- O Filtro de Favoritos fica só no Pinia, como a Ordenação: sobrevive à navegação e desliga no F5. Na URL fica só a Busca.
+- Desfavoritar com o filtro ligado tira o card da grade na hora, com a animação de saída, como na Remoção.
+- No resultado da Busca a estrela funciona, mas não tem Filtro de Favoritos, como no Figma. Desfavoritar ali não tira o card.
+- A estrela tem rótulo fixo "Favoritar <nome do Projeto>" e o estado só em `aria-pressed`. Trocar o rótulo junto com o estado faz o leitor de tela anunciar "Desfavoritar, pressionado", e sem o nome os cards ficam iguais para quem não vê.
+- O Figma não desenha hover nem foco na estrela. Ela ganha anel de foco só no teclado (`focus-visible`) e fica sem hover.
+- Favoritar e o Filtro de Favoritos já funcionavam antes da spec própria. Os testes desse comportamento são de caracterização: nascem verdes, então cada um é visto falhando com o código quebrado de propósito antes de ser aceito, para provar que testa alguma coisa.
 - A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 - A edição fica em `/projects/:id/edit`. Se o id não existe no store, a página volta para a listagem sem mensagem. Como os dados ainda estão só em memória, isso acontece em todo F5. Com a API, o 404 segue o mesmo caminho.
 - O formulário sai de `new.vue` para um `ProjectForm`, usado na criação e na edição. Ele recebe os valores iniciais e emite os dados validados. As páginas só cuidam do título e da action do store.
