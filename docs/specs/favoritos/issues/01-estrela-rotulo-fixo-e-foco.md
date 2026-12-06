@@ -6,11 +6,11 @@
 
 **Status:** ready-for-human
 
-- [ ] Teste montando `/` com o store real e Projetos criados pelas actions do store, achando a estrela pelo papel de botão e pelo nome "Favoritar <nome>".
-- [ ] Clicar na estrela de um Projeto não Favorito deixa `aria-pressed` verdadeiro; clicar de novo volta para falso.
-- [ ] O nome acessível continua "Favoritar <nome>" nos dois estados.
-- [ ] Com dois cards, cada estrela tem o nome do seu Projeto e alternar uma não muda a outra.
-- [ ] Enter e Espaço com foco na estrela alternam o Favorito.
-- [ ] O ícone fica preenchido num Favorito e vazado nos outros.
-- [ ] A estrela mostra anel de foco só com `focus-visible`, sem hover. Verificado no navegador, sem teste automatizado.
-- [ ] Testes do store que já cobrem `toggleFavorite` continuam verdes.
+- [x] Teste montando `/` com o store real e Projetos criados pelas actions do store, achando a estrela pelo papel de botão e pelo nome "Favoritar <nome>".
+- [x] Clicar na estrela de um Projeto não Favorito deixa `aria-pressed` verdadeiro; clicar de novo volta para falso.
+- [x] O nome acessível continua "Favoritar <nome>" nos dois estados.
+- [x] Com dois cards, cada estrela tem o nome do seu Projeto e alternar uma não muda a outra.
+- [x] Enter e Espaço com foco na estrela alternam o Favorito.
+- [x] O ícone fica preenchido num Favorito e vazado nos outros.
+- [x] A estrela mostra anel de foco só com `focus-visible`, sem hover. Verificado no navegador, sem teste automatizado.
+- [x] Testes do store que já cobrem `toggleFavorite` continuam verdes.

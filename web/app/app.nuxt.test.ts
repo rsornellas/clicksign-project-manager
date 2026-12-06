@@ -367,3 +367,42 @@ describe('Ordenação', () => {
     )
   })
 })
+
+describe('Favoritos', () => {
+  const star = (app: VueWrapper, name: string) => app.get(`button[aria-label="Favoritar ${name}"]`)
+  const filled = (app: VueWrapper, name: string) =>
+    star(app, name).find('path[fill="var(--color-accent)"]').exists()
+
+  it('alterna o Favorito pela estrela sem mudar o rótulo', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('false')
+
+    await star(app, 'Projeto Iridium').trigger('click')
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
+
+    await star(app, 'Projeto Iridium').trigger('click')
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('favorita só o Projeto da estrela clicada', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await star(app, 'Projeto Iridium').trigger('click')
+
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
+    expect(star(app, 'Projeto Órion').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('preenche a estrela só no Favorito', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await star(app, 'Projeto Iridium').trigger('click')
+
+    expect(filled(app, 'Projeto Iridium')).toBe(true)
+    expect(filled(app, 'Projeto Órion')).toBe(false)
+  })
+})
