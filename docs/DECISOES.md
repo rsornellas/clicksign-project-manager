@@ -84,6 +84,10 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-35` · decidida — O endereço assinado já limita o arquivo a 5 MB, e o S3 recusa na entrada o que passar disso.
 - `API-36` · decidida — Imagem aprovada sai de `uploads/` para `covers/`. Uma regra de lifecycle do bucket, declarada no Terraform, apaga o que ficar em `uploads/` por mais de 1 dia. Isso limpa as imagens abandonadas sem job de conciliação.
 - `API-37` · evolução — A UI otimista (mostrar o card antes da API responder, com a prévia local) ficou de fora pelo prazo.
+- `API-38` · decidida — A página da listagem tem 20 Projetos: quatro linhas de cinco cards na tela de 1940px do Figma.
+- `API-39` · decidida — "Hoje", para saber se um Projeto está encerrado, é a data em UTC, a mesma regra das datas do front.
+- `API-40` · decidida — O bucket das Capas é privado, e o `cover_url` é um GET pré-assinado de algumas horas, gerado a cada resposta. Abrir o bucket ao público iria contra o Block Public Access. O custo é o navegador não reaproveitar a imagem em cache entre respostas, já que a URL muda.
+- `API-41` · decidida — Se salvar falha sem um campo culpado (rede ou erro 500), aparece um aviso perto do botão, no estilo dos erros de campo, e o formulário mantém o que foi preenchido. O Figma não desenha esse estado.
 
 ## Front
 
@@ -214,7 +218,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 
 ### Testes
 
-- `OPS-01` · parcial — Vitest e Cypress no front, rodando no GitHub Actions.
+- `OPS-01` · implementada — Vitest no front, rodando no GitHub Actions. O Cypress ficou fora pelo prazo: o teste de fumaça do deploy cobre o sistema no ar.
 - `OPS-02` · decidida — Na API, a maioria dos testes faz uma request HTTP de verdade contra um Postgres de verdade. O risco maior está no SQL (cursor, chave calculada, filtro opcional), e um store falso não roda SQL: o teste passaria com o SQL errado.
 - `OPS-03` · decidida — Teste de unidade com dublês só em dois casos: funções puras com muitos casos (normalização do nome, ida e volta do cursor) e caminhos de falha, como o store falhar e a imagem precisar ser apagada. Dublê serve para simular falha, não para simular SQL.
 - `OPS-04` · decidida — Cada regra é testada uma vez só, no nível onde o risco aparece. Testar a mesma regra em dois níveis dobra a manutenção sem dar mais garantia.
