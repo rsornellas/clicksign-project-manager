@@ -9,6 +9,8 @@ Visão geral do Gestor de Projetos, o teste técnico da Clicksign: o que existe,
 
 ## Visão geral
 
+<img src="docs/architecture/v1.png" alt="Mapa da arquitetura">
+
 ```
 Navegador
  ├─ Nuxt 4 SPA (Vercel) ── HTTPS ──> Lambda Function URL ──> Go net/http (Lambda Web Adapter)
@@ -20,17 +22,28 @@ GitHub Actions: testes → migrations → deploy → /health (fumaça) → rollb
 Infra (Lambda, URL, S3, IAM) em Terraform, estado num bucket S3 com lock
 ```
 
+## Fluxos
+
+<img src="docs/architecture/flows/1-capa.png" width="760" alt="Fluxo 1: criar Projeto com Capa">
+
+<img src="docs/architecture/flows/2-deploy.png" width="760" alt="Fluxo 2: deploy">
+
+Os diagramas saem de scripts em Python (`docs/architecture/draw.py`, `draw_flows.py` e `docs/assets/build.py`). O `docs/architecture/render.sh` gera os PNGs com o Chrome headless. Para mudar um diagrama, mude o script e rode o `render.sh`.
+
 ## Decisões estruturais
 
 Stack
+
 - Nuxt 4 como SPA estática: a vaga pede Vue/Nuxt e não há SEO (`STK-01`, [ADR 0001](./docs/adr/0001-stack.md)).
 - API em Go no lugar de Rails: a IA escreve o código, e em Go o fluxo fica explícito e dá para defender linha a linha. Também é a stack dos serviços novos da empresa (`STK-02`, [ADR 0002](./docs/adr/0002-backend-go.md)).
 
 Processo
+
 - Spec-driven: grill → spec → tickets → TDD → revisão. Specs versionadas em `docs/specs/` (`PRC-01`, `PRC-03`).
 - A IA implementa, e eu defino a estrutura e decido cada ponto pelos trade-offs (`PRC-05`).
 
 API
+
 - Listagem paginada por cursor, não por offset: criar ou remover no meio da rolagem não pula nem repete itens. Filtro, busca e ordenação ficam no servidor só porque há paginação (`API-01`, `API-02`).
 - Cursor opaco e resposta `{ data, meta: { total, next_cursor } }` (`API-03`, `API-04`).
 - Ordem alfabética por `name_key` normalizado, a mesma regra do front. "Próximos da finalização" usa uma chave calculada para caber num cursor só (`API-05`, `API-06`).
@@ -41,6 +54,7 @@ API
 - Capa por URL pré-assinada, porque o Lambda limita a request a 6 MB. A API só aceita chaves que ela gerou e confere existência, tamanho e assinatura do arquivo. O lifecycle do bucket limpa as imagens abandonadas (`API-31`, `API-34`, `API-36`).
 
 Operação
+
 - AWS Lambda + Neon + S3, com infra em código no Terraform, a ferramenta que a Clicksign usa. O Render grátis dorme e o Postgres dele expira em 30 dias (`OPS-15`, `OPS-17`, `OPS-19`, [ADR 0003](./docs/adr/0003-api-no-lambda.md)).
 - Pipeline: testes → migrations → deploy → teste de fumaça → rollback por alias (`OPS-18`, `API-23`, `OPS-24`).
 - O Terraform cuida da infra e o pipeline publica o código. Assim o rollback é só virar o alias (`OPS-36`). O estado do Terraform fica num bucket S3 com trava (`OPS-37`).
@@ -50,6 +64,7 @@ Operação
 - Testes de integração da API contra um Postgres de verdade, porque o risco está no SQL. Dublês só para funções puras e falhas (`OPS-02`, `OPS-03`).
 
 Front
+
 - O Figma vale sobre qualquer decisão. Onde ele não desenha, reaproveito um padrão dele (`FRT-05`).
 - Testes no nível mais alto: página montada pela rota, com o store real (`OPS-09`).
 
@@ -57,30 +72,30 @@ Front
 
 A lista vem do enunciado do teste, que não está neste repositório.
 
-| Requisito | Status | Spec | Código principal | Teste |
-|---|---|---|---|---|
-| Listagem inicial vazia, conforme o design | implementada | [listagem](./docs/specs/listagem/spec.md) | `web/app/pages/index.vue`, `web/app/components/EmptyProjects.vue` | `web/app/app.nuxt.test.ts` |
-| Título da página e total de projetos | implementada | [listagem](./docs/specs/listagem/spec.md) | `web/app/components/ProjectsToolbar.vue` | `web/app/app.nuxt.test.ts` |
-| Filtro de favoritos | implementada | [favoritos](./docs/specs/favoritos/spec.md) | `web/app/components/ToggleSwitch.vue`, `web/app/stores/projects.ts` | `web/app/app.nuxt.test.ts`, `web/app/stores/projects.test.ts` |
-| Ordenação: alfabética (padrão), iniciados mais recentemente, próximos da finalização | implementada | [ordenacao](./docs/specs/ordenacao/spec.md) | `web/app/components/SortSelect.vue`, `web/app/stores/projects.ts` | `web/app/app.nuxt.test.ts`, `web/app/stores/projects.test.ts` |
-| Página de edição | implementada | [editar-projeto](./docs/specs/editar-projeto/spec.md) | `web/app/pages/projects/[id]/edit.vue`, `web/app/components/ProjectForm.vue` | `web/app/pages/projects/[id]/edit.nuxt.test.ts` |
-| Página de criação | implementada | [novo-projeto](./docs/specs/novo-projeto/spec.md) | `web/app/pages/projects/new.vue`, `web/app/schemas/project.ts` | `web/app/pages/projects/new.nuxt.test.ts`, `web/app/schemas/project.test.ts` |
-| Modal de confirmação de remoção | implementada | [remover-projeto](./docs/specs/remover-projeto/spec.md) | `web/app/components/RemoveProjectModal.vue` | `web/app/app.nuxt.test.ts` |
-| Favoritar e desfavoritar | implementada | [favoritos](./docs/specs/favoritos/spec.md) | `web/app/components/ProjectCard.vue` | `web/app/app.nuxt.test.ts` |
-| Busca a partir de 3 caracteres | implementada | [busca](./docs/specs/busca/spec.md) | `web/app/components/AppTopbar.vue`, `web/app/pages/busca.vue` | `web/app/stores/projects.test.ts` (a regra dos 3 caracteres no Topbar não tem teste automatizado) |
-| (Opcional) Histórico das 5 últimas buscas | implementada | [busca](./docs/specs/busca/spec.md) | `web/app/composables/useSearchHistory.ts` | sem teste automatizado |
-| (Opcional) Destaque do termo no resultado | implementada | [busca](./docs/specs/busca/spec.md) | `web/app/utils/highlight.ts` | `web/app/utils/highlight.test.ts` |
-| Dados salvos por uma API | decidida | [api](./docs/specs/api/spec.md), tickets em `docs/specs/api/issues/` | `api/` (vazia) | — |
+| Requisito                                                                            | Status       | Spec                                                                 | Código principal                                                             | Teste                                                                                             |
+| ------------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Listagem inicial vazia, conforme o design                                            | implementada | [listagem](./docs/specs/listagem/spec.md)                            | `web/app/pages/index.vue`, `web/app/components/EmptyProjects.vue`            | `web/app/app.nuxt.test.ts`                                                                        |
+| Título da página e total de projetos                                                 | implementada | [listagem](./docs/specs/listagem/spec.md)                            | `web/app/components/ProjectsToolbar.vue`                                     | `web/app/app.nuxt.test.ts`                                                                        |
+| Filtro de favoritos                                                                  | implementada | [favoritos](./docs/specs/favoritos/spec.md)                          | `web/app/components/ToggleSwitch.vue`, `web/app/stores/projects.ts`          | `web/app/app.nuxt.test.ts`, `web/app/stores/projects.test.ts`                                     |
+| Ordenação: alfabética (padrão), iniciados mais recentemente, próximos da finalização | implementada | [ordenacao](./docs/specs/ordenacao/spec.md)                          | `web/app/components/SortSelect.vue`, `web/app/stores/projects.ts`            | `web/app/app.nuxt.test.ts`, `web/app/stores/projects.test.ts`                                     |
+| Página de edição                                                                     | implementada | [editar-projeto](./docs/specs/editar-projeto/spec.md)                | `web/app/pages/projects/[id]/edit.vue`, `web/app/components/ProjectForm.vue` | `web/app/pages/projects/[id]/edit.nuxt.test.ts`                                                   |
+| Página de criação                                                                    | implementada | [novo-projeto](./docs/specs/novo-projeto/spec.md)                    | `web/app/pages/projects/new.vue`, `web/app/schemas/project.ts`               | `web/app/pages/projects/new.nuxt.test.ts`, `web/app/schemas/project.test.ts`                      |
+| Modal de confirmação de remoção                                                      | implementada | [remover-projeto](./docs/specs/remover-projeto/spec.md)              | `web/app/components/RemoveProjectModal.vue`                                  | `web/app/app.nuxt.test.ts`                                                                        |
+| Favoritar e desfavoritar                                                             | implementada | [favoritos](./docs/specs/favoritos/spec.md)                          | `web/app/components/ProjectCard.vue`                                         | `web/app/app.nuxt.test.ts`                                                                        |
+| Busca a partir de 3 caracteres                                                       | implementada | [busca](./docs/specs/busca/spec.md)                                  | `web/app/components/AppTopbar.vue`, `web/app/pages/busca.vue`                | `web/app/stores/projects.test.ts` (a regra dos 3 caracteres no Topbar não tem teste automatizado) |
+| (Opcional) Histórico das 5 últimas buscas                                            | implementada | [busca](./docs/specs/busca/spec.md)                                  | `web/app/composables/useSearchHistory.ts`                                    | sem teste automatizado                                                                            |
+| (Opcional) Destaque do termo no resultado                                            | implementada | [busca](./docs/specs/busca/spec.md)                                  | `web/app/utils/highlight.ts`                                                 | `web/app/utils/highlight.test.ts`                                                                 |
+| Dados salvos por uma API                                                             | decidida     | [api](./docs/specs/api/spec.md), tickets em `docs/specs/api/issues/` | `api/` (vazia)                                                               | —                                                                                                 |
 
-| Critério de avaliação | Onde ver |
-|---|---|
-| Fidelidade ao design | `FRT-*` em [`docs/DECISOES.md`](./docs/DECISOES.md): cada divergência do Figma está registrada com o motivo |
-| Seguir corretamente as instruções | a tabela acima e as [specs](./docs/specs/) |
-| Organização e clareza de código | `web/app/` (páginas, componentes, store, schemas), `API-13` a `API-18` para a API |
-| Habilidade com frameworks JS/TS | Nuxt 4, Pinia, Zod e Tailwind (`STK-*`), testes com Vitest (`OPS-07` a `OPS-09`) |
-| Habilidade na construção de uma API | seção API acima, `API-*` e [ADR 0002](./docs/adr/0002-backend-go.md) |
-| Documentação das decisões técnicas | este arquivo, [`docs/DECISOES.md`](./docs/DECISOES.md), [`docs/adr/`](./docs/adr/), [`docs/specs/`](./docs/specs/) |
-| Aderência às stacks da vaga | Vue/Nuxt, TypeScript, Go, PostgreSQL, API REST, Vitest, Git com PR, AWS (`STK-*`, `OPS-15`) |
+| Critério de avaliação               | Onde ver                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Fidelidade ao design                | `FRT-*` em [`docs/DECISOES.md`](./docs/DECISOES.md): cada divergência do Figma está registrada com o motivo        |
+| Seguir corretamente as instruções   | a tabela acima e as [specs](./docs/specs/)                                                                         |
+| Organização e clareza de código     | `web/app/` (páginas, componentes, store, schemas), `API-13` a `API-18` para a API                                  |
+| Habilidade com frameworks JS/TS     | Nuxt 4, Pinia, Zod e Tailwind (`STK-*`), testes com Vitest (`OPS-07` a `OPS-09`)                                   |
+| Habilidade na construção de uma API | seção API acima, `API-*` e [ADR 0002](./docs/adr/0002-backend-go.md)                                               |
+| Documentação das decisões técnicas  | este arquivo, [`docs/DECISOES.md`](./docs/DECISOES.md), [`docs/adr/`](./docs/adr/), [`docs/specs/`](./docs/specs/) |
+| Aderência às stacks da vaga         | Vue/Nuxt, TypeScript, Go, PostgreSQL, API REST, Vitest, Git com PR, AWS (`STK-*`, `OPS-15`)                        |
 
 ## Riscos conhecidos e fora de escopo
 
