@@ -59,6 +59,8 @@ Operação
 - AWS Lambda + Neon + S3, com infra em código no Terraform, a ferramenta que a Clicksign usa. O Render grátis dorme e o Postgres dele expira em 30 dias (`OPS-15`, `OPS-17`, `OPS-19`, [ADR 0003](./docs/adr/0003-api-no-lambda.md)).
 - Pipeline: testes → migrations → deploy → teste de fumaça → rollback por alias (`OPS-18`, `API-23`, `OPS-24`).
 - O Terraform cuida da infra e o pipeline publica o código. Assim o rollback é só virar o alias (`OPS-36`). O estado do Terraform fica num bucket S3 com trava (`OPS-37`).
+- A senha do banco vai de um secret do GitHub para a variável de ambiente do Lambda pelo pipeline, sem passar pelo estado do Terraform (`OPS-49`).
+- Lambda em zip, arm64, com o Web Adapter como layer. No máximo 10 cópias e alarme de custo em US$ 1. CORS só na API, não na Function URL (`OPS-50`, `OPS-51`, `OPS-53`).
 - O pipeline entra na AWS por OIDC, sem chave guardada, com uma role de leitura para PRs e uma de escrita só para a `main` (`OPS-38`, `OPS-39`).
 - Configuração por variáveis de ambiente, com fail fast se faltar alguma obrigatória (`OPS-10`, `OPS-11`).
 - CORS só para o front (`OPS-12`). Logs JSON com request id (`OPS-22`). `/health` consulta o banco (`OPS-23`).
