@@ -51,7 +51,11 @@
 - Remover apaga de vez. O modal de confirmação já protege contra engano.
 - Capas ficam no S3. Localmente roda com MinIO, então não precisa de conta na AWS.
 - A Capa sobe por URL pré-assinada: a API assina um endereço temporário e o navegador manda a imagem direto ao S3. Comecei com upload pela API, mas o Lambda aceita no máximo 6 MB por request e o base64 aumenta o arquivo em cerca de um terço. Isso deixa uns 4,5 MB úteis, abaixo dos 5 MB da Capa. Baixar o limite seria mudar o produto por causa da plataforma.
-- Ainda em aberto no upload: a ordem dos passos entre S3 e banco, como conferir o tipo real do arquivo e como limpar imagens que nunca viraram Capa.
+- O upload tem três passos: o front pede um endereço assinado à API, manda a imagem direto ao S3 e depois cria ou edita o Projeto informando a chave da imagem. O Projeto é gravado por último, porque é o banco que deixa o Projeto visível. Se algo falhar antes, ninguém vê nada quebrado.
+- A Capa continua opcional, como na spec e no Figma.
+- A API não confia na chave que o front manda. Ela só aceita chaves que ela mesma gera (`uploads/<uuid>`) e nunca uma URL: quem monta a URL é a API, então o card não carrega imagem de site de fora. Depois confere no S3 se o arquivo existe e o tamanho, lê só os primeiros bytes para checar a assinatura de PNG ou JPG, e uma constraint `UNIQUE` impede dois Projetos com a mesma imagem.
+- O endereço assinado já limita o arquivo a 5 MB, e o S3 recusa na entrada o que passar disso.
+- Imagem aprovada sai de `uploads/` para `covers/`. Uma regra de lifecycle do bucket, declarada no SAM, apaga o que ficar em `uploads/` por mais de 1 dia. Isso limpa as imagens abandonadas sem job de conciliação.
 - A UI otimista (mostrar o card antes da API responder, com a prévia local) ficou de fora pelo prazo.
 
 ## Front
