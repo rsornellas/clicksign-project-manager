@@ -7,9 +7,12 @@ const props = defineProps<{ projects: Project[]; highlight?: string }>()
 
 const leaving = ref(false)
 
-watch(() => props.projects.length, (length, previous) => {
-  leaving.value = length === 0 && previous > 0
-})
+watch(
+  () => props.projects.length,
+  (length, previous) => {
+    leaving.value = length === 0 && previous > 0
+  },
+)
 </script>
 
 <template>
@@ -32,7 +35,5 @@ watch(() => props.projects.length, (length, previous) => {
     </AnimatePresence>
   </ul>
 
-  <p v-else class="mt-[60px] text-center text-body text-muted">
-    Nenhum projeto encontrado
-  </p>
+  <p v-else class="mt-[60px] text-center text-body text-muted">Nenhum projeto encontrado</p>
 </template>

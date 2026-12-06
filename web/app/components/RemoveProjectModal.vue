@@ -51,17 +51,21 @@ function onExitComplete() {
         :animate="{ ...shown, transition: enter }"
         :exit="{ ...hidden, transition: leave }"
       >
-        <span class="absolute -top-8 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-white shadow-default">
+        <span
+          class="absolute -top-8 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-white shadow-default"
+        >
           <IconTrash />
         </span>
 
         <h2 :id="titleId" class="text-modal-title text-title">Remover projeto</h2>
 
-        <hr class="mt-6 border-placeholder">
+        <hr class="mt-6 border-placeholder" />
 
         <div :id="descriptionId" class="mx-auto mt-[34px] max-w-[366px]">
           <p class="text-body text-muted">Essa ação removerá definitivamente o projeto:</p>
-          <p class="mt-[13px] text-modal-name break-words text-ink">{{ removal.pending.value.name }}</p>
+          <p class="mt-[13px] text-modal-name break-words text-ink">
+            {{ removal.pending.value.name }}
+          </p>
         </div>
 
         <div class="mt-8 flex gap-8">

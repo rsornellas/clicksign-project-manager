@@ -17,7 +17,10 @@ const project = {
 let pinia: Pinia
 
 function mountPage(id: number) {
-  return mountSuspended(EditProjectPage, { route: `/projects/${id}/edit`, global: { plugins: [pinia] } })
+  return mountSuspended(EditProjectPage, {
+    route: `/projects/${id}/edit`,
+    global: { plugins: [pinia] },
+  })
 }
 
 describe('Editar projeto', () => {
@@ -94,7 +97,10 @@ describe('Editar projeto', () => {
 
   it('mostra a capa atual e a mantém ao salvar sem mexer nela', async () => {
     const store = useProjectsStore()
-    const { id } = store.create({ ...project, cover: new File(['capa'], 'capa.png', { type: 'image/png' }) })
+    const { id } = store.create({
+      ...project,
+      cover: new File(['capa'], 'capa.png', { type: 'image/png' }),
+    })
     const page = await mountPage(id)
 
     expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:capa')
@@ -105,7 +111,10 @@ describe('Editar projeto', () => {
 
   it('remove a capa', async () => {
     const store = useProjectsStore()
-    const { id } = store.create({ ...project, cover: new File(['capa'], 'capa.png', { type: 'image/png' }) })
+    const { id } = store.create({
+      ...project,
+      cover: new File(['capa'], 'capa.png', { type: 'image/png' }),
+    })
     const page = await mountPage(id)
 
     await page.get('button[aria-label="Remover capa"]').trigger('click')
@@ -118,7 +127,10 @@ describe('Editar projeto', () => {
 
   it('troca a capa por outra', async () => {
     const store = useProjectsStore()
-    const { id } = store.create({ ...project, cover: new File(['capa'], 'capa.png', { type: 'image/png' }) })
+    const { id } = store.create({
+      ...project,
+      cover: new File(['capa'], 'capa.png', { type: 'image/png' }),
+    })
     const page = await mountPage(id)
     vi.mocked(URL.createObjectURL).mockReturnValue('blob:nova')
 

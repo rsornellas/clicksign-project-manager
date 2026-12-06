@@ -19,7 +19,9 @@ const touched = reactive(new Set<Field>())
 const fileInput = ref<HTMLInputElement>()
 const coverError = ref('')
 const fileUrl = ref('')
-const coverUrl = computed(() => fileUrl.value || (form.cover === undefined && props.project?.coverUrl) || '')
+const coverUrl = computed(
+  () => fileUrl.value || (form.cover === undefined && props.project?.coverUrl) || '',
+)
 
 const result = computed(() => projectSchema.safeParse({ ...form, cover: form.cover ?? undefined }))
 
@@ -41,7 +43,10 @@ function textInputClass(invalid: boolean) {
 }
 
 function dateInputClass(invalid: boolean, value: string) {
-  return [invalid ? 'border-danger text-danger' : 'border-muted text-ink focus:border-primary', { 'has-value': value }]
+  return [
+    invalid ? 'border-danger text-danger' : 'border-muted text-ink focus:border-primary',
+    { 'has-value': value },
+  ]
 }
 
 function setCover(file?: File) {
@@ -70,10 +75,13 @@ function removeCover() {
   form.cover = null
 }
 
-watch(() => form.cover, (file) => {
-  if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
-  fileUrl.value = file ? URL.createObjectURL(file) : ''
-})
+watch(
+  () => form.cover,
+  (file) => {
+    if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
+    fileUrl.value = file ? URL.createObjectURL(file) : ''
+  },
+)
 
 onBeforeUnmount(() => {
   if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
@@ -85,8 +93,18 @@ function submit() {
 </script>
 
 <template>
-  <form class="mx-auto flex w-full max-w-[704px] flex-col gap-8" novalidate @submit.prevent="submit">
-    <FormField id="name" v-slot="{ invalid, describedby }" label="Nome do projeto" required :error="errorOf('name')">
+  <form
+    class="mx-auto flex w-full max-w-[704px] flex-col gap-8"
+    novalidate
+    @submit.prevent="submit"
+  >
+    <FormField
+      id="name"
+      v-slot="{ invalid, describedby }"
+      label="Nome do projeto"
+      required
+      :error="errorOf('name')"
+    >
       <input
         id="name"
         v-model="form.name"
@@ -97,10 +115,16 @@ function submit() {
         class="h-10 w-full rounded-xs border bg-white px-4 text-body outline-none"
         :class="textInputClass(invalid)"
         @blur="touched.add('name')"
-      >
+      />
     </FormField>
 
-    <FormField id="client" v-slot="{ invalid, describedby }" label="Cliente" required :error="errorOf('client')">
+    <FormField
+      id="client"
+      v-slot="{ invalid, describedby }"
+      label="Cliente"
+      required
+      :error="errorOf('client')"
+    >
       <input
         id="client"
         v-model="form.client"
@@ -111,11 +135,18 @@ function submit() {
         class="h-10 w-full rounded-xs border bg-white px-4 text-body outline-none"
         :class="textInputClass(invalid)"
         @blur="touched.add('client')"
-      >
+      />
     </FormField>
 
     <div class="flex gap-10">
-      <FormField id="start-date" v-slot="{ invalid, describedby }" class="flex-1" label="Data de Início" required :error="errorOf('startDate')">
+      <FormField
+        id="start-date"
+        v-slot="{ invalid, describedby }"
+        class="flex-1"
+        label="Data de Início"
+        required
+        :error="errorOf('startDate')"
+      >
         <div class="relative">
           <input
             id="start-date"
@@ -127,12 +158,19 @@ function submit() {
             class="relative h-10 w-full rounded-xs border bg-white px-4 pr-10 text-body outline-none"
             :class="dateInputClass(invalid, form.startDate)"
             @blur="touched.add('startDate')"
-          >
+          />
           <IconCalendar class="pointer-events-none absolute top-2 right-2 text-muted" />
         </div>
       </FormField>
 
-      <FormField id="end-date" v-slot="{ invalid, describedby }" class="flex-1" label="Data Final" required :error="errorOf('endDate')">
+      <FormField
+        id="end-date"
+        v-slot="{ invalid, describedby }"
+        class="flex-1"
+        label="Data Final"
+        required
+        :error="errorOf('endDate')"
+      >
         <div class="relative">
           <input
             id="end-date"
@@ -144,7 +182,7 @@ function submit() {
             class="relative h-10 w-full rounded-xs border bg-white px-4 pr-10 text-body outline-none"
             :class="dateInputClass(invalid, form.endDate)"
             @blur="touched.add('endDate')"
-          >
+          />
           <IconCalendarCheck class="pointer-events-none absolute top-2 right-2 text-muted" />
         </div>
       </FormField>
@@ -154,7 +192,11 @@ function submit() {
       <span class="text-label text-primary">Capa do projeto</span>
 
       <div v-if="coverUrl" class="relative">
-        <img :src="coverUrl" alt="Capa do projeto" class="aspect-video w-full rounded-md object-cover">
+        <img
+          :src="coverUrl"
+          alt="Capa do projeto"
+          class="aspect-video w-full rounded-md object-cover"
+        />
         <button
           type="button"
           aria-label="Remover capa"
@@ -172,7 +214,9 @@ function submit() {
           @drop.prevent="onDrop"
         >
           <IconUpload class="text-muted" />
-          <p class="mt-4 text-body text-muted">Escolha uma imagem .jpg ou .png no seu dispositivo</p>
+          <p class="mt-4 text-body text-muted">
+            Escolha uma imagem .jpg ou .png no seu dispositivo
+          </p>
           <button
             type="button"
             class="mt-6 h-10 w-36 rounded-pill border border-primary bg-white text-body leading-6 text-primary"
@@ -184,7 +228,13 @@ function submit() {
         <p v-if="coverError" class="mt-1 text-caption text-danger">{{ coverError }}</p>
       </div>
 
-      <input ref="fileInput" type="file" accept="image/jpeg,image/png" class="hidden" @change="onFileChange">
+      <input
+        ref="fileInput"
+        type="file"
+        accept="image/jpeg,image/png"
+        class="hidden"
+        @change="onFileChange"
+      />
     </div>
 
     <button

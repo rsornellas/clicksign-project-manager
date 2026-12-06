@@ -71,7 +71,13 @@ describe('Novo projeto', () => {
     await page.get('form').trigger('submit')
 
     expect(useProjectsStore().items).toMatchObject([
-      { name: 'Projeto Iridium', client: 'Clicksign', startDate: '2026-01-10', endDate: '2026-03-20', favorite: false },
+      {
+        name: 'Projeto Iridium',
+        client: 'Clicksign',
+        startDate: '2026-01-10',
+        endDate: '2026-03-20',
+        favorite: false,
+      },
     ])
     expect(navigateTo).toHaveBeenCalledWith('/')
   })

@@ -12,7 +12,9 @@ const toggle = useTemplateRef<HTMLButtonElement>('toggle')
 const menuList = useTemplateRef<HTMLElement>('menuList')
 const menuRoot = useTemplateRef<HTMLElement>('menuRoot')
 
-const menuItems = () => [...(menuList.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+const menuItems = () => [
+  ...(menuList.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+]
 
 async function openMenu(focus: 'first' | 'last') {
   menu.show()
@@ -32,7 +34,8 @@ function requestRemoval() {
 }
 
 function onFocusout(event: FocusEvent) {
-  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) menu.close()
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null))
+    menu.close()
 }
 
 function onPointerdownOutside(event: PointerEvent) {
@@ -87,7 +90,11 @@ onBeforeUnmount(() => {
   <article class="w-full min-w-0">
     <div class="relative">
       <div class="aspect-[346/231] overflow-hidden rounded-t-xl">
-        <img :src="project.coverUrl ?? '/images/cover-placeholder.png'" alt="" class="size-full object-cover">
+        <img
+          :src="project.coverUrl ?? '/images/cover-placeholder.png'"
+          alt=""
+          class="size-full object-cover"
+        />
       </div>
 
       <div class="absolute right-4 bottom-[17px] flex items-center gap-6">
@@ -116,7 +123,13 @@ onBeforeUnmount(() => {
           </button>
 
           <div v-if="menu.open.value" class="absolute top-full right-[2px] z-10 mt-1 w-60">
-            <svg width="16" height="12" viewBox="0 0 16 12" class="ml-auto mr-[7px] block text-white" aria-hidden="true">
+            <svg
+              width="16"
+              height="12"
+              viewBox="0 0 16 12"
+              class="ml-auto mr-[7px] block text-white"
+              aria-hidden="true"
+            >
               <path d="M8 0L16 12H0Z" fill="currentColor" />
             </svg>
             <div
@@ -154,7 +167,10 @@ onBeforeUnmount(() => {
 
     <div class="h-[199px] rounded-b-xl border border-border bg-white px-[23px] pt-6">
       <h2 class="truncate text-card-title text-title" :title="project.name">
-        <template v-for="(part, index) in highlightParts(project.name, highlight ?? '')" :key="index">
+        <template
+          v-for="(part, index) in highlightParts(project.name, highlight ?? '')"
+          :key="index"
+        >
           <mark v-if="part.match" class="bg-accent text-white">{{ part.text }}</mark>
           <template v-else>{{ part.text }}</template>
         </template>
@@ -165,7 +181,7 @@ onBeforeUnmount(() => {
         <span class="truncate" :title="project.client">{{ project.client }}</span>
       </p>
 
-      <hr class="mt-4 border-divider">
+      <hr class="mt-4 border-divider" />
 
       <p class="mt-[15px] flex min-w-0 items-center gap-4 text-base leading-5 text-muted">
         <IconCalendar class="shrink-0" />

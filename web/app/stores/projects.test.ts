@@ -94,7 +94,7 @@ describe('useProjectsStore.visible', () => {
     return store
   }
 
-  const names = (store: ReturnType<typeof useProjectsStore>) => store.visible.map(p => p.name)
+  const names = (store: ReturnType<typeof useProjectsStore>) => store.visible.map((p) => p.name)
 
   it('ordena por nome por padrão, ignorando acento e caixa', () => {
     const store = seed()
@@ -126,11 +126,11 @@ describe('useProjectsStore.visible', () => {
 
   it('não reordena a lista original', () => {
     const store = seed()
-    const before = store.items.map(p => p.name)
+    const before = store.items.map((p) => p.name)
 
     void store.visible
 
-    expect(store.items.map(p => p.name)).toEqual(before)
+    expect(store.items.map((p) => p.name)).toEqual(before)
   })
 })
 
@@ -150,7 +150,7 @@ describe('useProjectsStore.search', () => {
   it('encontra pelo nome ignorando caixa e acento, em ordem alfabética', () => {
     const store = seed()
 
-    expect(store.search('PROJÉTO').map(p => p.name)).toEqual(['app projeto', 'Projeto Órion'])
+    expect(store.search('PROJÉTO').map((p) => p.name)).toEqual(['app projeto', 'Projeto Órion'])
   })
 
   it('não procura no cliente', () => {
@@ -162,7 +162,7 @@ describe('useProjectsStore.search', () => {
   it('ignora espaços nas pontas do termo', () => {
     const store = seed()
 
-    expect(store.search('  gestao ').map(p => p.name)).toEqual(['Gestão de contratos'])
+    expect(store.search('  gestao ').map((p) => p.name)).toEqual(['Gestão de contratos'])
   })
 })
 
@@ -230,13 +230,16 @@ describe('useProjectsStore.update', () => {
 
     store.update(alfa.id, { ...input, name: 'Gama Sul' })
 
-    expect(store.visible.map(p => p.name)).toEqual(['Beta Norte', 'Gama Sul'])
+    expect(store.visible.map((p) => p.name)).toEqual(['Beta Norte', 'Gama Sul'])
   })
 
   it('libera a URL da capa antiga ao remover ou trocar', () => {
     const store = useProjectsStore()
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
-    const { id, coverUrl: first } = store.create({ ...input, cover: new File(['x'], 'capa.png', { type: 'image/png' }) })
+    const { id, coverUrl: first } = store.create({
+      ...input,
+      cover: new File(['x'], 'capa.png', { type: 'image/png' }),
+    })
 
     store.update(id, { ...input, cover: new File(['y'], 'nova.png', { type: 'image/png' }) })
     const second = store.find(id)?.coverUrl
@@ -262,13 +265,16 @@ describe('useProjectsStore.remove', () => {
 
     store.remove(alfa.id)
 
-    expect(store.items.map(p => p.name)).toEqual(['Beta Norte'])
+    expect(store.items.map((p) => p.name)).toEqual(['Beta Norte'])
   })
 
   it('libera a URL da capa', () => {
     const store = useProjectsStore()
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
-    const { id, coverUrl } = store.create({ ...input, cover: new File(['x'], 'capa.png', { type: 'image/png' }) })
+    const { id, coverUrl } = store.create({
+      ...input,
+      cover: new File(['x'], 'capa.png', { type: 'image/png' }),
+    })
 
     store.remove(id)
 

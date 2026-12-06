@@ -1,7 +1,10 @@
 export type HighlightPart = { text: string; match: boolean }
 
 export function fold(text: string) {
-  return text.split('').map(char => char.normalize('NFD').toLowerCase()[0]!).join('')
+  return text
+    .split('')
+    .map((char) => char.normalize('NFD').toLowerCase()[0]!)
+    .join('')
 }
 
 export function highlight(text: string, term: string): HighlightPart[] {
