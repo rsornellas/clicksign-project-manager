@@ -10,8 +10,8 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 data "aws_iam_policy_document" "github_assume" {
   for_each = {
-    read  = "repo:${var.github_repository}:pull_request"
-    write = "repo:${var.github_repository}:ref:refs/heads/main"
+    read  = "${var.github_subject_prefix}:pull_request"
+    write = "${var.github_subject_prefix}:ref:refs/heads/main"
   }
 
   statement {
