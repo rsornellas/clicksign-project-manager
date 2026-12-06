@@ -36,6 +36,8 @@
 - Migrations com golang-migrate: um arquivo `.up.sql` e um `.down.sql` por mudança, só SQL. O sqlc lê a pasta de migrations como schema, então o banco tem uma fonte da verdade só.
 - No deploy, as migrations rodam num passo antes da API nova subir. Se alguma falhar, a versão nova não sobe e a antiga continua no ar.
 - Como a API antiga ainda roda depois da migration, toda migration precisa funcionar com o código antigo. Renomear ou remover coluna vira duas etapas: primeiro cria a nova, depois de um deploy apaga a antiga (expand/contract).
+- Status de erro: 400 para JSON que não dá para ler, 404 para Projeto que não existe, 422 para regra quebrada e 500 sem detalhe interno na resposta. O detalhe vai só para o log.
+- O 422 traz uma lista de `{ field, code, message }`. O `code` é o contrato estável, para um cliente que quer o próprio texto ou outro idioma. O `message` é o texto padrão, para quem não quer traduzir nada. Assim nenhum cliente precisa escrever frase para funcionar, e um código desconhecido cai na mensagem.
 - A validação tem três portas: formato no handler, regra de negócio no service (data final não antes da inicial) e constraint no banco como rede de segurança.
 - A busca é só pelo nome, sem diferenciar maiúsculas, e começa com 3 caracteres.
 - "Iniciados mais recentemente" ordena pela data de início, da mais nova para a mais antiga.
