@@ -43,6 +43,8 @@ API
 Operação
 - AWS Lambda + Neon + S3, com infra em código no Terraform, a ferramenta que a Clicksign usa. O Render grátis dorme e o Postgres dele expira em 30 dias (`OPS-15`, `OPS-17`, `OPS-19`, [ADR 0003](./docs/adr/0003-api-no-lambda.md)).
 - Pipeline: testes → migrations → deploy → teste de fumaça → rollback por alias (`OPS-18`, `API-23`, `OPS-24`).
+- O Terraform cuida da infra e o pipeline publica o código. Assim o rollback é só virar o alias (`OPS-36`). O estado do Terraform fica num bucket S3 com trava (`OPS-37`).
+- O pipeline entra na AWS por OIDC, sem chave guardada, com uma role de leitura para PRs e uma de escrita só para a `main` (`OPS-38`, `OPS-39`).
 - Configuração por variáveis de ambiente, com fail fast se faltar alguma obrigatória (`OPS-10`, `OPS-11`).
 - CORS só para o front (`OPS-12`). Logs JSON com request id (`OPS-22`). `/health` consulta o banco (`OPS-23`).
 - Testes de integração da API contra um Postgres de verdade, porque o risco está no SQL. Dublês só para funções puras e falhas (`OPS-02`, `OPS-03`).
@@ -83,6 +85,7 @@ A lista vem do enunciado do teste, que não está neste repositório.
 ## Riscos conhecidos e fora de escopo
 
 - Sem autenticação: qualquer um com o endereço altera os dados (`OPS-13`).
+- Sem proteção de branch no plano Free, quem tem acesso ao repositório consegue usar a role de escrita com um push direto na `main` (`OPS-41`).
 - O teste de fumaça roda depois de o alias mudar, então por alguns segundos os usuários podem ver uma versão quebrada (`OPS-24`, `OPS-27`).
 - Métricas, traces, ambiente de dev e deploy canário ficam como evolução (`OPS-22`, `OPS-25`).
 - Conta AWS nova tem plano grátis de até 6 meses ([ADR 0003](./docs/adr/0003-api-no-lambda.md)).
