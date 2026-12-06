@@ -1,7 +1,7 @@
 # Gestor de projetos
 
 Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
-`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, esqueleto (`/health`, configuração, logs, CORS); o CRUD vem nos próximos tickets.
+`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, esqueleto no ar no AWS Lambda (`/health`, configuração, logs, CORS); o CRUD vem nos próximos tickets. `infra/`: Terraform.
 
 ## Comandos
 
@@ -14,6 +14,7 @@ Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
 - Testes da API: `cd api && go test ./...` (precisa do Postgres do compose)
 - Lint e formatação da API: `cd api && go vet ./...` e `gofmt -l .` (`gofmt -w .` corrige)
 - Dev da API: `cd api && go run ./cmd/api`, com as variáveis do `api/.env.example`
+- Infra: `terraform -chdir=infra fmt -check -recursive`, `validate` e `plan` (o `plan` precisa de `TF_VAR_alert_email` e credencial da AWS). O `apply` roda pelo pipeline na `main`.
 
 O pre-commit (Husky + lint-staged) roda ESLint e Prettier nos arquivos staged do `web/` e `gofmt` + `go vet` nos do `api/`. O CI roda lint, format:check e test do front (`.github/workflows/web.yml`) e gofmt, vet e test da API (`.github/workflows/api.yml`) nos PRs. Não existe typecheck configurado. Não invente comando.
 
@@ -36,7 +37,7 @@ A IA implementa. O autor define a estrutura e decide: antes de virar spec, cada 
 
 - Sempre: rodar `npm test` em `web/`, `go test ./...` em `api/` e revisar o diff antes de dar algo como pronto.
 - Pergunte antes: adicionar dependência, mudar o fluxo de spec, criar ADR.
-- Nunca: commitar direto na `main`, commitar `.env` ou credenciais, fazer push sem pedido, apagar specs ou decisões.
+- Nunca: commitar direto na `main`, commitar `.env` ou credenciais, fazer push sem pedido, apagar specs ou decisões, rodar `terraform apply` ou mudar a AWS na mão sem pedido.
 
 ## Quando precisar
 
