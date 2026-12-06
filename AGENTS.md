@@ -3,7 +3,7 @@
 Gestor de Projetos, teste técnico da Clicksign. CRUD de Projetos com busca, favoritos, ordenação e Capa.
 
 - `web/`: Nuxt 4 SPA com Pinia, Zod e Tailwind. Completo.
-- `api/`: Go, decidida e ainda sem código. O desenho está em `ARQUITETURA.md`.
+- `api/`: Go, em construção. Já tem o esqueleto (`/health`, configuração, logs, CORS); o desenho completo está em `ARQUITETURA.md`.
 
 ## Ordem de leitura
 
@@ -22,11 +22,13 @@ Gestor de Projetos, teste técnico da Clicksign. CRUD de Projetos com busca, fav
 
 ## Comandos
 
-Só o front tem comandos por enquanto:
-
 - `cd web && npm test`
 - `cd web && npm run lint`
 - `cd web && npm run format:check`
+- `docker compose -f api/compose.yaml up -d --wait` (Postgres e S3 locais)
+- `cd api && go test ./...`
+- `cd api && go vet ./...`
+- `cd api && gofmt -l .`
 
 ## Regras para quem altera o código
 

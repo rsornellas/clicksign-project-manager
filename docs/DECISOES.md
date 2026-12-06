@@ -48,10 +48,10 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 ### Estrutura do código
 
 - `API-13` · decidida — Toda request passa por handler, service e store, inclusive o favoritar. Não é por performance, que quem dita é o banco, e sim para o caminho ser sempre o mesmo e as regras do Projeto terem um lugar só. O handler lê e responde HTTP, o service aplica as regras e o store é o único que tem SQL.
-- `API-14` · decidida — Os pacotes são organizados por assunto, não por camada: `internal/project/` tem `handler.go`, `service.go`, `store.go` e os SQLs. Um assunto novo vira uma pasta nova, sem espalhar arquivos por pastas de camada.
-- `API-15` · decidida — O que não é de assunto nenhum fica num pacote com o nome do que faz: `internal/storage` para os arquivos no S3 e `internal/apierror` para o formato de erro. Não existe `utils/` nem `common/`.
+- `API-14` · parcial — Os pacotes são organizados por assunto, não por camada: `internal/project/` tem `handler.go`, `service.go`, `store.go` e os SQLs. Um assunto novo vira uma pasta nova, sem espalhar arquivos por pastas de camada. Hoje existe o `internal/health`; o `internal/project` entra com o CRUD.
+- `API-15` · parcial — O que não é de assunto nenhum fica num pacote com o nome do que faz: `internal/storage` para os arquivos no S3 e `internal/apierror` para o formato de erro. Já existem `internal/config` (variáveis de ambiente), `internal/logging` (logger da request no context) e `internal/server` (rotas e middlewares). Não existe `utils/` nem `common/`.
 - `API-16` · decidida — A dependência vai num sentido só: `project` usa `storage` e `apierror`, e eles nunca usam `project`. O Go não compila import circular, então essa regra é garantida.
-- `API-17` · decidida — O `cmd/api/main.go` só monta e liga as peças. As migrations ficam em `api/migrations/`.
+- `API-17` · parcial — O `cmd/api/main.go` só monta e liga as peças. As migrations ficam em `api/migrations/`. O `main.go` já existe; as migrations entram com o CRUD. (`api/cmd/api/main.go`)
 - `API-18` · decidida — O service depende de uma interface do store, não do Postgres. Trocar o banco mexe só no store, e o service pode ser testado com um store em memória.
 
 ### Banco e migrations
@@ -76,7 +76,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 
 ### Capa
 
-- `API-30` · decidida — Capas ficam no S3. Localmente roda com MinIO, então não precisa de conta na AWS.
+- `API-30` · decidida — Capas ficam no S3. Localmente roda com o SeaweedFS, que fala a mesma API do S3, então não precisa de conta na AWS (`OPS-47`).
 - `API-31` · decidida — A Capa sobe por URL pré-assinada: a API assina um endereço temporário e o navegador manda a imagem direto ao S3. Comecei com upload pela API, mas o Lambda aceita no máximo 6 MB por request e o base64 aumenta o arquivo em cerca de um terço. Isso deixa uns 4,5 MB úteis, abaixo dos 5 MB da Capa. Baixar o limite seria mudar o produto por causa da plataforma.
 - `API-32` · decidida — O upload tem três passos: o front pede um endereço assinado à API, manda a imagem direto ao S3 e depois cria ou edita o Projeto informando a chave da imagem. O Projeto é gravado por último, porque é o banco que deixa o Projeto visível. Se algo falhar antes, ninguém vê nada quebrado.
 - `API-33` · decidida — A Capa continua opcional, como na spec e no Figma.
@@ -88,6 +88,8 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-39` · decidida — "Hoje", para saber se um Projeto está encerrado, é a data em UTC, a mesma regra das datas do front.
 - `API-40` · decidida — O bucket das Capas é privado, e o `cover_url` é um GET pré-assinado de algumas horas, gerado a cada resposta. Abrir o bucket ao público iria contra o Block Public Access. O custo é o navegador não reaproveitar a imagem em cache entre respostas, já que a URL muda.
 - `API-41` · decidida — Se salvar falha sem um campo culpado (rede ou erro 500), aparece um aviso perto do botão, no estilo dos erros de campo, e o formulário mantém o que foi preenchido. O Figma não desenha esse estado.
+- `API-42` · implementada — Rotas com o `net/http` puro, sem chi nem outro roteador. Desde o Go 1.22 o `ServeMux` entende método e parâmetro (`GET /projects/{id}`), e os middlewares (request id, log, CORS) são funções curtas escritas aqui. Uma dependência a menos para explicar, e a spec já falava em `net/http`. (`api/internal/server/`)
+- `API-43` · implementada — Driver do Postgres: `pgx/v5` com o pool dele (`pgxpool`), que é o que o sqlc gera para Go. O pool tem no máximo 2 conexões (`OPS-17`). (`api/cmd/api/main.go`)
 
 ## Front
 
@@ -222,25 +224,26 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-02` · decidida — Na API, a maioria dos testes faz uma request HTTP de verdade contra um Postgres de verdade. O risco maior está no SQL (cursor, chave calculada, filtro opcional), e um store falso não roda SQL: o teste passaria com o SQL errado.
 - `OPS-03` · decidida — Teste de unidade com dublês só em dois casos: funções puras com muitos casos (normalização do nome, ida e volta do cursor) e caminhos de falha, como o store falhar e a imagem precisar ser apagada. Dublê serve para simular falha, não para simular SQL.
 - `OPS-04` · decidida — Cada regra é testada uma vez só, no nível onde o risco aparece. Testar a mesma regra em dois níveis dobra a manutenção sem dar mais garantia.
-- `OPS-05` · decidida — Os testes da API rodam com o mesmo `go test ./...` na máquina e no CI. Rodar a integração só no CI quebraria o ciclo do TDD justo no SQL.
-- `OPS-06` · decidida — Nos testes, o `storage` é sempre falso. O S3 não é onde está o risco, e o MinIO só entra rodando a app.
+- `OPS-05` · implementada — Os testes da API rodam com o mesmo `go test ./...` na máquina e no CI. Rodar a integração só no CI quebraria o ciclo do TDD justo no SQL. Os testes leem `TEST_DATABASE_URL`, e não `DATABASE_URL`, para nunca baterem no Neon por engano. (`.github/workflows/api.yml`)
+- `OPS-06` · decidida — Nos testes, o `storage` é sempre falso. O S3 não é onde está o risco, e o S3 local (`OPS-47`) só entra rodando a app.
 - `OPS-07` · implementada — O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress ficou fora pelo prazo (`OPS-01`).
 - `OPS-08` · implementada — Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node. (`web/test/`)
 - `OPS-09` · implementada — Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
 
 ### Configuração e segurança
 
-- `OPS-10` · decidida — A configuração vem de variáveis de ambiente: o mesmo binário roda local, no CI e no Lambda, mudando só os endereços. O `.env` fica fora do git e o `.env.example` sobe só com os nomes.
-- `OPS-11` · decidida — Variável obrigatória sem valor faz a API se recusar a ligar, com mensagem dizendo qual falta. Assim o deploy falha e a versão anterior continua no ar, em vez de o usuário descobrir o erro. Só o que é seguro de errar tem valor padrão (porta e nível de log).
-- `OPS-12` · decidida — O CORS libera só o endereço do front, que vem do `FRONT_URL`. Hoje um `*` quase não faria diferença, porque não existe login com cookie, mas a API já fica certa para quando existir. O CORS protege o usuário no navegador, não a API: um `curl` ignora o CORS, e quem barra dado ruim são as validações.
+- `OPS-10` · implementada — A configuração vem de variáveis de ambiente: o mesmo binário roda local, no CI e no Lambda, mudando só os endereços. O `.env` fica fora do git e o `.env.example` sobe só com os nomes. (`api/internal/config/`, `api/.env.example`)
+- `OPS-11` · implementada — Variável obrigatória sem valor faz a API se recusar a ligar, com mensagem dizendo qual falta. Assim o deploy falha e a versão anterior continua no ar, em vez de o usuário descobrir o erro. Só o que é seguro de errar tem valor padrão (porta e nível de log). (`api/internal/config/`)
+- `OPS-12` · implementada — O CORS libera só o endereço do front, que vem do `FRONT_URL`. Hoje um `*` quase não faria diferença, porque não existe login com cookie, mas a API já fica certa para quando existir. O CORS protege o usuário no navegador, não a API: um `curl` ignora o CORS, e quem barra dado ruim são as validações. O `FRONT_URL` precisa ser uma origem (`https://front.example`, sem caminho nem barra no fim). Se não for, a API não liga: uma barra a mais bloquearia o front em silêncio, com o `/health` dando 200. (`api/internal/server/cors.go`)
 - `OPS-13` · risco — A API não tem autenticação, porque o teste não pede. Qualquer pessoa com o endereço consegue criar, editar ou apagar Projetos. É um risco conhecido, que num produto real seria a primeira coisa a resolver.
-- `OPS-14` · decidida — docker-compose sobe só Postgres e MinIO. A API e o Nuxt rodam direto na máquina.
+- `OPS-14` · implementada — docker-compose sobe só Postgres e um S3 local (SeaweedFS, `OPS-47`). A API e o Nuxt rodam direto na máquina. (`api/compose.yaml`)
+- `OPS-47` · implementada — O S3 local é o SeaweedFS, e não o MinIO. O MinIO parou de publicar a imagem Docker gratuita, e a imagem atual do LocalStack só liga com token de conta. O SeaweedFS é open source, sobe sem login e fala a API do S3, então o `storage` usa o mesmo código local e na AWS. (`api/compose.yaml`)
 
 ### Deploy e observabilidade
 
 - `OPS-15` · decidida — A API roda no AWS Lambda ([ADR 0003](./adr/0003-api-no-lambda.md)), com o mesmo `net/http` atrás do Lambda Web Adapter. Comparei com Render, Railway, Fly.io e Cloud Run. O Render grátis dorme e leva cerca de 1 minuto para acordar, e o Postgres dele expira em 30 dias. Um binário Go no Lambda acorda rápido, cabe no plano sempre grátis (1 milhão de requests por mês) e usa o S3 com permissão da própria AWS, sem chave de acesso. A AWS também está nos diferenciais da vaga.
 - `OPS-16` · decidida — Só a porta de entrada muda para rodar no Lambda. Handler, service e store são os mesmos, porque as camadas não sabem onde rodam.
-- `OPS-17` · decidida — O banco é Postgres no Neon, que não expira no plano grátis. A API usa o pooler do Neon e no máximo 2 conexões por cópia, porque o Lambda pode abrir muitas cópias ao mesmo tempo e o Postgres tem limite de conexões.
+- `OPS-17` · parcial — O banco é Postgres no Neon, que não expira no plano grátis. A API usa o pooler do Neon e no máximo 2 conexões por cópia, porque o Lambda pode abrir muitas cópias ao mesmo tempo e o Postgres tem limite de conexões. O limite de 2 já está no código; o Neon entra com o deploy.
 - `OPS-44` · decidida — A API usa a URL do pooler (`DATABASE_URL`) e as migrations usam a conexão direta (`DATABASE_URL_UNPOOLED`). O pooler reaproveita a conexão a cada transação, e a trava que o golang-migrate pega para duas migrations não rodarem juntas vale para a conexão inteira. Pelo pooler, ela poderia ser perdida no meio.
 - `OPS-18` · decidida — O deploy é um pipeline no GitHub Actions: testes, depois migrations, depois atualização do Lambda. Cada etapa só roda se a anterior passou, então código sem teste verde não vai para o ar. É o mesmo passo separado de migration decidido acima.
 - `OPS-19` · decidida — A infraestrutura da AWS fica descrita em código com Terraform, no repositório, em vez de ser criada clicando no console. Assim dá para recriar tudo igual, revisar mudança de infra num PR e ver o plano antes de aplicar. Comecei com SAM, que é mais simples para uma infra pequena só na AWS, mas troquei porque a Clicksign usa Terraform: prefiro mostrar a ferramenta do time.
@@ -254,8 +257,10 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-42` · decidida — Tudo roda em `us-east-1`, e o Neon fica na mesma região. É a região padrão da AWS, mais barata fora do plano gratuito e onde os serviços chegam primeiro. API e banco ficam juntos porque cada request vai e volta ao banco, e separar os dois faria todo request pagar essa distância. O custo é a latência maior para quem acessa do Brasil, em cada request do navegador até a API.
 - `OPS-43` · risco — Na minha máquina, a AWS CLI usa o usuário root, pelo prazo. O risco é menor por três motivos: o root tem MFA, o `aws login` guarda só credenciais temporárias, sem access key do root, e o pipeline e o Lambda nunca usam o root, só as roles do OIDC com permissão mínima. Sem o prazo, eu criaria um usuário administrador para o dia a dia.
 - `OPS-21` · decidida — Front na Vercel.
-- `OPS-22` · decidida — Os logs são estruturados em JSON com o `slog`, que já vem no Go. Cada request ganha um id que aparece em todas as linhas de log dela e volta no cabeçalho `X-Request-Id`. Com uma reclamação de usuário, o id leva à história inteira do pedido. Métricas e traces ficam para depois, pelo prazo.
-- `OPS-23` · decidida — O `/health` consulta o banco, com tempo-limite de 2 segundos. Isso pega o que o fail fast não pega, como uma senha errada.
+- `OPS-22` · implementada — Os logs são estruturados em JSON com o `slog`, que já vem no Go. Cada request ganha um id que aparece em todas as linhas de log dela e volta no cabeçalho `X-Request-Id`. Com uma reclamação de usuário, o id leva à história inteira do pedido. Métricas e traces ficam para depois, pelo prazo. Se um handler entra em pânico, a resposta vira 500 sem detalhe e o log registra o pânico com o stack e o mesmo id. (`api/internal/server/requestlog.go`)
+- `OPS-23` · implementada — O `/health` consulta o banco, com tempo-limite de 2 segundos. Isso pega o que o fail fast não pega, como uma senha errada. (`api/internal/health/`)
+- `OPS-48` · risco — O `/health` disputa as 2 conexões do pool com as outras requests. Com duas consultas lentas segurando as conexões por mais de 2 segundos, ele daria 503 com o banco saudável. Hoje não acontece, porque cada cópia do Lambda atende uma request por vez. Rever quando o CRUD entrar.
+- `OPS-45` · implementada — O `X-Request-Id` é sempre gerado pela API, mesmo que a request já chegue com um. Sem autenticação, aceitar o id de fora deixaria qualquer um sujar os logs com id falso ou repetido. O CORS expõe o cabeçalho para o front conseguir mostrar o id num erro. (`api/internal/server/requestlog.go`)
 - `OPS-24` · decidida — Cada deploy publica uma versão imutável do Lambda, e o alias `live` aponta para a versão que atende os usuários. Depois de mudar o alias, o pipeline chama o `/health` (teste de fumaça). Se falhar, o alias volta para a versão anterior. O rollback leva segundos, porque a versão antiga continua guardada e não precisa de build.
 - `OPS-25` · evolução — Para o teste existe só o ambiente de produção. Com mais tempo: um ambiente de dev (a mesma planta do Terraform com outras variáveis e um branch do banco no Neon) com teste de fumaça, e produção com deploy canário pelo CodeDeploy, mandando parte do tráfego para a versão nova e voltando sozinho se os alarmes dispararem. Canário com o tráfego do teste não mediria nada.
 - `OPS-26` · evolução — Outra evolução: rodar o teste de fumaça na versão nova antes de mudar o alias, com um hook de pré-tráfego do CodeDeploy, para nenhum usuário ver uma versão quebrada.
@@ -263,7 +268,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 
 ### Qualidade e CI
 
-- `OPS-28` · implementada — Quality gate local: Husky e lint-staged ficam num `package.json` na raiz do monorepo, porque o gate é do repositório e não só do front. A config do lint-staged fica em `web/`, onde as tarefas rodam. O hook roda `lint-staged --cwd web` porque, com uma config só, o lint-staged roda as tarefas na raiz, e a config do `@nuxt/eslint` resolve os arquivos a partir do diretório atual. Quando a API entrar com a própria config, o `--cwd` sai: com mais de uma config, cada tarefa já roda no diretório da sua.
+- `OPS-28` · implementada — Quality gate local: Husky e lint-staged ficam num `package.json` na raiz do monorepo, porque o gate é do repositório e não só do front. Cada pasta tem a própria config do lint-staged (`web/.lintstagedrc.mjs` e `api/.lintstagedrc.mjs`), e o hook roda só `lint-staged`: com mais de uma config, cada tarefa roda no diretório da sua, então a config do `@nuxt/eslint` resolve os arquivos a partir de `web/` sem precisar de `--cwd`. (`.husky/pre-commit`)
 - `OPS-29` · implementada — ESLint via `@nuxt/eslint`, que já conhece auto-imports, Vue e TS. O Prettier cuida da formatação e o `eslint-config-prettier` desliga as regras de estilo do ESLint, para os dois não brigarem.
 - `OPS-30` · implementada — Prettier igual ao estilo que o código já tinha: sem ponto e vírgula, aspas simples, trailing comma e 100 colunas. Os `.md` de `docs/` ficam fora do Prettier.
 - `OPS-31` · implementada — O pre-commit roda só o lint-staged. Testes e typecheck rodam no projeto inteiro e deixariam cada commit lento.
@@ -271,6 +276,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-33` · implementada — As páginas têm um único elemento raiz (`div` com `flex flex-1 flex-col`, para manter o `flex-1` do layout), porque o Nuxt precisa de raiz única para transições de página e `KeepAlive`. O Topbar virou `AppTopbar` para cumprir a regra do Vue de nome de componente com duas palavras.
 - `OPS-34` · implementada — O workflow `web` do GitHub Actions roda ESLint, Prettier (`format:check`) e Vitest no projeto inteiro, em PR e em push para a `main`. Ele só dispara quando `web/**` ou o próprio workflow mudam. Um único `npm ci` atende os três passos, que ficam separados no log. A versão do Node vem do `web/.nvmrc`, o mesmo arquivo para local e CI. (`.github/workflows/web.yml`)
 - `OPS-35` · implementada — O check do CI é informativo: o repositório é privado no plano Free, que não permite proteção de branch, então o merge não fica bloqueado por ele.
+- `OPS-46` · implementada — O gate do Go usa só o que vem com a linguagem: `gofmt` formata os `.go` staged e `go vet` acha erros comuns. O workflow `api` roda os dois e o `go test ./...` com um Postgres de serviço, só quando `api/**` muda. Ficou de fora o golangci-lint: mais regras e mais configuração do que cabe no prazo. (`api/.lintstagedrc.mjs`, `.github/workflows/api.yml`)
 
 ## Git
 

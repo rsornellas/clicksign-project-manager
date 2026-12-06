@@ -117,7 +117,7 @@ Operação
 - Configuração por variáveis de ambiente, com fail fast: `DATABASE_URL`, `DATABASE_URL_UNPOOLED` (só nas migrations), `S3_BUCKET`, `FRONT_URL` e, localmente, `S3_ENDPOINT`. `PORT` e `LOG_LEVEL` têm valor padrão (`OPS-10`, `OPS-11`).
 - O CORS libera só o `FRONT_URL` (`OPS-12`).
 - Logs em JSON com o `slog`, com request id em toda linha e no `X-Request-Id` (`OPS-22`).
-- Localmente, um docker-compose sobe Postgres e MinIO (`OPS-14`).
+- Localmente, um docker-compose sobe Postgres e um S3 local, o SeaweedFS (`OPS-14`, `OPS-47`).
 
 ## Testing Decisions
 
