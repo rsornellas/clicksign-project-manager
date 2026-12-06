@@ -30,6 +30,9 @@
 - O resultado da busca usa o mesmo endpoint e o mesmo cursor, em ordem alfabética.
 - Toda request passa por handler, service e store, inclusive o favoritar. Não é por performance, que quem dita é o banco, e sim para o caminho ser sempre o mesmo e as regras do Projeto terem um lugar só. O handler lê e responde HTTP, o service aplica as regras e o store é o único que tem SQL.
 - O service depende de uma interface do store, não do Postgres. Trocar o banco mexe só no store, e o service pode ser testado com um store em memória.
+- O store usa sqlc: os SQLs ficam em arquivos `.sql` e o código Go é gerado a partir deles e do schema. Uma coluna errada aparece quando o código é gerado, não com a API rodando. Não uso ORM porque esconderia o SQL, que é o que a ADR 0002 quis deixar à vista.
+- Cada ordenação é uma query separada no sqlc, porque cada uma tem uma chave de cursor diferente. O filtro de favoritos é opcional dentro da mesma query.
+- As linhas `-- name:` do sqlc têm cara de comentário, mas são instrução para o gerador, não explicação. A regra de não comentar o código continua valendo.
 - A validação tem três portas: formato no handler, regra de negócio no service (data final não antes da inicial) e constraint no banco como rede de segurança.
 - A busca é só pelo nome, sem diferenciar maiúsculas, e começa com 3 caracteres.
 - "Iniciados mais recentemente" ordena pela data de início, da mais nova para a mais antiga.
