@@ -7,10 +7,15 @@ Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
 ## Documentação
 
-- [`docs/specs/`](./docs/specs): uma spec por funcionalidade (problema, histórias, decisões, testes, fora de escopo).
-- [`docs/DECISOES.md`](./docs/DECISOES.md): log curto das decisões técnicas.
-- [`docs/adr/`](./docs/adr): decisões difíceis de reverter.
-- [`GLOSSARY.md`](./GLOSSARY.md): vocabulário do domínio.
+Ordem de leitura:
+
+1. [`ARQUITETURA.md`](./ARQUITETURA.md): visão geral, estado atual, decisões estruturais e onde está a prova de cada requisito do teste.
+2. [`docs/DECISOES.md`](./docs/DECISOES.md): todas as decisões técnicas, uma por linha, com id (`API-02`) e status (`implementada`, `decidida`, `evolução`, `risco`).
+3. [`docs/specs/`](./docs/specs): uma spec por funcionalidade (problema, histórias, decisões, testes, fora de escopo).
+4. [`docs/adr/`](./docs/adr): decisões difíceis de reverter.
+5. [`GLOSSARY.md`](./GLOSSARY.md): vocabulário do domínio.
+
+Agentes de IA: ver [`AGENTS.md`](./AGENTS.md).
 
 ## Como trabalho
 
@@ -24,7 +29,7 @@ Cada funcionalidade passa por:
 4. **Implementação** com TDD, ticket a ticket: teste vermelho antes do código.
 5. **Revisão** contra a spec e os padrões do repo.
 
-Os limites da IA estão no `CLAUDE.md` e em `docs/agents/`. Toda decisão fica registrada em `docs/DECISOES.md` no momento em que é tomada.
+Os limites da IA estão no `CLAUDE.md` e em `docs/agents/`. Toda decisão fica registrada em `docs/DECISOES.md` no momento em que é tomada, e as estruturais também entram no `ARQUITETURA.md`.
 
 ## Quality gate
 

@@ -21,7 +21,7 @@ A IA implementa. O autor define a estrutura e decide: antes de virar spec, cada 
 
 - O Figma vale sobre qualquer decisão. Se uma decisão contradiz o Figma, pergunte.
 - Código sem comentários e sem TODO. O porquê vai para `docs/DECISOES.md`.
-- Toda decisão nova entra em `docs/DECISOES.md` na hora, uma linha curta.
+- Toda decisão nova entra em `docs/DECISOES.md` na hora: uma linha curta com o próximo id da seção e o status. Se for estrutural, entra também uma linha no `ARQUITETURA.md` citando o id. Ao implementar, o status vira `implementada` e a linha ganha o caminho do código.
 - TDD em toda feature e bugfix: teste vermelho antes do código.
 - Testes no nível mais alto: página montada pela rota com o store real. Componente não ganha teste isolado se a página cobre.
 - O front fala com os dados só pelas actions do store Pinia de projetos. Ao ligar a API, só o store muda.
