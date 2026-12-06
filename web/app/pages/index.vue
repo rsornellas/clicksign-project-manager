@@ -5,11 +5,13 @@ const store = useProjectsStore()
 </script>
 
 <template>
-  <EmptyProjects v-if="!store.items.length" />
+  <div class="flex flex-1 flex-col">
+    <EmptyProjects v-if="!store.items.length" />
 
-  <template v-else>
-    <ProjectsToolbar />
+    <template v-else>
+      <ProjectsToolbar />
 
-    <ProjectGrid :projects="store.visible" />
-  </template>
+      <ProjectGrid :projects="store.visible" />
+    </template>
+  </div>
 </template>

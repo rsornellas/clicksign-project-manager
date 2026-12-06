@@ -13,6 +13,8 @@ watchEffect(() => {
 </script>
 
 <template>
-  <PageHeading title="Resultado da busca" />
-  <ProjectGrid :projects="results" :highlight="term" />
+  <div class="flex flex-1 flex-col">
+    <PageHeading title="Resultado da busca" />
+    <ProjectGrid :projects="results" :highlight="term" />
+  </div>
 </template>

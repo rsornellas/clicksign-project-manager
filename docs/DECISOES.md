@@ -129,6 +129,7 @@
 - Prettier igual ao estilo que o código já tinha: sem ponto e vírgula, aspas simples, trailing comma e 100 colunas. Os `.md` de `docs/` ficam fora do Prettier.
 - O pre-commit roda só o lint-staged. Testes e typecheck rodam no projeto inteiro e deixariam cada commit lento.
 - A primeira formatação do código existente vai num commit separado, para não misturar estilo com mudança real.
+- As páginas têm um único elemento raiz (`div` com `flex flex-1 flex-col`, para manter o `flex-1` do layout), porque o Nuxt precisa de raiz única para transições de página e `KeepAlive`. O Topbar virou `AppTopbar` para cumprir a regra do Vue de nome de componente com duas palavras.
 - A API vai ser gerada com `rails new api --api --skip-git`. Sem o `--skip-git`, o Rails cria um `.git` dentro de `api/` e o hook da raiz não pega nada lá.
 
 ## Git
