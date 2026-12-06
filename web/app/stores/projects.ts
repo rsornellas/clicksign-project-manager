@@ -35,20 +35,21 @@ const chain =
     return 0
   }
 
+const isEnded = (project: Project, now: string) => project.endDate < now
+
+const byNewestStart: Comparator = (a, b) => compareText(b.startDate, a.startDate)
+
+const byDeadline: Comparator = (a, b) => {
+  const now = today()
+  const aEnded = isEnded(a, now)
+  if (aEnded !== isEnded(b, now)) return aEnded ? 1 : -1
+  return aEnded ? compareText(b.endDate, a.endDate) : compareText(a.endDate, b.endDate)
+}
+
 const comparators: Record<ProjectSort, Comparator> = {
   alphabetical: chain(byName, byCreation),
-  recent: chain((a, b) => compareText(b.startDate, a.startDate), byName, byCreation),
-  ending: chain(
-    (a, b) => {
-      const now = today()
-      const aEnded = a.endDate < now
-      const bEnded = b.endDate < now
-      if (aEnded !== bEnded) return aEnded ? 1 : -1
-      return aEnded ? compareText(b.endDate, a.endDate) : compareText(a.endDate, b.endDate)
-    },
-    byName,
-    byCreation,
-  ),
+  recent: chain(byNewestStart, byName, byCreation),
+  ending: chain(byDeadline, byName, byCreation),
 }
 
 export const useProjectsStore = defineStore('projects', () => {

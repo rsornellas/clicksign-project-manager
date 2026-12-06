@@ -69,6 +69,7 @@
 - Sem resultado, aparece "Nenhum projeto encontrado", o mesmo texto da listagem. O Figma não desenha esse estado.
 - "Voltar" + título viraram o componente `PageHeading`, usado no novo projeto e no resultado da busca, que têm a mesma posição no Figma. A grade de cards virou `ProjectGrid`, usada na listagem e no resultado.
 - Empate na ordenação desempata pelo nome, com a regra da ordem alfabética, e depois pelo id, do mais antigo para o mais novo. A mesma cadeia vale nos três critérios, para a ordem não depender da inserção e virar um `ORDER BY` direto na API.
+- O desempate pela ordem de criação não tem teste que falhe sem ele: no store em memória os Projetos já ficam em ordem de id e o `sort` é estável. A regra fica explícita para valer igual quando a ordem vier da API.
 - Em "Próximos da finalização", os encerrados ficam no fim, do encerrado mais recentemente para o mais antigo. O que acabou ontem importa mais que o de um ano atrás.
 - Projeto com data final igual a hoje ainda não está encerrado. O último dia ainda é de trabalho.
 - A ordenação fica só no Pinia: sobrevive à navegação e volta para alfabética no F5. O teste não pede persistência.

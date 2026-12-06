@@ -258,11 +258,11 @@ describe('Ordenação', () => {
 
   it('desempata pela ordem de criação quando o nome é igual sem acento e caixa', async () => {
     const store = useProjectsStore()
-    store.create({ ...project, name: 'acao' })
     store.create({ ...project, name: 'Ação' })
+    store.create({ ...project, name: 'acao' })
     const app = await mountApp('/')
 
-    expect(names(app)).toEqual(['acao', 'Ação'])
+    expect(names(app)).toEqual(['Ação', 'acao'])
   })
 
   it('desempata pelo nome quando a data de início é igual', async () => {
