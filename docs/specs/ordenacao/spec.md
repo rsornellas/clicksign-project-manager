@@ -1,6 +1,6 @@
 # Ordenação da listagem
 
-Status: ready-for-human
+Status: implementada
 Figma: frame "Select Ordenação Aberto - Lista - Desktop"
 Base: `docs/specs/listagem/spec.md` (histórias 11 a 14)
 

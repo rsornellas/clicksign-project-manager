@@ -44,7 +44,7 @@ const comparators: Record<ProjectSort, Comparator> = {
       const aEnded = a.endDate < now
       const bEnded = b.endDate < now
       if (aEnded !== bEnded) return aEnded ? 1 : -1
-      return compareText(a.endDate, b.endDate)
+      return aEnded ? compareText(b.endDate, a.endDate) : compareText(a.endDate, b.endDate)
     },
     byName,
     byCreation,
