@@ -224,7 +224,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-04` · decidida — Cada regra é testada uma vez só, no nível onde o risco aparece. Testar a mesma regra em dois níveis dobra a manutenção sem dar mais garantia.
 - `OPS-05` · decidida — Os testes da API rodam com o mesmo `go test ./...` na máquina e no CI. Rodar a integração só no CI quebraria o ciclo do TDD justo no SQL.
 - `OPS-06` · decidida — Nos testes, o `storage` é sempre falso. O S3 não é onde está o risco, e o MinIO só entra rodando a app.
-- `OPS-07` · implementada — O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
+- `OPS-07` · implementada — O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress ficou fora pelo prazo (`OPS-01`).
 - `OPS-08` · implementada — Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node. (`web/test/`)
 - `OPS-09` · implementada — Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
 
