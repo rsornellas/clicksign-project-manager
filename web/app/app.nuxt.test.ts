@@ -372,6 +372,10 @@ describe('Favoritos', () => {
   const star = (app: VueWrapper, name: string) => app.get(`button[aria-label="Favoritar ${name}"]`)
   const filled = (app: VueWrapper, name: string) =>
     star(app, name).find('path[fill="var(--color-accent)"]').exists()
+  const favoritesSwitch = (app: VueWrapper) => app.get('[role="switch"]')
+  const names = (app: VueWrapper) => app.findAll('article h2').map((item) => item.text())
+  const link = (app: VueWrapper, text: string) =>
+    app.findAll('a').find((item) => item.text() === text)!
 
   it('alterna o Favorito pela estrela sem mudar o rótulo', async () => {
     seed()
@@ -404,5 +408,80 @@ describe('Favoritos', () => {
 
     expect(filled(app, 'Projeto Iridium')).toBe(true)
     expect(filled(app, 'Projeto Órion')).toBe(false)
+  })
+
+  it('mostra só os Favoritos com o filtro ligado e todos ao desligar', async () => {
+    seed()
+    const app = await mountApp('/')
+    await star(app, 'Projeto Órion').trigger('click')
+
+    await favoritesSwitch(app).trigger('click')
+    expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
+
+    await favoritesSwitch(app).trigger('click')
+    expect(favoritesSwitch(app).attributes('aria-checked')).toBe('false')
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Iridium', 'Projeto Órion']))
+  })
+
+  it('liga o filtro pelo texto "Apenas Favoritos"', async () => {
+    seed()
+    const app = await mountApp('/')
+    await star(app, 'Projeto Iridium').trigger('click')
+    const label = favoritesSwitch(app).element.closest('label')!
+
+    expect(label.textContent?.trim()).toBe('Apenas Favoritos')
+
+    label.click()
+    await flushPromises()
+    expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Iridium']))
+  })
+
+  it('tira o card ao desfavoritar com o filtro ligado', async () => {
+    seed()
+    const app = await mountApp('/')
+    await star(app, 'Projeto Iridium').trigger('click')
+    await star(app, 'Projeto Órion').trigger('click')
+    await favoritesSwitch(app).trigger('click')
+
+    await star(app, 'Projeto Iridium').trigger('click')
+
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
+  })
+
+  it('mostra "Nenhum projeto encontrado" com o filtro ligado e nenhum Favorito', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await favoritesSwitch(app).trigger('click')
+
+    await vi.waitFor(() => expect(app.text()).toContain('Nenhum projeto encontrado'))
+    expect(names(app)).toEqual([])
+  })
+
+  it('conta todos os Projetos com o filtro ligado', async () => {
+    seed()
+    const app = await mountApp('/')
+    await star(app, 'Projeto Iridium').trigger('click')
+
+    await favoritesSwitch(app).trigger('click')
+
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Iridium']))
+    expect(app.get('h1').text()).toContain('(2)')
+  })
+
+  it('mantém o filtro ao ir para "Novo projeto" e voltar', async () => {
+    seed()
+    const app = await mountApp('/')
+    await star(app, 'Projeto Órion').trigger('click')
+    await favoritesSwitch(app).trigger('click')
+
+    await link(app, 'Novo projeto').trigger('click')
+    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Novo projeto'))
+
+    await link(app, 'Voltar').trigger('click')
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
+    expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
   })
 })
