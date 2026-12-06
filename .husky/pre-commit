@@ -1,1 +1,1 @@
-npx lint-staged --cwd web
+npx lint-staged
