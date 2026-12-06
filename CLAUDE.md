@@ -1,7 +1,7 @@
 # Gestor de projetos
 
 Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
-`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Rails 8, ainda vazia.
+`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, ainda vazia.
 
 ## Comandos
 
@@ -15,8 +15,7 @@ O pre-commit (Husky + lint-staged) roda ESLint e Prettier nos arquivos staged do
 
 ## Papel da IA
 
-A implementação é do autor. A IA questiona a spec, quebra tickets, orienta e revisa.
-Só escreve código de aplicação quando o pedido for explícito.
+A IA implementa. O autor define a estrutura e decide: antes de virar spec, cada decisão é discutida com ele pelos trade-offs (arquitetura, operação, falhas), com a opinião dele primeiro. A IA também questiona a spec contra o Figma, quebra tickets e revisa.
 
 ## Regras
 
@@ -25,7 +24,7 @@ Só escreve código de aplicação quando o pedido for explícito.
 - Toda decisão nova entra em `docs/DECISOES.md` na hora, uma linha curta.
 - TDD em toda feature e bugfix: teste vermelho antes do código.
 - Testes no nível mais alto: página montada pela rota com o store real. Componente não ganha teste isolado se a página cobre.
-- A API entra só depois de todas as telas. Até lá os dados passam pelas actions do store Pinia de projetos.
+- O front fala com os dados só pelas actions do store Pinia de projetos. Ao ligar a API, só o store muda.
 - Use os termos do `GLOSSARY.md` (Projeto, Capa, Favorito, Remoção).
 - Commits em Conventional Commits com escopo: `feat(web):`, `test(web):`, `docs:`. Uma branch por mudança (`feat/<slug>`, `docs/<slug>`) e PR para a `main`.
 

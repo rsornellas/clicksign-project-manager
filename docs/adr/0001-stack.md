@@ -1,6 +1,6 @@
 # 0001 — Nuxt 4 (SPA) no front e Rails 8 API (sem Go) no back
 
-- **Status:** aceita
+- **Status:** substituída pela [0002](./0002-backend-go.md) na parte de backend
 - **Data:** 2026-12-04
 
 ## Contexto

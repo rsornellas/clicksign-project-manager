@@ -3,7 +3,7 @@
 Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
 - `web/` — frontend (Nuxt 4, SPA)
-- `api/` — backend (Rails 8 API) — em construção
+- `api/` — backend (Go) — em construção
 
 ## Documentação
 
@@ -14,7 +14,7 @@ Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
 ## Como trabalho
 
-O teste é feito com apoio de IA (Claude Code), em spec-driven development. A IA trabalha como par crítico, não como autora: ela questiona a spec contra o Figma e a documentação, ajuda a quebrar em tickets e revisa. A implementação é minha.
+O teste é feito com apoio de IA (Claude Code), em spec-driven development. A IA escreve o código. O meu papel é definir a estrutura e decidir: cada ponto é discutido com ela pelos trade-offs antes de virar spec, e eu reviso o que ela entrega. Ela também questiona a spec contra o Figma e a documentação e ajuda a quebrar em tickets.
 
 Cada funcionalidade passa por:
 
@@ -51,4 +51,4 @@ npm run format:check  # Prettier só conferindo
 
 No GitHub, o workflow [`web`](./.github/workflows/web.yml) roda `lint`, `format:check` e `npm test` no projeto inteiro em todo PR para a `main` e em todo push nela, sempre que algo em `web/` muda.
 
-Quando a API Rails entrar, ela ganha a própria config do lint-staged, com RuboCop.
+Quando a API entrar, ela ganha a própria config do lint-staged.

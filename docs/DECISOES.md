@@ -3,7 +3,7 @@
 ## Stack
 
 - **Nuxt 4 sem SSR.** A vaga pede Vue e/ou Nuxt, e o Nuxt cobre os dois. Não tem SEO envolvido, então gerei como SPA estática. ([ADR 0001](./adr/0001-stack.md))
-- **Rails 8 API em vez de Go.** O Rails já traz validação, migrations e upload prontos. Em Go eu teria que montar tudo isso na mão, sem experiência com a linguagem. ([ADR 0001](./adr/0001-stack.md))
+- **API em Go.** Comecei com Rails, mas troquei antes de escrever a API. A IA escreve o código, então o que pesa é eu conseguir explicar cada parte, e em Go o fluxo fica todo escrito, sem convenção escondida. Também é para onde a empresa está levando os serviços novos. ([ADR 0002](./adr/0002-backend-go.md))
 - **Pinia** para o estado da listagem (filtros e ordenação). O termo da busca fica na URL.
 - **Tailwind v4.** Os tokens do Figma ficam todos no `@theme` do `main.css` e viram classes direto.
 - **Zod** no formulário. Um schema só valida e gera o tipo TypeScript. A validação de verdade continua na API.
@@ -15,19 +15,26 @@
 - A spec guarda escopo e critérios de aceite. Este arquivo continua sendo o log curto do porquê de cada decisão.
 - As specs ficam em `docs/specs/`, versionadas, e não em `.scratch/`, para quem avalia o teste conseguir ler.
 - O CLAUDE.md fica curto, só com regras que valem em toda tarefa. O resto fica nos docs que ele aponta, para não gastar contexto à toa.
+- A IA escreve o código. Eu defino a estrutura, decido cada ponto discutindo os trade-offs e reviso o resultado.
 - Ticket entregue é ticket com todos os critérios marcados. A linha `Status:` do ticket guarda o rótulo de triagem com que ele foi liberado e não muda depois. Quem marca a entrega da funcionalidade inteira é a spec, com `Status: implementada`.
 
 ## API
 
-- Busca, filtro e ordenação ficam no backend: `GET /projects?q=&favorite=&sort=`.
+- Busca, filtro e ordenação ficam no backend: `GET /projects?q=&favorite=&sort=&cursor=`. Isso só faz sentido porque a listagem é paginada. Sem paginação o front já teria tudo e filtraria o próprio array, sem request.
+- A paginação é por cursor, não por offset. Com offset, criar ou remover um Projeto enquanto o usuário rola faz um item pular ou repetir entre páginas.
+- O cursor é opaco para o front (base64 de um JSON com as chaves do último item). O front só devolve o que recebeu, então mudar a ordenação não quebra o cliente.
+- A resposta é `{ data, meta: { total, next_cursor } }`. `next_cursor` vem nulo na última página.
+- A ordem alfabética usa uma coluna `name_key`, com o nome sem acento e em minúsculas, indexada. É a mesma regra do front e do highlight. A normalização fica na aplicação, sem a extensão `unaccent` no banco, e o termo da busca passa pela mesma função.
+- Em "Próximos da finalização" os ativos vão em ordem crescente e os encerrados em decrescente, o que não cabe numa comparação de tupla. A query calcula um grupo (ativo ou encerrado) e inverte a data dos encerrados, e tudo vira ordem crescente. O cursor guarda grupo, data, `name_key` e id.
+- Um Projeto que encerra à meia-noite enquanto o usuário rola muda de grupo no meio da paginação. Aceitei: é raro e o pior caso é ele aparecer de novo no fim.
+- O resultado da busca usa o mesmo endpoint e o mesmo cursor, em ordem alfabética.
 - A busca é só pelo nome, sem diferenciar maiúsculas, e começa com 3 caracteres.
 - "Iniciados mais recentemente" ordena pela data de início, da mais nova para a mais antiga.
 - "Próximos da finalização" ordena pela data final mais próxima; projetos já encerrados vão para o fim.
 - O total no título conta todos os projetos, independente do filtro.
 - Favoritar usa o próprio `PATCH /projects/:id`, sem rota extra.
 - Remover apaga de vez. O modal de confirmação já protege contra engano.
-- Sem paginação, porque o teste não pede.
-- Capas sobem para o S3 via Active Storage. Localmente roda com MinIO, então não precisa de conta na AWS.
+- Capas ficam no S3. Localmente roda com MinIO, então não precisa de conta na AWS. Como o upload chega ao bucket ainda está em aberto.
 
 ## Front
 
@@ -129,16 +136,17 @@
 - A animação de entrada e saída fica em `utils/motion.ts`, usada pelo modal e pela grade.
 - Se o usuário aperta Esc duas vezes seguidas, o Chrome fecha o `<dialog>` na segunda sem deixar a página impedir, e a saída do modal é cortada. É uma proteção do navegador contra páginas que prendem o usuário, então não tem como evitar. O fechamento e o foco continuam certos.
 - A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu.
+- A listagem carrega as próximas páginas com scroll infinito, porque o Figma não desenha paginação e assim o layout fica igual. Pelo prazo, voltar da edição não restaura a posição da rolagem.
 
 ## Testes, infra e deploy
 
-- RSpec na API, Vitest e Cypress no front, rodando no GitHub Actions.
+- Vitest e Cypress no front, rodando no GitHub Actions. Os testes da API em Go ainda vão ser definidos.
 - O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
 - Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node.
 - Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
-- docker-compose sobe só Postgres e MinIO. Rails e Nuxt rodam direto na máquina.
+- docker-compose sobe só Postgres e MinIO. A API e o Nuxt rodam direto na máquina.
 - Deploy: API no Render, front na Vercel, imagens no S3.
-- Quality gate local: Husky e lint-staged ficam num `package.json` na raiz do monorepo, porque o gate é do repositório e não só do front. A config do lint-staged fica em `web/`, onde as tarefas rodam. O hook roda `lint-staged --cwd web` porque, com uma config só, o lint-staged roda as tarefas na raiz, e a config do `@nuxt/eslint` resolve os arquivos a partir do diretório atual. Quando a API entrar com a própria config (RuboCop), o `--cwd` sai: com mais de uma config, cada tarefa já roda no diretório da sua.
+- Quality gate local: Husky e lint-staged ficam num `package.json` na raiz do monorepo, porque o gate é do repositório e não só do front. A config do lint-staged fica em `web/`, onde as tarefas rodam. O hook roda `lint-staged --cwd web` porque, com uma config só, o lint-staged roda as tarefas na raiz, e a config do `@nuxt/eslint` resolve os arquivos a partir do diretório atual. Quando a API entrar com a própria config, o `--cwd` sai: com mais de uma config, cada tarefa já roda no diretório da sua.
 - ESLint via `@nuxt/eslint`, que já conhece auto-imports, Vue e TS. O Prettier cuida da formatação e o `eslint-config-prettier` desliga as regras de estilo do ESLint, para os dois não brigarem.
 - Prettier igual ao estilo que o código já tinha: sem ponto e vírgula, aspas simples, trailing comma e 100 colunas. Os `.md` de `docs/` ficam fora do Prettier.
 - O pre-commit roda só o lint-staged. Testes e typecheck rodam no projeto inteiro e deixariam cada commit lento.
@@ -146,7 +154,6 @@
 - As páginas têm um único elemento raiz (`div` com `flex flex-1 flex-col`, para manter o `flex-1` do layout), porque o Nuxt precisa de raiz única para transições de página e `KeepAlive`. O Topbar virou `AppTopbar` para cumprir a regra do Vue de nome de componente com duas palavras.
 - O workflow `web` do GitHub Actions roda ESLint, Prettier (`format:check`) e Vitest no projeto inteiro, em PR e em push para a `main`. Ele só dispara quando `web/**` ou o próprio workflow mudam. Um único `npm ci` atende os três passos, que ficam separados no log. A versão do Node vem do `web/.nvmrc`, o mesmo arquivo para local e CI.
 - O check do CI é informativo: o repositório é privado no plano Free, que não permite proteção de branch, então o merge não fica bloqueado por ele.
-- A API vai ser gerada com `rails new api --api --skip-git`. Sem o `--skip-git`, o Rails cria um `.git` dentro de `api/` e o hook da raiz não pega nada lá.
 
 ## Git
 
