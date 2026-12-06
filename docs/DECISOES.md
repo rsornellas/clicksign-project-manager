@@ -28,6 +28,9 @@
 - Em "Próximos da finalização" os ativos vão em ordem crescente e os encerrados em decrescente, o que não cabe numa comparação de tupla. A query calcula um grupo (ativo ou encerrado) e inverte a data dos encerrados, e tudo vira ordem crescente. O cursor guarda grupo, data, `name_key` e id.
 - Um Projeto que encerra à meia-noite enquanto o usuário rola muda de grupo no meio da paginação. Aceitei: é raro e o pior caso é ele aparecer de novo no fim.
 - O resultado da busca usa o mesmo endpoint e o mesmo cursor, em ordem alfabética.
+- Toda request passa por handler, service e store, inclusive o favoritar. Não é por performance, que quem dita é o banco, e sim para o caminho ser sempre o mesmo e as regras do Projeto terem um lugar só. O handler lê e responde HTTP, o service aplica as regras e o store é o único que tem SQL.
+- O service depende de uma interface do store, não do Postgres. Trocar o banco mexe só no store, e o service pode ser testado com um store em memória.
+- A validação tem três portas: formato no handler, regra de negócio no service (data final não antes da inicial) e constraint no banco como rede de segurança.
 - A busca é só pelo nome, sem diferenciar maiúsculas, e começa com 3 caracteres.
 - "Iniciados mais recentemente" ordena pela data de início, da mais nova para a mais antiga.
 - "Próximos da finalização" ordena pela data final mais próxima; projetos já encerrados vão para o fim.
