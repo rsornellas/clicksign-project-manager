@@ -170,6 +170,8 @@
 - O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
 - Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node.
 - Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
+- A configuração vem de variáveis de ambiente: o mesmo binário roda local, no CI e no Render, mudando só os endereços. O `.env` fica fora do git e o `.env.example` sobe só com os nomes.
+- Variável obrigatória sem valor faz a API se recusar a ligar, com mensagem dizendo qual falta. Assim o deploy falha e a versão anterior continua no ar, em vez de o usuário descobrir o erro. Só o que é seguro de errar tem valor padrão (porta e nível de log).
 - docker-compose sobe só Postgres e MinIO. A API e o Nuxt rodam direto na máquina.
 - Deploy: API no Render, front na Vercel, imagens no S3.
 - Quality gate local: Husky e lint-staged ficam num `package.json` na raiz do monorepo, porque o gate é do repositório e não só do front. A config do lint-staged fica em `web/`, onde as tarefas rodam. O hook roda `lint-staged --cwd web` porque, com uma config só, o lint-staged roda as tarefas na raiz, e a config do `@nuxt/eslint` resolve os arquivos a partir do diretório atual. Quando a API entrar com a própria config, o `--cwd` sai: com mais de uma config, cada tarefa já roda no diretório da sua.
