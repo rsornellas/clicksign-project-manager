@@ -161,7 +161,12 @@
 
 ## Testes, infra e deploy
 
-- Vitest e Cypress no front, rodando no GitHub Actions. Os testes da API em Go ainda vão ser definidos.
+- Vitest e Cypress no front, rodando no GitHub Actions.
+- Na API, a maioria dos testes faz uma request HTTP de verdade contra um Postgres de verdade. O risco maior está no SQL (cursor, chave calculada, filtro opcional), e um store falso não roda SQL: o teste passaria com o SQL errado.
+- Teste de unidade com dublês só em dois casos: funções puras com muitos casos (normalização do nome, ida e volta do cursor) e caminhos de falha, como o store falhar e a imagem precisar ser apagada. Dublê serve para simular falha, não para simular SQL.
+- Cada regra é testada uma vez só, no nível onde o risco aparece. Testar a mesma regra em dois níveis dobra a manutenção sem dar mais garantia.
+- Os testes da API rodam com o mesmo `go test ./...` na máquina e no CI. Rodar a integração só no CI quebraria o ciclo do TDD justo no SQL.
+- Nos testes, o `storage` é sempre falso. O S3 não é onde está o risco, e o MinIO só entra rodando a app.
 - O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress entra quando a API existir.
 - Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node.
 - Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
