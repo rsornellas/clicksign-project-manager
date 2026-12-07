@@ -2,6 +2,7 @@ package project
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -43,6 +44,8 @@ type Page struct {
 const pageSize = 20
 
 const minTermLength = 3
+
+var tooShortMessage = fmt.Sprintf("Digite ao menos %d caracteres", minTermLength)
 
 type ListParams struct {
 	Sort          Sort
@@ -168,15 +171,17 @@ func apply[T any](field *T, change Optional[T]) {
 }
 
 func (s *Service) List(ctx context.Context, params ListParams) (Page, error) {
+	sort, favoritesOnly := params.Sort, params.FavoritesOnly
 	term := NameKey(strings.TrimSpace(params.Term))
-	if term != "" && utf8.RuneCountInString(term) < minTermLength {
-		return Page{}, apierror.Validation{{Field: "q", Code: "too_short", Message: "Digite ao menos 3 caracteres"}}
+	if term != "" {
+		if utf8.RuneCountInString(term) < minTermLength {
+			return Page{}, apierror.Validation{{Field: "q", Code: "too_short", Message: tooShortMessage}}
+		}
+		sort, favoritesOnly = SortAlphabetical, false
 	}
-	sort := params.Sort
-	if sort == "" || term != "" {
+	if sort == "" {
 		sort = SortAlphabetical
 	}
-	favoritesOnly := params.FavoritesOnly && term == ""
 	if !sorts[sort] {
 		return Page{}, apierror.Validation{{Field: "sort", Code: "invalid_sort", Message: "Ordenação inválida"}}
 	}
