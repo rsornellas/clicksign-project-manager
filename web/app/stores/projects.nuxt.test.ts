@@ -231,7 +231,7 @@ describe('useProjectsStore.remove', () => {
     const store = await loaded({ ...input, name: 'Alfa Zeta' }, { ...input, name: 'Beta Norte' })
     const alfa = store.items[0]!
 
-    store.remove(alfa.id)
+    await store.remove(alfa.id)
 
     expect(store.items.map((p) => p.name)).toEqual(['Beta Norte'])
   })
@@ -243,7 +243,7 @@ describe('useProjectsStore.remove', () => {
     const coverUrl = store.find(id)?.coverUrl
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
 
-    store.remove(id)
+    await store.remove(id)
 
     expect(revoke.mock.calls).toEqual([[coverUrl]])
   })
@@ -253,16 +253,30 @@ describe('useProjectsStore.remove', () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
     const id = store.items[0]!.id
 
-    store.remove(id)
+    await store.remove(id)
 
     expect(revoke).not.toHaveBeenCalled()
+  })
+
+  it('rejeita e mantém o projeto quando a API falha', async () => {
+    const api = fakeApi()
+    api.seed(input)
+    const store = useProjectsStore()
+    await store.load()
+    api.failWith('remove', 500)
+    const id = store.items[0]!.id
+
+    await expect(store.remove(id)).rejects.toThrow()
+
+    expect(store.items.map((p) => p.id)).toEqual([id])
+    expect(store.total).toBe(1)
   })
 
   it('ignora id inexistente', async () => {
     const store = await loaded(input)
     const before = { ...store.items[0]! }
 
-    store.remove(99)
+    await store.remove(99)
 
     expect(store.items).toEqual([before])
   })

@@ -45,6 +45,12 @@ export class ProjectSaveError extends Error {
 
 export class ProjectNotFoundError extends Error {}
 
+export class ProjectRemoveError extends Error {
+  constructor() {
+    super('Não foi possível remover o projeto')
+  }
+}
+
 function fromApi(project: ApiProject): Project {
   return {
     id: project.id,
@@ -200,7 +206,7 @@ export const useProjectsStore = defineStore('projects', () => {
       })
     } catch (error) {
       if ((error as ApiFailure)?.status === 404) {
-        remove(id)
+        discard(id)
         throw new ProjectNotFoundError()
       }
       throw toSaveError(error)
@@ -232,7 +238,16 @@ export const useProjectsStore = defineStore('projects', () => {
     if (saved) project.favorite = saved.favorite
   }
 
-  function remove(id: number) {
+  async function remove(id: number) {
+    try {
+      await api()(`/projects/${id}`, { method: 'DELETE' })
+    } catch (error) {
+      if ((error as ApiFailure)?.status !== 404) throw new ProjectRemoveError()
+    }
+    discard(id)
+  }
+
+  function discard(id: number) {
     const project = find(id)
     if (!project) return
     if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)

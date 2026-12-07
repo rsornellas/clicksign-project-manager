@@ -159,6 +159,92 @@ describe('Remover projeto', () => {
     expect(app.text()).toContain('Projeto Iridium')
   })
 
+  it('não traz de volta o projeto removido depois de recarregar a página', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await openRemoval(app, 1)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await waitModalClosed(app)
+    app.unmount()
+
+    freshPinia()
+    const reloaded = await mountApp('/')
+
+    expect(names(reloaded)).toEqual(['Projeto Iridium'])
+    expect(reloaded.get('h1').text()).toContain('(1)')
+  })
+
+  it('mantém o modal e o projeto quando a API falha e avisa', async () => {
+    seed()
+    api.failWith('remove', 500)
+    const app = await mountApp('/')
+
+    await openRemoval(app, 1)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await flushPromises()
+
+    const dialog = app.get('[role="alertdialog"]')
+    expect((dialog.element as HTMLDialogElement).open).toBe(true)
+    expect(dialog.get('[role="alert"]').text()).toBe(
+      'Não foi possível remover o projeto. Tente novamente.',
+    )
+    expect(modalButton(app, 'Confirmar').attributes('aria-disabled')).toBe('false')
+    expect(names(app)).toEqual(['Projeto Iridium', 'Projeto Órion'])
+    expect(app.get('h1').text()).toContain('(2)')
+
+    await modalButton(app, 'Cancelar').trigger('click')
+    await waitModalClosed(app)
+    expect(names(app)).toEqual(['Projeto Iridium', 'Projeto Órion'])
+  })
+
+  it('limpa o aviso de falha ao abrir o modal de novo', async () => {
+    seed()
+    api.failWith('remove', 500)
+    const app = await mountApp('/')
+    await openRemoval(app, 1)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await flushPromises()
+    await modalButton(app, 'Cancelar').trigger('click')
+    await waitModalClosed(app)
+
+    await openRemoval(app, 0)
+
+    expect(app.get('[role="alertdialog"]').find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('tira o projeto da tela quando a API diz que ele já não existe', async () => {
+    seed()
+    api.failWith('remove', 404, { error: 'not_found' })
+    const app = await mountApp('/')
+
+    await openRemoval(app, 1)
+    await modalButton(app, 'Confirmar').trigger('click')
+    await waitModalClosed(app)
+
+    expect(names(app)).toEqual(['Projeto Iridium'])
+    expect(app.get('h1').text()).toContain('(1)')
+  })
+
+  it('bloqueia o modal enquanto a API não responde e manda um pedido só', async () => {
+    seed()
+    const app = await mountApp('/')
+    const dialog = app.get('[role="alertdialog"]')
+
+    await openRemoval(app, 1)
+    await modalButton(app, 'Confirmar').trigger('click')
+    expect(modalButton(app, 'Confirmar').attributes('aria-disabled')).toBe('true')
+    await modalButton(app, 'Confirmar').trigger('click')
+    await modalButton(app, 'Cancelar').trigger('click')
+    await dialog.trigger('cancel')
+    await dialog.get('div[aria-hidden="true"]').trigger('click')
+    expect(app.text()).toContain('Essa ação removerá definitivamente o projeto:')
+
+    await waitModalClosed(app)
+    expect(api.removals).toBe(1)
+    expect(names(app)).toEqual(['Projeto Iridium'])
+  })
+
   it('mantém o projeto ao cancelar e devolve o foco aos três pontos', async () => {
     seed()
     const app = await mountApp('/')

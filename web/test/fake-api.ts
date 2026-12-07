@@ -21,7 +21,7 @@ type Seed = {
   coverUrl?: string
 }
 
-type Action = 'list' | 'create' | 'get' | 'update'
+type Action = 'list' | 'create' | 'get' | 'update' | 'remove'
 
 type Failure = { status: number; body?: unknown }
 
@@ -33,6 +33,7 @@ const state = {
   nextId: 1,
   failures: {} as Partial<Record<Action, Failure>>,
   updates: 0,
+  removals: 0,
 }
 
 let registered = false
@@ -116,6 +117,18 @@ function register() {
         return project
       },
     })
+
+    registerEndpoint(`/projects/${id}`, {
+      method: 'DELETE',
+      handler: (event) => {
+        state.removals++
+        if (state.failures.remove) return fail(event, state.failures.remove)
+        if (!find()) return notFound(event)
+        state.projects = state.projects.filter((project) => project.id !== id)
+        setResponseStatus(event, 204)
+        return null
+      },
+    })
   }
 }
 
@@ -124,6 +137,7 @@ export function fakeApi() {
   state.nextId = 1
   state.failures = {}
   state.updates = 0
+  state.removals = 0
   if (!registered) {
     register()
     registered = true
@@ -150,6 +164,9 @@ export function fakeApi() {
     },
     get updates() {
       return state.updates
+    },
+    get removals() {
+      return state.removals
     },
     failWith(action: Action, status: number, body?: unknown) {
       state.failures[action] = { status, body }
