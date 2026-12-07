@@ -49,3 +49,11 @@ WHERE (NOT sqlc.arg('favorites_only')::bool OR favorite)
          sqlc.arg('after_name_key')::text COLLATE "C", sqlc.arg('after_id')::bigint)
 ORDER BY end_date < sqlc.arg('today')::date, abs(end_date - sqlc.arg('today')::date), name_key, id
 LIMIT sqlc.arg('page_limit');
+
+-- name: SearchProjects :many
+SELECT id, name, name_key, client, start_date, end_date, favorite
+FROM projects
+WHERE strpos(name_key, sqlc.arg('term')::text) > 0
+  AND (name_key, id) > (sqlc.arg('after_name_key')::text COLLATE "C", sqlc.arg('after_id')::bigint)
+ORDER BY name_key, id
+LIMIT sqlc.arg('page_limit');

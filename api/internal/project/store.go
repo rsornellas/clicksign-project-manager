@@ -36,6 +36,15 @@ func (s *PostgresStore) Create(ctx context.Context, p Project) (Project, error) 
 }
 
 func (s *PostgresStore) List(ctx context.Context, q ListQuery) ([]Project, error) {
+	if q.Term != "" {
+		rows, err := s.queries.SearchProjects(ctx, db.SearchProjectsParams{
+			Term:         q.Term,
+			AfterNameKey: q.After.NameKey,
+			AfterID:      q.After.ID,
+			PageLimit:    q.Limit,
+		})
+		return toProjects(rows, err)
+	}
 	switch q.Sort {
 	case SortAlphabetical:
 		rows, err := s.queries.ListProjectsAlphabetical(ctx, db.ListProjectsAlphabeticalParams{

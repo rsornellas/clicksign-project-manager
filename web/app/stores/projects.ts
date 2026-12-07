@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import type { ProjectChanges, ProjectInput } from '~/schemas/project'
-import { fold } from '../utils/highlight'
 
 export type Project = ProjectInput & {
   id: number
@@ -75,30 +74,13 @@ function toSaveError(error: unknown) {
   return new ProjectSaveError(fields, general || !Object.keys(fields).length)
 }
 
-type Comparator = (a: Project, b: Project) => number
-
-const byName: Comparator = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
-
-const alphabetical: Comparator = (a, b) => byName(a, b) || a.id - b.id
-
 export const useProjectsStore = defineStore('projects', () => {
   const favoritesOnly = ref(false)
   const sort = ref<ProjectSort>('alphabetical')
-  const items = ref<Project[]>([])
   const total = ref(0)
-  const nextCursor = ref<string | null>(null)
-  const status = ref<'idle' | 'ready' | 'failed'>('idle')
   const pending = reactive(new Set<number>())
 
   const api = () => $fetch.create({ baseURL: useRuntimeConfig().public.apiUrl })
-
-  function listQuery(cursor?: string) {
-    return {
-      sort: sort.value,
-      ...(favoritesOnly.value && { favorite: 'true' }),
-      ...(cursor && { cursor }),
-    }
-  }
 
   let outdated = false
 
@@ -111,47 +93,67 @@ export const useProjectsStore = defineStore('projects', () => {
     return project
   }
 
-  let listVersion = 0
+  function cursorPages(onPage: (page: ApiPage) => void = () => {}) {
+    const items = ref<Project[]>([])
+    const cursor = ref<string | null>(null)
+    const status = ref<'idle' | 'ready' | 'failed'>('idle')
+    const query = ref<Record<string, string>>({})
+    let version = 0
+    let loadingMoreOf = -1
+
+    async function first(next: Record<string, string>) {
+      cursor.value = null
+      const current = ++version
+      try {
+        const page = await api()<ApiPage>('/projects', { query: next })
+        if (current !== version) return
+        items.value = page.data.map(fromApi).map(withLocalCover)
+        query.value = next
+        cursor.value = page.meta.next_cursor
+        status.value = 'ready'
+        onPage(page)
+      } catch {
+        if (current === version) status.value = 'failed'
+      }
+    }
+
+    async function more() {
+      const after = cursor.value
+      const current = version
+      if (!after || loadingMoreOf === current) return
+      loadingMoreOf = current
+      try {
+        const page = await api()<ApiPage>('/projects', {
+          query: { ...query.value, cursor: after },
+        })
+        if (current !== version) return
+        items.value = [...items.value, ...page.data.map(fromApi)]
+        cursor.value = page.meta.next_cursor
+        onPage(page)
+      } catch {
+        return
+      } finally {
+        if (loadingMoreOf === current) loadingMoreOf = -1
+      }
+    }
+
+    return { items, status, query, first, more }
+  }
+
+  const listing = cursorPages((page) => (total.value = page.meta.total))
+  const { items, status, more: loadMore } = listing
 
   async function fetchFirstPage() {
     outdated = false
-    nextCursor.value = null
-    const current = ++listVersion
-    try {
-      const page = await api()<ApiPage>('/projects', { query: listQuery() })
-      if (current !== listVersion) return
-      items.value = page.data.map(fromApi).map(withLocalCover)
-      total.value = page.meta.total
-      nextCursor.value = page.meta.next_cursor
-      status.value = 'ready'
-    } catch {
-      if (current === listVersion) status.value = 'failed'
-    }
+    await listing.first({
+      sort: sort.value,
+      ...(favoritesOnly.value && { favorite: 'true' }),
+    })
   }
 
   async function load() {
     if (status.value === 'ready' && !outdated) return
     await fetchFirstPage()
-  }
-
-  let loadingMoreOf = -1
-
-  async function loadMore() {
-    const cursor = nextCursor.value
-    const current = listVersion
-    if (!cursor || loadingMoreOf === current) return
-    loadingMoreOf = current
-    try {
-      const page = await api()<ApiPage>('/projects', { query: listQuery(cursor) })
-      if (current !== listVersion) return
-      items.value = [...items.value, ...page.data.map(fromApi)]
-      total.value = page.meta.total
-      nextCursor.value = page.meta.next_cursor
-    } catch {
-      return
-    } finally {
-      if (loadingMoreOf === current) loadingMoreOf = -1
-    }
   }
 
   watch([sort, favoritesOnly], () => {
@@ -162,9 +164,12 @@ export const useProjectsStore = defineStore('projects', () => {
     favoritesOnly.value ? items.value.filter((project) => project.favorite) : items.value,
   )
 
-  function search(term: string) {
-    const needle = fold(term.trim())
-    return items.value.filter((project) => fold(project.name).includes(needle)).sort(alphabetical)
+  const searching = cursorPages()
+  const { items: results, status: resultsStatus, more: loadMoreResults } = searching
+  const resultsTerm = computed(() => searching.query.value.q ?? '')
+
+  async function search(term: string) {
+    await searching.first({ q: term })
   }
 
   async function create({ name, client, startDate, endDate }: ProjectInput) {
@@ -229,8 +234,10 @@ export const useProjectsStore = defineStore('projects', () => {
     }
   }
 
+  const findResult = (id: number) => results.value.find((item) => item.id === id)
+
   async function toggleFavorite(id: number) {
-    const project = find(id)
+    const project = find(id) ?? findResult(id)
     if (!project || pending.has(id)) return
 
     pending.add(id)
@@ -239,7 +246,13 @@ export const useProjectsStore = defineStore('projects', () => {
       body: { favorite: !project.favorite },
     }).catch(() => undefined)
     pending.delete(id)
-    if (saved) project.favorite = saved.favorite
+    if (!saved) return
+
+    const listed = find(id)
+    if (listed) listed.favorite = saved.favorite
+    else outdated = true
+    const result = findResult(id)
+    if (result) result.favorite = saved.favorite
   }
 
   async function remove(id: number) {
@@ -252,15 +265,22 @@ export const useProjectsStore = defineStore('projects', () => {
   }
 
   function discard(id: number) {
-    const project = find(id)
-    if (!project) return
-    if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)
+    const listed = find(id)
+    const result = findResult(id)
+    if (!listed && !result) return
+    const coverUrl = listed?.coverUrl ?? result?.coverUrl
+    if (coverUrl) URL.revokeObjectURL(coverUrl)
     items.value = items.value.filter((item) => item.id !== id)
-    total.value--
+    results.value = results.value.filter((item) => item.id !== id)
+    if (listed || status.value === 'ready') total.value--
   }
 
   return {
     search,
+    results,
+    resultsTerm,
+    resultsStatus,
+    loadMoreResults,
     favoritesOnly,
     sort,
     items,

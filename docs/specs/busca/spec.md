@@ -36,7 +36,7 @@ A lupa do topo abre uma barra de busca. Com 3 ou mais caracteres, Enter leva à 
 
 - Resultado é uma rota própria com o termo na query string (`/busca?q=`). A URL é a fonte da verdade do termo; o store não guarda o termo.
 - Termo com menos de 3 caracteres na URL redireciona para a listagem.
-- O store expõe uma busca por termo: filtra pelo nome com normalização e ordena em ordem alfabética.
+- O resultado vem da API (`GET /projects?q=`), com estado próprio no store e scroll infinito. A regra dos 3 caracteres conta code points (`FRT-117`, `FRT-121`).
 - Normalização ("fold"): cada unidade UTF-16 vira a primeira unidade da forma NFD em minúsculas. Remove acento e caixa sem mudar o tamanho do texto, então as posições do destaque batem com o texto original (inclusive com emoji).
 - Destaque: o texto é quebrado em partes `{ text, match }`; as partes com `match` usam fundo `accent` e texto branco, como no Figma.
 - Histórico: 5 termos no `localStorage`, mais recente primeiro, sem duplicar (comparação sem caixa). É preferência local, não vai para a API.
@@ -45,13 +45,12 @@ A lupa do topo abre uma barra de busca. Com 3 ou mais caracteres, Enter leva à 
 
 ## Testing Decisions
 
-- Coberto: normalização e destaque (sem match, termo vazio, início/meio/fim, várias ocorrências, acentos, emoji) e a busca do store (caixa/acento, ignora cliente, ordem alfabética, trim).
+- Coberto: normalização e destaque (sem match, termo vazio, início/meio/fim, várias ocorrências, acentos, emoji), a Busca na API (`api/internal/project/http_test.go`), o resultado pela rota com a API simulada e o Topbar (3 caracteres e histórico).
 - Prior art: testes Vitest do util de destaque e do store.
 - Verificado à mão no navegador: navegação por Enter, Voltar, voltar do navegador, termo curto na URL, estado vazio.
-- Lacuna: sem teste de componente do Topbar (Enter com menos de 3 caracteres, histórico) nem e2e.
+- Lacuna: sem e2e.
 
 ## Out of Scope
 
 - Busca por cliente ou datas.
-- Busca no backend (prevista na API como `GET /projects?q=`).
 - Filtro e ordenação na tela de resultado (o Figma não tem).

@@ -149,6 +149,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	page, err := h.service.List(r.Context(), ListParams{
 		Sort:          Sort(query.Get("sort")),
 		FavoritesOnly: query.Get("favorite") == "true",
+		Term:          query.Get("q"),
 		Cursor:        query.Get("cursor"),
 	})
 	if err != nil {

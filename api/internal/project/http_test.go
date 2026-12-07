@@ -789,3 +789,135 @@ func TestDeleteUnknownProjectIsNotFound(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchFindsByNameIgnoringCaseAndAccents(t *testing.T) {
+	url := start(t)
+	for _, name := range []string{"Projeto Órion", "Campanha ORIONIDAS", "Projeto Alfa", "Orçamento Anual"} {
+		create(t, url, name)
+	}
+
+	got := list(t, url+"/projects?q=orion")
+
+	want := "Campanha ORIONIDAS,Projeto Órion"
+	if strings.Join(names(got), ",") != want {
+		t.Errorf("names = %v, want %s", names(got), want)
+	}
+	if got.Meta.Total != 4 {
+		t.Errorf("total = %d, want 4", got.Meta.Total)
+	}
+}
+
+func TestSearchIgnoresSortAndFavorites(t *testing.T) {
+	url := start(t)
+	createDated(t, url, "Projeto Órion Beta", "2026-01-01", "2026-02-01")
+	favorite(t, url, createDated(t, url, "Projeto Órion Alfa", "2025-01-01", "2026-12-01"))
+	createDated(t, url, "Projeto Zeta", "2026-03-01", "2026-04-01")
+
+	for _, params := range []string{"&sort=recent", "&sort=ending", "&sort=foo", "&favorite=true"} {
+		got := list(t, url+"/projects?q=orion"+params)
+
+		want := "Projeto Órion Alfa,Projeto Órion Beta"
+		if strings.Join(names(got), ",") != want {
+			t.Errorf("%s: names = %v, want %s", params, names(got), want)
+		}
+	}
+}
+
+func TestSearchRejectsTermShorterThanThreeCharacters(t *testing.T) {
+	url := start(t)
+
+	for _, term := range []string{"a", "or", "%20or%20", "%C3%A7%C3%A3"} {
+		status, body := send(t, http.MethodGet, url+"/projects?q="+term, "")
+
+		if status != http.StatusUnprocessableEntity {
+			t.Errorf("q=%s: status = %d, want 422", term, status)
+			continue
+		}
+		if body != `{"errors":[{"field":"q","code":"too_short","message":"Digite ao menos 3 caracteres"}]}`+"\n" {
+			t.Errorf("q=%s: body = %s", term, body)
+		}
+	}
+}
+
+func TestSearchWithBlankTermListsEverything(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Zeta")
+	create(t, url, "Projeto Alfa")
+
+	for _, term := range []string{"", "%20%20%20"} {
+		got := list(t, url+"/projects?sort=alphabetical&q="+term)
+
+		if strings.Join(names(got), ",") != "Projeto Alfa,Projeto Zeta" {
+			t.Errorf("q=%q: names = %v", term, names(got))
+		}
+	}
+}
+
+func TestSearchMatchesWildcardsLiterally(t *testing.T) {
+	url := start(t)
+	for _, name := range []string{"Meta 100% batida", "Meta 1000 batida", "Plano a_b final", "Plano axb final"} {
+		create(t, url, name)
+	}
+
+	for term, want := range map[string]string{
+		"100%25": "Meta 100% batida",
+		"a_b":    "Plano a_b final",
+	} {
+		got := list(t, url+"/projects?q="+term)
+
+		if strings.Join(names(got), ",") != want {
+			t.Errorf("q=%s: names = %v, want %s", term, names(got), want)
+		}
+	}
+}
+
+func TestSearchPagesThroughNextCursor(t *testing.T) {
+	url := start(t)
+	for i := 0; i < 21; i++ {
+		create(t, url, "Órion "+string(rune('A'+i)))
+	}
+	create(t, url, "Projeto Zeta")
+
+	first := list(t, url+"/projects?q=orion")
+
+	if len(first.Data) != 20 || first.Meta.NextCursor == nil {
+		t.Fatalf("first page has %d items, next_cursor %v", len(first.Data), first.Meta.NextCursor)
+	}
+	want := []string{}
+	for i := 0; i < 20; i++ {
+		want = append(want, "Órion "+string(rune('A'+i)))
+	}
+	if strings.Join(names(first), ",") != strings.Join(want, ",") {
+		t.Errorf("first page = %v", names(first))
+	}
+
+	second := list(t, url+"/projects?q=orion&cursor="+*first.Meta.NextCursor)
+
+	if strings.Join(names(second), ",") != "Órion U" {
+		t.Errorf("second page = %v", names(second))
+	}
+	if second.Meta.NextCursor != nil {
+		t.Errorf("next_cursor = %q, want null", *second.Meta.NextCursor)
+	}
+}
+
+func TestSearchRejectsCursorFromAnotherQuery(t *testing.T) {
+	url := start(t)
+	for i := 0; i < 21; i++ {
+		create(t, url, "Órion "+string(rune('A'+i)))
+	}
+	searchCursor := *list(t, url+"/projects?q=orion").Meta.NextCursor
+	listCursor := *list(t, url+"/projects").Meta.NextCursor
+
+	for name, path := range map[string]string{
+		"other term":            "/projects?q=rion&cursor=" + searchCursor,
+		"list cursor in search": "/projects?q=orion&cursor=" + listCursor,
+		"search cursor in list": "/projects?cursor=" + searchCursor,
+	} {
+		status, body := send(t, http.MethodGet, url+path, "")
+
+		if status != http.StatusUnprocessableEntity || !strings.Contains(body, `"invalid_cursor"`) {
+			t.Errorf("%s: status = %d, body %s", name, status, body)
+		}
+	}
+}
