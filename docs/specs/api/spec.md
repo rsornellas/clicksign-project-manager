@@ -79,7 +79,7 @@ Módulos da API
 
 Contrato HTTP (JSON, datas em `YYYY-MM-DD`)
 - Projeto: `{ id, name, client, start_date, end_date, favorite, cover_url }`. `cover_url` é `null` sem Capa.
-- `GET /projects?sort=alphabetical|recent|ending&favorite=true&q=<termo>&cursor=<opaco>` → `{ data: [Projeto], meta: { total, next_cursor } }`. Página de 20 itens. `total` conta todos os Projetos, ignorando filtro e Busca. `next_cursor` é `null` na última página. Com `q`, a ordem é sempre alfabética e o `favorite` é ignorado (`API-01` a `API-12`).
+- `GET /projects?sort=alphabetical|recent|ending&favorite=true&q=<termo>&cursor=<opaco>` → `{ data: [Projeto], meta: { total, next_cursor } }`. Página de 20 itens. `total` conta todos os Projetos, ignorando filtro e Busca. `next_cursor` é `null` na última página. Com `q`, a ordem é sempre alfabética e `sort` e `favorite` são ignorados. `q` vazio ou só com espaços é o mesmo que sem `q`; de 1 a 2 caracteres (runes, depois do `trim`) dá 422 `too_short` (`API-01` a `API-12`, `API-63` a `API-70`).
 - `GET /projects/:id` → Projeto ou 404.
 - `POST /projects` → 201 com o Projeto, ou 422.
 - `PATCH /projects/:id` → 200 com o Projeto, 404 ou 422. Aceita qualquer subconjunto de `name`, `client`, `start_date`, `end_date`, `favorite` e `cover_key`. Favoritar usa esta mesma rota (`API-28`). O service junta o pedido com o Projeto atual e valida o resultado inteiro.
@@ -91,7 +91,8 @@ Contrato HTTP (JSON, datas em `YYYY-MM-DD`)
 Banco
 - Tabela de Projetos com `name_key` (nome sem acento e em minúsculas, calculado na aplicação e indexado), `favorite`, `cover_key` com `UNIQUE` e `CHECK (end_date >= start_date)` (`API-05`, `API-27`, `API-34`).
 - Uma query por Ordenação, cada uma com a própria chave de cursor: alfabética `(name_key, id)`, recentes `(start_date desc, name_key, id)`, finalização `(grupo, data calculada, name_key, id)`. O filtro de Favoritos é opcional na mesma query (`API-06`, `API-20`).
-- O cursor é base64 de um JSON com as chaves do último item. Cursor que não decodifica dá 422 (`API-03`).
+- A Busca tem query própria: `strpos(name_key, termo normalizado) > 0`, com a chave alfabética `(name_key, id)` e sem índice (`API-65`, `API-66`, `API-69`).
+- O cursor é base64 de um JSON com as chaves do último item, a Ordenação e o termo da Busca. Cursor que não decodifica, ou de outra Ordenação ou de outro termo, dá 422 (`API-03`, `API-59`, `API-68`).
 - "Hoje", para decidir se um Projeto está encerrado, é a data em UTC. Projeto com data final igual a hoje não está encerrado.
 
 Capa
@@ -106,6 +107,7 @@ Front
 - O endereço da API vem da configuração pública do Nuxt, por variável de ambiente.
 - A listagem e o resultado da Busca guardam os itens carregados e o `next_cursor`. Um sentinela no fim da grade (IntersectionObserver) pede a próxima página. Trocar a Ordenação, o Filtro de Favoritos ou o termo recomeça do zero. Voltar da edição não restaura a rolagem (`FRT-44`).
 - O contador vem de `meta.total`.
+- O resultado da Busca tem estado próprio no store, separado da listagem. Favoritar atualiza o Projeto nas duas listas e marca a listagem como desatualizada; remover tira das duas (`FRT-117` a `FRT-122`).
 - O Zod continua validando no navegador. Um 422 da API coloca o `message` de cada erro no campo do `field`. Um erro sem campo, ou de rede, aparece num aviso perto do botão, no mesmo estilo dos erros de campo, já que o Figma não desenha esse estado.
 - Criar e editar com Capa: primeiro o upload, depois salvar o Projeto com a `cover_key`. A prévia local continua como hoje.
 - Edição com id inexistente (404) volta para a listagem, como hoje.

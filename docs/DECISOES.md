@@ -48,6 +48,14 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-60` · implementada — O "hoje" de "Próximos da finalização" vem de um relógio injetado no service, em UTC (`API-39`), e entra na query como parâmetro. Com o `current_date` do banco o teste dependeria do dia e do fuso do Postgres. (`api/internal/project/service.go`)
 - `API-61` · implementada — "Próximos da finalização" não tem índice: o grupo e a distância dependem do dia, e índice não guarda expressão com o dia de hoje. Com poucos Projetos o Postgres lê a tabela toda e ordena. "Iniciados mais recentemente" ganha o índice `(start_date DESC, name_key, id)` (`API-48`). (`api/migrations/000003_add_projects_recent_index.up.sql`)
 - `API-62` · implementada — Só `favorite=true` liga o filtro. Qualquer outro valor é ignorado, como o filtro desligado. O front só manda `true`. (`api/internal/project/handler.go`)
+- `API-63` · decidida — `q` vazio ou só com espaços é o mesmo que não mandar `q`: volta a listagem normal. Só um termo de 1 ou 2 caracteres dá 422 `too_short`. É o que o front já faz com Enter no campo vazio (`FRT-13`).
+- `API-64` · decidida — Os 3 caracteres da Busca contam runes depois do `trim`, não bytes: com bytes, "çã" passaria. O front conta code points do mesmo jeito (`FRT-121`), então "😀a" é curto nos dois lados.
+- `API-65` · decidida — A Busca casa com `strpos(name_key, termo) > 0`, e o termo passa pela mesma normalização do nome (`API-05`). Com `LIKE`, `%` e `_` no termo viram curinga e precisariam de escape. O `strpos` compara o texto literal.
+- `API-66` · decidida — A Busca não tem índice: "contém" não usa btree, e o índice de trigramas pede a extensão `pg_trgm`, que o banco evita como evitou a `unaccent` (`API-05`). Com poucos Projetos o Postgres lê a tabela toda (`API-61`). Se crescer, o caminho é `pg_trgm` com GIN.
+- `API-67` · decidida — Com `q`, os parâmetros da listagem não valem: `sort` e `favorite` são ignorados, mesmo com valor inválido. A ordem é sempre alfabética (`API-08`).
+- `API-68` · decidida — O cursor guarda o termo normalizado da Busca, além da Ordenação (`API-59`). Um cursor usado com outro termo, ou um cursor da listagem usado na Busca (e o contrário), dá 422 `invalid_cursor`: as chaves serviriam, mas a página começaria no meio e pularia itens sem aviso.
+- `API-69` · decidida — A Busca tem uma query própria no sqlc, com a mesma chave `(name_key, id)` da alfabética. Um filtro opcional dentro da query alfabética daria dois modos a uma query só, e o `API-20` já segue uma query por consulta.
+- `API-70` · decidida — `q` não tem tamanho máximo. Um termo maior que qualquer nome só não encontra nada, o `strpos` é linear e o tamanho da URL já tem limite no Lambda. Evita um código de erro a mais.
 
 ### Estrutura do código
 
@@ -155,6 +163,14 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `FRT-19` · implementada — O resultado compara só o nome, sem diferenciar maiúsculas nem acentos, e vem em ordem alfabética. A tela não tem filtro nem ordenação, como no Figma.
 - `FRT-20` · implementada — O trecho que bate com a busca aparece com fundo `accent` e texto branco, como no Figma. Para os acentos não desalinharem o destaque, a comparação troca cada caractere pela letra sem acento, mantendo as posições do texto. (`web/app/utils/highlight.ts`)
 - `FRT-21` · implementada — Sem resultado, aparece "Nenhum projeto encontrado", o mesmo texto da listagem. O Figma não desenha esse estado.
+- `FRT-117` · decidida — O resultado da Busca tem estado próprio no store (itens, cursor e termo), separado da listagem. "Voltar" mostra a listagem na hora, sem request. Entrar no resultado sempre busca a primeira página, e uma resposta atrasada de um termo anterior é descartada, como na listagem.
+- `FRT-118` · decidida — Se a Busca falha (rede ou 500), aparece a mesma mensagem da listagem, "Não foi possível carregar os projetos.". O Figma não desenha esse estado, e "Nenhum projeto encontrado" diria uma coisa falsa.
+- `FRT-119` · decidida — Favoritar procura o Projeto na listagem e no resultado da Busca e atualiza os dois com a resposta da API. Antes, um card do resultado que não estava nas páginas carregadas da listagem não favoritava.
+- `FRT-120` · decidida — Favoritar no resultado da Busca marca a listagem como desatualizada, e "Voltar" busca a primeira página de novo. Sem isso, com o Filtro de Favoritos ligado, um Projeto favoritado na Busca sumiria da listagem até o F5. Inserir o Projeto localmente exigiria repetir a Ordenação do servidor no cliente.
+- `FRT-121` · decidida — O Topbar e o `busca.vue` contam os 3 caracteres por code point (`[...termo].length`), como a API conta runes (`API-64`). Por unidade UTF-16, um emoji valia 2 e o termo passava no front e dava 422.
+- `FRT-122` · decidida — Remover um Projeto pelo resultado da Busca tira o card das duas listas e desconta o total uma vez. A listagem continua certa sem request.
+- `FRT-123` · evolução — Salvar uma edição aberta a partir do resultado da Busca volta para a listagem, como hoje. Voltar para o resultado exigiria guardar a origem da navegação.
+- `FRT-124` · decidida — A normalização existe em dois lugares: `NameKey` na API decide o que casa e `fold` no front decide o que destaca. Os testes das duas usam a mesma tabela de casos (acentos, ç, maiúsculas, emoji, "İ"). Um caso que divergir vira `risco` aqui.
 
 ### Formulário de criação e edição
 
