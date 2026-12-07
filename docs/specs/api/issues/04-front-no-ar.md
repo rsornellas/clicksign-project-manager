@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Front publicado na Vercel como SPA estática, com o endereço da API configurado por variável.
-- [ ] O `FRONT_URL` da API aponta para o domínio da Vercel, e o CORS aceita esse domínio.
-- [ ] Verificado na URL pública: criar um Projeto, recarregar e ver o Projeto na listagem.
-- [ ] As URLs do front e da API ficam no README e no `ARQUITETURA.md`.
-- [ ] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
+- [x] Front publicado na Vercel como SPA estática, com o endereço da API configurado por variável.
+- [x] O `FRONT_URL` da API aponta para o domínio da Vercel, e o CORS aceita esse domínio.
+- [x] Verificado na URL pública: criar um Projeto, recarregar e ver o Projeto na listagem.
+- [x] As URLs do front e da API ficam no README e no `ARQUITETURA.md`.
+- [x] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
