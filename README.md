@@ -7,7 +7,7 @@ Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`.
 
 - `web/` — frontend (Nuxt 4, SPA), na Vercel
-- `api/` — backend (Go), no AWS Lambda — em construção: cria, lista, edita e favorita Projetos
+- `api/` — backend (Go), no AWS Lambda — em construção: cria, lista, edita, favorita e remove Projetos
 - `infra/` — infraestrutura da AWS em Terraform
 
 ## Arquitetura
