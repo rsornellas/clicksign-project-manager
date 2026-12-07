@@ -75,9 +75,9 @@ O primeiro `apply` da planta principal precisa ser local, porque é ele que cria
 A partir daí, tudo passa pelo GitHub Actions, que entra na AWS por OIDC, sem chave guardada:
 
 - PR que mexe em `infra/`: o workflow [`infra`](./.github/workflows/infra.yml) roda `fmt`, `validate` e `plan` com a role de leitura.
-- Push na `main` que mexe em `api/` ou `infra/`: o workflow [`deploy`](./.github/workflows/deploy.yml) roda os testes, o `terraform apply`, as migrations, publica uma versão nova do Lambda, vira o alias `live` e chama o `/health`. Se o `/health` falhar, o alias volta para a versão anterior.
+- Push na `main` que mexe em `api/` ou `infra/`: o workflow [`deploy`](./.github/workflows/deploy.yml) roda os testes, o `terraform apply`, as migrations, publica uma versão nova do Lambda, vira o alias `live` e chama o `/health`. Se o `/health` falhar, o alias volta para a versão anterior. Também roda pelo botão Run workflow, só na `main` (`OPS-57`).
 
-Para trocar a senha do banco: troque no Neon, atualize o secret `DATABASE_URL` (e o `DATABASE_URL_UNPOOLED`) e rode o deploy de novo.
+Para trocar a senha do banco: troque no Neon, atualize o secret `DATABASE_URL` (e o `DATABASE_URL_UNPOOLED`) e rode o deploy na mão: Actions > deploy > Run workflow na `main`, ou `gh workflow run deploy.yml --ref main`. Vale o mesmo para qualquer secret ou variável do GitHub.
 
 ## Quality gate
 
