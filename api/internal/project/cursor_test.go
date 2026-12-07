@@ -1,9 +1,13 @@
 package project
 
-import "testing"
+import (
+	"encoding/base64"
+	"testing"
+	"time"
+)
 
 func TestCursorRoundTrip(t *testing.T) {
-	want := cursor{Sort: SortAlphabetical, NameKey: "projeto órion, \"beta\"", ID: 42}
+	want := cursor{Sort: SortAlphabetical, NameKey: "projeto órion, \"beta\"", ID: 42, StartDate: time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC), EndDate: time.Date(2026, 3, 20, 0, 0, 0, 0, time.UTC)}
 
 	got, err := decodeCursor(encodeCursor(want), SortAlphabetical)
 
@@ -20,25 +24,26 @@ func TestDecodeCursorRejectsGarbage(t *testing.T) {
 	}
 }
 
-func TestCursorRoundTripKeepsTheDateOfEachSort(t *testing.T) {
-	for _, want := range []cursor{
-		{Sort: SortRecent, NameKey: "projeto alfa", ID: 7, StartDate: "2026-02-01"},
-		{Sort: SortEnding, NameKey: "projeto alfa", ID: 7, EndDate: "2026-06-14"},
-	} {
-		got, err := decodeCursor(encodeCursor(want), want.Sort)
+func TestCursorRoundTripKeepsTheDates(t *testing.T) {
+	want := cursor{
+		Sort:      SortEnding,
+		NameKey:   "projeto alfa",
+		ID:        7,
+		StartDate: time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
+		EndDate:   time.Date(2026, 6, 14, 0, 0, 0, 0, time.UTC),
+	}
 
-		if err != nil || got != want {
-			t.Errorf("decodeCursor(encodeCursor(%+v)) = %+v, %v", want, got, err)
-		}
+	got, err := decodeCursor(encodeCursor(want), SortEnding)
+
+	if err != nil || got != want {
+		t.Errorf("decodeCursor(encodeCursor(%+v)) = %+v, %v", want, got, err)
 	}
 }
 
 func TestDecodeCursorRejectsMissingDate(t *testing.T) {
-	for _, sort := range []Sort{SortRecent, SortEnding} {
-		raw := encodeCursor(cursor{Sort: sort, NameKey: "projeto alfa", ID: 7})
+	raw := base64.RawURLEncoding.EncodeToString([]byte(`{"sort":"recent","name_key":"projeto alfa","id":7,"end_date":"2026-06-14"}`))
 
-		if _, err := decodeCursor(raw, sort); err == nil {
-			t.Errorf("%s: cursor without date accepted", sort)
-		}
+	if _, err := decodeCursor(raw, SortRecent); err == nil {
+		t.Error("cursor without start_date accepted")
 	}
 }

@@ -49,9 +49,37 @@ type ListParams struct {
 type ListQuery struct {
 	Sort          Sort
 	FavoritesOnly bool
-	After         cursor
 	Today         time.Time
+	After         ListKey
 	Limit         int32
+}
+
+type ListKey struct {
+	NameKey   string
+	ID        int64
+	StartDate time.Time
+	Ended     bool
+	Distance  int32
+}
+
+var lastDate = time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
+
+func firstKey() ListKey {
+	return ListKey{StartDate: lastDate, Distance: -1}
+}
+
+func keyAfter(c cursor, today time.Time) ListKey {
+	distance := c.EndDate.Sub(today).Hours() / 24
+	if distance < 0 {
+		distance = -distance
+	}
+	return ListKey{
+		NameKey:   c.NameKey,
+		ID:        c.ID,
+		StartDate: c.StartDate,
+		Ended:     c.EndDate.Before(today),
+		Distance:  int32(distance),
+	}
 }
 
 type Store interface {
@@ -135,29 +163,29 @@ func apply[T any](field *T, change Optional[T]) {
 
 func (s *Service) List(ctx context.Context, params ListParams) (Page, error) {
 	sort := params.Sort
-	switch sort {
-	case "":
+	if sort == "" {
 		sort = SortAlphabetical
-	case SortAlphabetical, SortRecent, SortEnding:
-	default:
+	}
+	if !sorts[sort] {
 		return Page{}, apierror.Validation{{Field: "sort", Code: "invalid_sort", Message: "Ordenação inválida"}}
 	}
-	var after cursor
+
+	now := s.now().UTC()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	after := firstKey()
 	if params.Cursor != "" {
 		decoded, err := decodeCursor(params.Cursor, sort)
 		if err != nil {
 			return Page{}, apierror.Validation{{Field: "cursor", Code: "invalid_cursor", Message: "Cursor inválido"}}
 		}
-		after = decoded
+		after = keyAfter(decoded, today)
 	}
 
-	now := s.now().UTC()
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	projects, err := s.store.List(ctx, ListQuery{
 		Sort:          sort,
 		FavoritesOnly: params.FavoritesOnly,
-		After:         after,
 		Today:         today,
+		After:         after,
 		Limit:         pageSize + 1,
 	})
 	if err != nil {

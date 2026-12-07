@@ -3,7 +3,7 @@ package project
 import (
 	"context"
 	"errors"
-	"math"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,40 +35,9 @@ func (s *PostgresStore) Create(ctx context.Context, p Project) (Project, error) 
 	return Project(row), nil
 }
 
-var lastDate = time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
-
 func (s *PostgresStore) List(ctx context.Context, q ListQuery) ([]Project, error) {
 	switch q.Sort {
-	case SortRecent:
-		after := lastDate
-		if q.After.StartDate != "" {
-			after, _ = time.Parse(time.DateOnly, q.After.StartDate)
-		}
-		rows, err := s.queries.ListProjectsRecent(ctx, db.ListProjectsRecentParams{
-			FavoritesOnly:  q.FavoritesOnly,
-			AfterStartDate: after,
-			AfterNameKey:   q.After.NameKey,
-			AfterID:        q.After.ID,
-			PageLimit:      q.Limit,
-		})
-		return toProjects(rows, err)
-	case SortEnding:
-		params := db.ListProjectsEndingParams{
-			FavoritesOnly: q.FavoritesOnly,
-			Today:         q.Today,
-			AfterDistance: -1,
-			AfterNameKey:  q.After.NameKey,
-			AfterID:       q.After.ID,
-			PageLimit:     q.Limit,
-		}
-		if q.After.EndDate != "" {
-			end, _ := time.Parse(time.DateOnly, q.After.EndDate)
-			params.AfterEnded = end.Before(q.Today)
-			params.AfterDistance = int32(math.Abs(end.Sub(q.Today).Hours() / 24))
-		}
-		rows, err := s.queries.ListProjectsEnding(ctx, params)
-		return toProjects(rows, err)
-	default:
+	case SortAlphabetical:
 		rows, err := s.queries.ListProjectsAlphabetical(ctx, db.ListProjectsAlphabeticalParams{
 			FavoritesOnly: q.FavoritesOnly,
 			AfterNameKey:  q.After.NameKey,
@@ -76,6 +45,28 @@ func (s *PostgresStore) List(ctx context.Context, q ListQuery) ([]Project, error
 			PageLimit:     q.Limit,
 		})
 		return toProjects(rows, err)
+	case SortRecent:
+		rows, err := s.queries.ListProjectsRecent(ctx, db.ListProjectsRecentParams{
+			FavoritesOnly:  q.FavoritesOnly,
+			AfterStartDate: q.After.StartDate,
+			AfterNameKey:   q.After.NameKey,
+			AfterID:        q.After.ID,
+			PageLimit:      q.Limit,
+		})
+		return toProjects(rows, err)
+	case SortEnding:
+		rows, err := s.queries.ListProjectsEnding(ctx, db.ListProjectsEndingParams{
+			FavoritesOnly: q.FavoritesOnly,
+			Today:         q.Today,
+			AfterEnded:    q.After.Ended,
+			AfterDistance: q.After.Distance,
+			AfterNameKey:  q.After.NameKey,
+			AfterID:       q.After.ID,
+			PageLimit:     q.Limit,
+		})
+		return toProjects(rows, err)
+	default:
+		return nil, fmt.Errorf("unknown sort %q", q.Sort)
 	}
 }
 
