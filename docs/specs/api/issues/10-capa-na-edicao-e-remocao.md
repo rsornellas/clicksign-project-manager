@@ -11,5 +11,6 @@
 - [x] Teste HTTP: `DELETE` de um Projeto com Capa apaga a Capa do S3.
 - [x] Teste pela costura de falha: se apagar a Capa antiga falhar, o Projeto continua salvo e a falha vai para o log.
 - [x] Front: a edição envia os três estados da Capa (manter, tirar, trocar), como já faz o formulário.
+- [x] Verificado no ar: trocar e tirar a Capa pela URL pública, ver a mudança depois do F5 e a Capa antiga sumir do S3.
 - [x] Decisões do grilling: `API-83` a `API-89`.
 - [x] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
