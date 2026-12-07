@@ -100,7 +100,7 @@ export const useProjectsStore = defineStore('projects', () => {
     }
   }
 
-  let stale = false
+  let outdated = false
 
   function withLocalCover(project: Project) {
     const local = find(project.id)
@@ -111,46 +111,46 @@ export const useProjectsStore = defineStore('projects', () => {
     return project
   }
 
-  let generation = 0
+  let listVersion = 0
 
   async function fetchFirstPage() {
-    stale = false
+    outdated = false
     nextCursor.value = null
-    const current = ++generation
+    const current = ++listVersion
     try {
       const page = await api()<ApiPage>('/projects', { query: listQuery() })
-      if (current !== generation) return
+      if (current !== listVersion) return
       items.value = page.data.map(fromApi).map(withLocalCover)
       total.value = page.meta.total
       nextCursor.value = page.meta.next_cursor
       status.value = 'ready'
     } catch {
-      if (current === generation) status.value = 'failed'
+      if (current === listVersion) status.value = 'failed'
     }
   }
 
   async function load() {
-    if (status.value === 'ready' && !stale) return
+    if (status.value === 'ready' && !outdated) return
     await fetchFirstPage()
   }
 
-  let loadingMore = -1
+  let loadingMoreOf = -1
 
   async function loadMore() {
     const cursor = nextCursor.value
-    const current = generation
-    if (!cursor || loadingMore === current) return
-    loadingMore = current
+    const current = listVersion
+    if (!cursor || loadingMoreOf === current) return
+    loadingMoreOf = current
     try {
       const page = await api()<ApiPage>('/projects', { query: listQuery(cursor) })
-      if (current !== generation) return
+      if (current !== listVersion) return
       items.value = [...items.value, ...page.data.map(fromApi)]
       total.value = page.meta.total
       nextCursor.value = page.meta.next_cursor
     } catch {
       return
     } finally {
-      if (loadingMore === current) loadingMore = -1
+      if (loadingMoreOf === current) loadingMoreOf = -1
     }
   }
 
@@ -177,7 +177,7 @@ export const useProjectsStore = defineStore('projects', () => {
     } catch (error) {
       throw toSaveError(error)
     }
-    stale = true
+    outdated = true
     return fromApi(created)
   }
 
@@ -215,7 +215,7 @@ export const useProjectsStore = defineStore('projects', () => {
       throw toSaveError(error)
     }
 
-    stale = true
+    outdated = true
     const project = find(id)
     if (!project) return
 

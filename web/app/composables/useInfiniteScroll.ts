@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 export function useInfiniteScroll(
   target: Readonly<Ref<HTMLElement | null>>,
   onReach: () => void,
-  rearm: () => unknown,
+  observeAgainWhen: () => unknown,
 ) {
   let observer: IntersectionObserver | undefined
 
@@ -18,7 +18,7 @@ export function useInfiniteScroll(
   })
 
   watch(
-    [target, rearm],
+    [target, observeAgainWhen],
     ([element], [previous]) => {
       if (!observer) return
       if (previous) observer.unobserve(previous)
