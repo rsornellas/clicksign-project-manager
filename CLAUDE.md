@@ -1,7 +1,7 @@
 # Gestor de projetos
 
 Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
-`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, no AWS Lambda; cria e lista Projetos, e o resto do CRUD vem nos próximos tickets. `infra/`: Terraform.
+`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, no AWS Lambda; cria, lista, edita e favorita Projetos, e o resto do CRUD vem nos próximos tickets. `infra/`: Terraform.
 
 ## Comandos
 
