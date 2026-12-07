@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import type { Pinia } from 'pinia'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { chooseCover, freshPinia, stubObjectUrls } from '../../../test/project-page'
+import { fakeApi } from '../../../test/fake-api'
 import NewProjectPage from './new.vue'
 
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateTo)
 
 let pinia: Pinia
+let api: ReturnType<typeof fakeApi>
 
 function mountPage() {
   return mountSuspended(NewProjectPage, { route: '/projects/new', global: { plugins: [pinia] } })
@@ -16,6 +19,7 @@ function mountPage() {
 describe('Novo projeto', () => {
   beforeEach(() => {
     pinia = freshPinia()
+    api = fakeApi()
     navigateTo.mockReset()
     stubObjectUrls()
   })
@@ -61,24 +65,107 @@ describe('Novo projeto', () => {
     expect(page.find('img[alt="Capa do projeto"]').exists()).toBe(false)
   })
 
-  it('cria o projeto e volta para a listagem', async () => {
-    const page = await mountPage()
-
+  async function fillAndSubmit(page: VueWrapper) {
     await page.get('#name').setValue('Projeto Iridium')
     await page.get('#client').setValue('Clicksign')
     await page.get('#start-date').setValue('2026-01-10')
     await page.get('#end-date').setValue('2026-03-20')
     await page.get('form').trigger('submit')
+    await flushPromises()
+  }
 
-    expect(useProjectsStore().items).toMatchObject([
+  it('cria o projeto pela API e volta para a listagem', async () => {
+    const page = await mountPage()
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'))
+    expect(api.projects).toMatchObject([
       {
         name: 'Projeto Iridium',
         client: 'Clicksign',
-        startDate: '2026-01-10',
-        endDate: '2026-03-20',
-        favorite: false,
+        start_date: '2026-01-10',
+        end_date: '2026-03-20',
       },
     ])
-    expect(navigateTo).toHaveBeenCalledWith('/')
+  })
+
+  it('mostra o erro da API embaixo do campo culpado', async () => {
+    api.failWith('POST', 422, {
+      errors: [{ field: 'start_date', code: 'invalid_date', message: 'Data recusada pela API' }],
+    })
+    const page = await mountPage()
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() =>
+      expect(page.get('#start-date-error').text()).toBe('Data recusada pela API'),
+    )
+    expect(navigateTo).not.toHaveBeenCalled()
+
+    await page.get('#start-date').setValue('2026-01-11')
+    expect(page.find('#start-date-error').exists()).toBe(false)
+  })
+
+  it('mostra um aviso e mantém o formulário quando a API falha', async () => {
+    api.failWith('POST', 500)
+    const page = await mountPage()
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() =>
+      expect(page.get('[role="alert"]').text()).toBe(
+        'Não foi possível salvar o projeto. Tente novamente.',
+      ),
+    )
+    expect((page.get('#name').element as HTMLInputElement).value).toBe('Projeto Iridium')
+    expect(navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('tira o erro da API das duas datas quando uma delas muda', async () => {
+    api.failWith('POST', 422, {
+      errors: [{ field: 'end_date', code: 'before_start', message: 'Data final recusada' }],
+    })
+    const page = await mountPage()
+
+    await fillAndSubmit(page)
+    await vi.waitFor(() => expect(page.get('#end-date-error').text()).toBe('Data final recusada'))
+
+    await page.get('#start-date').setValue('2026-01-09')
+
+    expect(page.find('#end-date-error').exists()).toBe(false)
+  })
+
+  it('mostra o aviso quando a API recusa um campo que o formulário não tem', async () => {
+    api.failWith('POST', 422, {
+      errors: [
+        { field: 'name', code: 'two_words', message: 'Nome recusado' },
+        { field: 'cover_key', code: 'cover_not_found', message: 'Capa não encontrada' },
+      ],
+    })
+    const page = await mountPage()
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() => expect(page.get('#name-error').text()).toBe('Nome recusado'))
+    expect(page.get('[role="alert"]').text()).toBe(
+      'Não foi possível salvar o projeto. Tente novamente.',
+    )
+  })
+
+  it('cria um projeto só com dois cliques seguidos no salvar', async () => {
+    const page = await mountPage()
+    await page.get('#name').setValue('Projeto Iridium')
+    await page.get('#client').setValue('Clicksign')
+    await page.get('#start-date').setValue('2026-01-10')
+    await page.get('#end-date').setValue('2026-03-20')
+
+    const form = page.get('form')
+    await form.trigger('submit')
+    expect(page.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    await form.trigger('submit')
+
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'))
+    expect(api.projects).toHaveLength(1)
   })
 })

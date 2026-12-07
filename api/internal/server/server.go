@@ -13,10 +13,13 @@ type Options struct {
 	HealthTimeout time.Duration
 	FrontURL      string
 	Logger        *slog.Logger
+	Projects      http.Handler
 }
 
 func New(opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /health", health.Handler(opts.DB, opts.HealthTimeout))
+	mux.Handle("/projects", opts.Projects)
+	mux.Handle("/projects/", opts.Projects)
 	return withRequestLog(opts.Logger, withCORS(opts.FrontURL, mux))
 }

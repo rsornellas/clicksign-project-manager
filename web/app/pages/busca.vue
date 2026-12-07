@@ -3,6 +3,7 @@ useHead({ title: 'Resultado da busca' })
 
 const route = useRoute()
 const store = useProjectsStore()
+await store.load()
 
 const term = computed(() => String(route.query.q ?? '').trim())
 const results = computed(() => store.search(term.value))

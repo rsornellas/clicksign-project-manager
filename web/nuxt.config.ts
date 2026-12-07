@@ -2,6 +2,11 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   ssr: false,
+  runtimeConfig: {
+    public: {
+      apiUrl: 'http://localhost:8080',
+    },
+  },
   app: {
     head: {
       title: 'Gestor de projetos',

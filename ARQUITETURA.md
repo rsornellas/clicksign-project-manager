@@ -51,6 +51,7 @@ API
 - Rotas no `net/http` puro, com middlewares próprios para request id, log e CORS. Driver `pgx/v5` (`API-42`, `API-43`).
 - Pacotes por assunto (`internal/project`) e pacotes de apoio com nome do que fazem (`internal/storage`, `internal/apierror`). Sem `utils/` (`API-14`, `API-15`, `API-16`).
 - SQL explícito com sqlc, sem ORM. Migrations com golang-migrate, compatíveis com a versão anterior (expand/contract) (`API-19`, `API-22`, `API-24`).
+- `name_key` com `COLLATE "C"`, para o cursor ordenar igual no compose, no CI e no Neon (`API-45`). Código do sqlc commitado e conferido no CI (`OPS-59`). Os testes migram o banco com o golang-migrate como biblioteca (`OPS-58`).
 - Erros: 400/404/422/500. O 422 traz `{ field, code, message }` (`API-25`, `API-26`). Validação em três portas: handler, service e constraint (`API-27`).
 - Capa por URL pré-assinada, porque o Lambda limita a request a 6 MB. A API só aceita chaves que ela gerou e confere existência, tamanho e assinatura do arquivo. O lifecycle do bucket limpa as imagens abandonadas (`API-31`, `API-34`, `API-36`).
 

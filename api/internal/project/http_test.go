@@ -1,0 +1,320 @@
+package project_test
+
+import (
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/rsornellas/clicksign-project-manager/api/internal/project"
+	"github.com/rsornellas/clicksign-project-manager/api/internal/server"
+	"github.com/rsornellas/clicksign-project-manager/api/internal/testdb"
+)
+
+func start(t *testing.T) string {
+	t.Helper()
+	pool := testdb.New(t)
+	handler := server.New(server.Options{
+		DB:            pool,
+		HealthTimeout: 2 * time.Second,
+		FrontURL:      "http://localhost:3000",
+		Logger:        slog.New(slog.NewJSONHandler(io.Discard, nil)),
+		Projects:      project.NewHandler(project.NewService(project.NewStore(pool))),
+	})
+	srv := httptest.NewServer(handler)
+	t.Cleanup(srv.Close)
+	return srv.URL
+}
+
+func send(t *testing.T, method, url, body string) (int, string) {
+	t.Helper()
+	req, err := http.NewRequest(method, url, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(raw)
+}
+
+func decode(t *testing.T, body string, into any) {
+	t.Helper()
+	if err := json.Unmarshal([]byte(body), into); err != nil {
+		t.Fatalf("body is not JSON: %q", body)
+	}
+}
+
+func TestCreateReturnsTheProject(t *testing.T) {
+	url := start(t)
+
+	status, body := send(t, http.MethodPost, url+"/projects",
+		`{"name":"Projeto Iridium","client":"Clicksign","start_date":"2026-01-10","end_date":"2026-03-20"}`)
+
+	if status != http.StatusCreated {
+		t.Fatalf("status = %d, want 201, body %s", status, body)
+	}
+	var got map[string]any
+	decode(t, body, &got)
+	want := map[string]any{
+		"id":         float64(1),
+		"name":       "Projeto Iridium",
+		"client":     "Clicksign",
+		"start_date": "2026-01-10",
+		"end_date":   "2026-03-20",
+		"favorite":   false,
+		"cover_url":  nil,
+	}
+	if len(got) != len(want) {
+		t.Errorf("body = %v, want %v", got, want)
+	}
+	for key, value := range want {
+		if got[key] != value {
+			t.Errorf("%s = %v, want %v", key, got[key], value)
+		}
+	}
+}
+
+func TestCreateRejectsUnreadableBody(t *testing.T) {
+	url := start(t)
+	valid := `"client":"Clicksign","start_date":"2026-01-10","end_date":"2026-03-20"`
+	bodies := map[string]string{
+		"broken JSON":   `{"name":`,
+		"wrong type":    `{"name":123,` + valid + `}`,
+		"not an object": `[]`,
+		"trailing data": `{"name":"Projeto Iridium",` + valid + `}xyz`,
+		"too large":     `{"name":"` + strings.Repeat("a", 64<<10) + `",` + valid + `}`,
+	}
+
+	for name, body := range bodies {
+		status, raw := send(t, http.MethodPost, url+"/projects", body)
+		if status != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, want 400, body %s", name, status, raw)
+		}
+	}
+}
+
+func TestCreateIgnoresUnknownFields(t *testing.T) {
+	url := start(t)
+
+	status, body := send(t, http.MethodPost, url+"/projects",
+		`{"name":"Projeto Iridium","client":"Clicksign","start_date":"2026-01-10","end_date":"2026-03-20","color":"blue"}`)
+
+	if status != http.StatusCreated {
+		t.Fatalf("status = %d, want 201, body %s", status, body)
+	}
+}
+
+type fieldError struct {
+	Field   string `json:"field"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func createErrors(t *testing.T, url, body string) []fieldError {
+	t.Helper()
+	status, raw := send(t, http.MethodPost, url+"/projects", body)
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422, body %s", status, raw)
+	}
+	var got struct {
+		Errors []fieldError `json:"errors"`
+	}
+	decode(t, raw, &got)
+	return got.Errors
+}
+
+func TestCreateRejectsInvalidProject(t *testing.T) {
+	url := start(t)
+	cases := map[string]struct {
+		body string
+		want []fieldError
+	}{
+		"name with one word": {
+			`{"name":"Iridium","client":"Clicksign","start_date":"2026-01-10","end_date":"2026-03-20"}`,
+			[]fieldError{{"name", "two_words", "Por favor, digite ao menos duas palavras"}},
+		},
+		"blank client": {
+			`{"name":"Projeto Iridium","client":"   ","start_date":"2026-01-10","end_date":"2026-03-20"}`,
+			[]fieldError{{"client", "required", "Por favor, digite ao menos uma palavra"}},
+		},
+		"date that does not exist": {
+			`{"name":"Projeto Iridium","client":"Clicksign","start_date":"2026-02-30","end_date":"2026-03-20"}`,
+			[]fieldError{{"start_date", "invalid_date", "Selecione uma data válida"}},
+		},
+		"date in another format": {
+			`{"name":"Projeto Iridium","client":"Clicksign","start_date":"2026-01-10","end_date":"20/03/2026"}`,
+			[]fieldError{{"end_date", "invalid_date", "Selecione uma data válida"}},
+		},
+		"end before start": {
+			`{"name":"Projeto Iridium","client":"Clicksign","start_date":"2026-03-20","end_date":"2026-01-10"}`,
+			[]fieldError{{"end_date", "before_start", "Selecione uma data válida"}},
+		},
+		"everything missing": {
+			`{}`,
+			[]fieldError{
+				{"name", "two_words", "Por favor, digite ao menos duas palavras"},
+				{"client", "required", "Por favor, digite ao menos uma palavra"},
+				{"start_date", "invalid_date", "Selecione uma data válida"},
+				{"end_date", "invalid_date", "Selecione uma data válida"},
+			},
+		},
+	}
+
+	for name, c := range cases {
+		got := createErrors(t, url, c.body)
+		if len(got) != len(c.want) {
+			t.Errorf("%s: errors = %+v, want %+v", name, got, c.want)
+			continue
+		}
+		for i := range c.want {
+			if got[i] != c.want[i] {
+				t.Errorf("%s: errors = %+v, want %+v", name, got, c.want)
+				break
+			}
+		}
+	}
+}
+
+func TestCreateTrimsNameAndClient(t *testing.T) {
+	url := start(t)
+
+	_, body := send(t, http.MethodPost, url+"/projects",
+		`{"name":"  Projeto Iridium ","client":" Clicksign  ","start_date":"2026-01-10","end_date":"2026-03-20"}`)
+
+	var got map[string]any
+	decode(t, body, &got)
+	if got["name"] != "Projeto Iridium" || got["client"] != "Clicksign" {
+		t.Errorf("name = %q, client = %q", got["name"], got["client"])
+	}
+}
+
+type page struct {
+	Data []struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
+	} `json:"data"`
+	Meta struct {
+		Total      int64   `json:"total"`
+		NextCursor *string `json:"next_cursor"`
+	} `json:"meta"`
+}
+
+func create(t *testing.T, url, name string) {
+	t.Helper()
+	status, body := send(t, http.MethodPost, url+"/projects",
+		`{"name":"`+name+`","client":"Clicksign","start_date":"2026-01-10","end_date":"2026-03-20"}`)
+	if status != http.StatusCreated {
+		t.Fatalf("create %q: status = %d, body %s", name, status, body)
+	}
+}
+
+func list(t *testing.T, url string) page {
+	t.Helper()
+	status, body := send(t, http.MethodGet, url, "")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body %s", status, body)
+	}
+	var got page
+	decode(t, body, &got)
+	return got
+}
+
+func names(p page) []string {
+	out := []string{}
+	for _, item := range p.Data {
+		out = append(out, item.Name)
+	}
+	return out
+}
+
+func TestListIsEmptyWithoutProjects(t *testing.T) {
+	url := start(t)
+
+	status, body := send(t, http.MethodGet, url+"/projects", "")
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
+	}
+	if body != `{"data":[],"meta":{"total":0,"next_cursor":null}}`+"\n" {
+		t.Errorf("body = %s", body)
+	}
+}
+
+func TestListIsAlphabeticalIgnoringCaseAndAccents(t *testing.T) {
+	url := start(t)
+	for _, name := range []string{"Projeto Zeta", "projeto beta", "Projeto Órion", "Projeto Alfa", "Projeto Ômega"} {
+		create(t, url, name)
+	}
+
+	got := list(t, url+"/projects")
+
+	want := "Projeto Alfa,projeto beta,Projeto Ômega,Projeto Órion,Projeto Zeta"
+	if strings.Join(names(got), ",") != want {
+		t.Errorf("names = %v, want %s", names(got), want)
+	}
+	if got.Meta.Total != 5 {
+		t.Errorf("total = %d, want 5", got.Meta.Total)
+	}
+}
+
+func TestListBreaksTiesByCreationOrder(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Órion")
+	create(t, url, "projeto orion")
+
+	got := list(t, url+"/projects")
+
+	if len(got.Data) != 2 || got.Data[0].ID != 1 || got.Data[1].ID != 2 {
+		t.Errorf("data = %+v, want ids 1 then 2", got.Data)
+	}
+}
+
+func TestListPagesThroughNextCursor(t *testing.T) {
+	url := start(t)
+	for i := 0; i < 21; i++ {
+		create(t, url, "Projeto "+string(rune('A'+i)))
+	}
+
+	first := list(t, url+"/projects")
+
+	if len(first.Data) != 20 || first.Meta.NextCursor == nil {
+		t.Fatalf("first page has %d items, next_cursor %v", len(first.Data), first.Meta.NextCursor)
+	}
+	if first.Data[19].Name != "Projeto T" {
+		t.Errorf("last of first page = %q", first.Data[19].Name)
+	}
+
+	second := list(t, url+"/projects?cursor="+*first.Meta.NextCursor)
+
+	if strings.Join(names(second), ",") != "Projeto U" {
+		t.Errorf("second page = %v", names(second))
+	}
+	if second.Meta.NextCursor != nil {
+		t.Errorf("next_cursor = %q, want null", *second.Meta.NextCursor)
+	}
+	if second.Meta.Total != 21 {
+		t.Errorf("total = %d, want 21", second.Meta.Total)
+	}
+}
+
+func TestListRejectsInvalidCursor(t *testing.T) {
+	url := start(t)
+
+	status, body := send(t, http.MethodGet, url+"/projects?cursor=%21%21", "")
+
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", status)
+	}
+	if body != `{"errors":[{"field":"cursor","code":"invalid_cursor","message":"Cursor inválido"}]}`+"\n" {
+		t.Errorf("body = %s", body)
+	}
+}

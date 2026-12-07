@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { isValidCover, projectSchema, type ProjectChanges } from '~/schemas/project'
-import type { Project } from '~/stores/projects'
+import { ProjectSaveError, type Project, type ProjectField as Field } from '~/stores/projects'
 
-type Field = 'name' | 'client' | 'startDate' | 'endDate'
-
-const props = defineProps<{ project?: Project }>()
-const emit = defineEmits<{ submit: [changes: ProjectChanges] }>()
+const props = defineProps<{
+  project?: Project
+  save: (changes: ProjectChanges) => Promise<void> | void
+}>()
 
 const form = reactive({
   name: props.project?.name ?? '',
@@ -16,6 +16,21 @@ const form = reactive({
 })
 
 const touched = reactive(new Set<Field>())
+const serverErrors = ref<Partial<Record<Field, string>>>({})
+const saveFailed = ref(false)
+const saving = ref(false)
+
+const linkedFields: Field[][] = [['name'], ['client'], ['startDate', 'endDate']]
+
+for (const fields of linkedFields) {
+  watch(
+    () => fields.map((field) => form[field]),
+    () => {
+      const cleared = Object.fromEntries(fields.map((field) => [field, undefined]))
+      serverErrors.value = { ...serverErrors.value, ...cleared }
+    },
+  )
+}
 const fileInput = ref<HTMLInputElement>()
 const coverError = ref('')
 const fileUrl = ref('')
@@ -35,7 +50,7 @@ const errors = computed(() => {
 })
 
 function errorOf(field: Field) {
-  return touched.has(field) ? errors.value[field] : undefined
+  return (touched.has(field) ? errors.value[field] : undefined) ?? serverErrors.value[field]
 }
 
 function textInputClass(invalid: boolean) {
@@ -87,8 +102,20 @@ onBeforeUnmount(() => {
   if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
 })
 
-function submit() {
-  if (result.value.success) emit('submit', { ...result.value.data, cover: form.cover })
+async function submit() {
+  if (!result.value.success || saving.value) return
+
+  saving.value = true
+  saveFailed.value = false
+  try {
+    await props.save({ ...result.value.data, cover: form.cover })
+  } catch (error) {
+    if (!(error instanceof ProjectSaveError)) throw error
+    serverErrors.value = error.fields
+    saveFailed.value = error.general
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -239,10 +266,13 @@ function submit() {
 
     <button
       type="submit"
-      :disabled="!result.success"
+      :disabled="!result.success || saving"
       class="h-[52px] w-full rounded-pill bg-primary text-button-lg text-white disabled:bg-primary-disabled"
     >
       Salvar projeto
     </button>
+    <p v-if="saveFailed" role="alert" class="-mt-7 text-caption text-danger">
+      Não foi possível salvar o projeto. Tente novamente.
+    </p>
   </form>
 </template>

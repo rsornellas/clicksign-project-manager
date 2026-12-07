@@ -1,0 +1,98 @@
+package project
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/rsornellas/clicksign-project-manager/api/internal/apierror"
+)
+
+const maxBodyBytes = 64 << 10
+
+type projectJSON struct {
+	ID        int64   `json:"id"`
+	Name      string  `json:"name"`
+	Client    string  `json:"client"`
+	StartDate string  `json:"start_date"`
+	EndDate   string  `json:"end_date"`
+	Favorite  bool    `json:"favorite"`
+	CoverURL  *string `json:"cover_url"`
+}
+
+func toJSON(p Project) projectJSON {
+	return projectJSON{
+		ID:        p.ID,
+		Name:      p.Name,
+		Client:    p.Client,
+		StartDate: p.StartDate.Format(time.DateOnly),
+		EndDate:   p.EndDate.Format(time.DateOnly),
+		Favorite:  p.Favorite,
+	}
+}
+
+type Handler struct {
+	service *Service
+	mux     *http.ServeMux
+}
+
+func NewHandler(service *Service) *Handler {
+	h := &Handler{service: service, mux: http.NewServeMux()}
+	h.mux.HandleFunc("GET /projects", h.list)
+	h.mux.HandleFunc("POST /projects", h.create)
+	return h
+}
+
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h.mux.ServeHTTP(w, r)
+}
+
+func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name      string `json:"name"`
+		Client    string `json:"client"`
+		StartDate string `json:"start_date"`
+		EndDate   string `json:"end_date"`
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	if err := decoder.Decode(&body); err != nil || decoder.Decode(&struct{}{}) != io.EOF {
+		apierror.BadRequest(w)
+		return
+	}
+	created, err := h.service.Create(r.Context(), NewProject(body))
+	if err != nil {
+		apierror.Write(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, toJSON(created))
+}
+
+type pageJSON struct {
+	Data []projectJSON `json:"data"`
+	Meta struct {
+		Total      int64   `json:"total"`
+		NextCursor *string `json:"next_cursor"`
+	} `json:"meta"`
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	page, err := h.service.List(r.Context(), r.URL.Query().Get("cursor"))
+	if err != nil {
+		apierror.Write(w, r, err)
+		return
+	}
+	body := pageJSON{Data: make([]projectJSON, len(page.Projects))}
+	for i, p := range page.Projects {
+		body.Data[i] = toJSON(p)
+	}
+	body.Meta.Total = page.Total
+	body.Meta.NextCursor = page.NextCursor
+	writeJSON(w, http.StatusOK, body)
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(body)
+}

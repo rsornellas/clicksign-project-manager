@@ -22,7 +22,7 @@ async function save(changes: ProjectChanges) {
     <PageHeading title="Editar projeto" />
 
     <section class="mx-10 mt-[33px] rounded-md border border-border py-[52px]">
-      <ProjectForm :project="project" @submit="save" />
+      <ProjectForm :project="project" :save="save" />
     </section>
   </div>
 </template>

@@ -1,0 +1,13 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: internal/project/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/project/db
+        sql_package: pgx/v5
+        overrides:
+          - db_type: date
+            go_type: time.Time

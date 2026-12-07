@@ -52,6 +52,7 @@ func start(t *testing.T, db health.Pinger, healthTimeout time.Duration) app {
 		HealthTimeout: healthTimeout,
 		FrontURL:      frontURL,
 		Logger:        slog.New(slog.NewJSONHandler(logs, nil)),
+		Projects:      http.NotFoundHandler(),
 	})
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)

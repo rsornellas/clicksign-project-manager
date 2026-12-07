@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/rsornellas/clicksign-project-manager/api/internal/config"
+	"github.com/rsornellas/clicksign-project-manager/api/internal/project"
 	"github.com/rsornellas/clicksign-project-manager/api/internal/server"
 )
 
@@ -59,6 +60,7 @@ func run() error {
 			HealthTimeout: 2 * time.Second,
 			FrontURL:      cfg.FrontURL,
 			Logger:        logger,
+			Projects:      project.NewHandler(project.NewService(project.NewStore(pool))),
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

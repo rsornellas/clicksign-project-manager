@@ -7,7 +7,7 @@ const store = useProjectsStore()
     <h1 tabindex="-1" class="outline-none text-heading text-title">
       Projetos
       <span class="ml-2 text-[17px] leading-none font-normal text-primary"
-        >({{ store.items.length }})</span
+        >({{ store.total }})</span
       >
     </h1>
 
