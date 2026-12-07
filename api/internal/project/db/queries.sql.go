@@ -66,6 +66,37 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (C
 	return i, err
 }
 
+const getProject = `-- name: GetProject :one
+SELECT id, name, name_key, client, start_date, end_date, favorite
+FROM projects
+WHERE id = $1
+`
+
+type GetProjectRow struct {
+	ID        int64
+	Name      string
+	NameKey   string
+	Client    string
+	StartDate time.Time
+	EndDate   time.Time
+	Favorite  bool
+}
+
+func (q *Queries) GetProject(ctx context.Context, id int64) (GetProjectRow, error) {
+	row := q.db.QueryRow(ctx, getProject, id)
+	var i GetProjectRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.NameKey,
+		&i.Client,
+		&i.StartDate,
+		&i.EndDate,
+		&i.Favorite,
+	)
+	return i, err
+}
+
 const listProjectsAlphabetical = `-- name: ListProjectsAlphabetical :many
 SELECT id, name, name_key, client, start_date, end_date, favorite
 FROM projects
@@ -116,4 +147,54 @@ func (q *Queries) ListProjectsAlphabetical(ctx context.Context, arg ListProjects
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateProject = `-- name: UpdateProject :one
+UPDATE projects
+SET name = $2, name_key = $3, client = $4, start_date = $5, end_date = $6, favorite = $7, updated_at = now()
+WHERE id = $1
+RETURNING id, name, name_key, client, start_date, end_date, favorite
+`
+
+type UpdateProjectParams struct {
+	ID        int64
+	Name      string
+	NameKey   string
+	Client    string
+	StartDate time.Time
+	EndDate   time.Time
+	Favorite  bool
+}
+
+type UpdateProjectRow struct {
+	ID        int64
+	Name      string
+	NameKey   string
+	Client    string
+	StartDate time.Time
+	EndDate   time.Time
+	Favorite  bool
+}
+
+func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (UpdateProjectRow, error) {
+	row := q.db.QueryRow(ctx, updateProject,
+		arg.ID,
+		arg.Name,
+		arg.NameKey,
+		arg.Client,
+		arg.StartDate,
+		arg.EndDate,
+		arg.Favorite,
+	)
+	var i UpdateProjectRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.NameKey,
+		&i.Client,
+		&i.StartDate,
+		&i.EndDate,
+		&i.Favorite,
+	)
+	return i, err
 }

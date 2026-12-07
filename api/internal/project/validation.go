@@ -11,6 +11,7 @@ const (
 	twoWordsMessage = "Por favor, digite ao menos duas palavras"
 	requiredMessage = "Por favor, digite ao menos uma palavra"
 	dateMessage     = "Selecione uma data válida"
+	favoriteMessage = "Informe se o projeto é favorito"
 )
 
 func validate(in NewProject) (Project, error) {

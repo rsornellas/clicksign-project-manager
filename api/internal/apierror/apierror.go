@@ -20,6 +20,8 @@ func (v Validation) Error() string {
 	return "validation failed"
 }
 
+var ErrNotFound = errors.New("not found")
+
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -31,6 +33,10 @@ func BadRequest(w http.ResponseWriter) {
 }
 
 func Write(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, ErrNotFound) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+		return
+	}
 	var validation Validation
 	if errors.As(err, &validation) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]Validation{"errors": validation})

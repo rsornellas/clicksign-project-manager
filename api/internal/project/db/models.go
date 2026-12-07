@@ -20,4 +20,5 @@ type Project struct {
 	Favorite  bool
 	CoverKey  pgtype.Text
 	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }

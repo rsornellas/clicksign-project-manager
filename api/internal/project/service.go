@@ -24,6 +24,14 @@ type NewProject struct {
 	EndDate   string
 }
 
+type Patch struct {
+	Name      Optional[string]
+	Client    Optional[string]
+	StartDate Optional[string]
+	EndDate   Optional[string]
+	Favorite  Optional[bool]
+}
+
 type Page struct {
 	Projects   []Project
 	Total      int64
@@ -34,6 +42,8 @@ const pageSize = 20
 
 type Store interface {
 	Create(ctx context.Context, p Project) (Project, error)
+	Get(ctx context.Context, id int64) (Project, error)
+	Update(ctx context.Context, p Project) (Project, error)
 	ListAlphabetical(ctx context.Context, afterNameKey string, afterID int64, limit int32) ([]Project, error)
 	Count(ctx context.Context) (int64, error)
 }
@@ -52,6 +62,47 @@ func (s *Service) Create(ctx context.Context, in NewProject) (Project, error) {
 		return Project{}, err
 	}
 	return s.store.Create(ctx, p)
+}
+
+func (s *Service) Get(ctx context.Context, id int64) (Project, error) {
+	return s.store.Get(ctx, id)
+}
+
+func (s *Service) Update(ctx context.Context, id int64, patch Patch) (Project, error) {
+	current, err := s.store.Get(ctx, id)
+	if err != nil || patch == (Patch{}) {
+		return current, err
+	}
+
+	in := NewProject{
+		Name:      current.Name,
+		Client:    current.Client,
+		StartDate: current.StartDate.Format(time.DateOnly),
+		EndDate:   current.EndDate.Format(time.DateOnly),
+	}
+	apply(&in.Name, patch.Name)
+	apply(&in.Client, patch.Client)
+	apply(&in.StartDate, patch.StartDate)
+	apply(&in.EndDate, patch.EndDate)
+
+	p, err := validate(in)
+	if patch.Favorite.Null {
+		errs, _ := err.(apierror.Validation)
+		return Project{}, append(errs, apierror.FieldError{Field: "favorite", Code: "required", Message: favoriteMessage})
+	}
+	if err != nil {
+		return Project{}, err
+	}
+	p.ID = id
+	p.Favorite = current.Favorite
+	apply(&p.Favorite, patch.Favorite)
+	return s.store.Update(ctx, p)
+}
+
+func apply[T any](field *T, change Optional[T]) {
+	if change.Set {
+		*field = change.Value
+	}
 }
 
 func (s *Service) List(ctx context.Context, rawCursor string) (Page, error) {

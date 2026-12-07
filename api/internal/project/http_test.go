@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -316,5 +317,198 @@ func TestListRejectsInvalidCursor(t *testing.T) {
 	}
 	if body != `{"errors":[{"field":"cursor","code":"invalid_cursor","message":"Cursor inválido"}]}`+"\n" {
 		t.Errorf("body = %s", body)
+	}
+}
+
+func TestGetReturnsTheProject(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+
+	status, body := send(t, http.MethodGet, url+"/projects/1", "")
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body %s", status, body)
+	}
+	want := `{"id":1,"name":"Projeto Iridium","client":"Clicksign","start_date":"2026-01-10","end_date":"2026-03-20","favorite":false,"cover_url":null}` + "\n"
+	if body != want {
+		t.Errorf("body = %s, want %s", body, want)
+	}
+}
+
+func TestGetUnknownProjectIsNotFound(t *testing.T) {
+	url := start(t)
+
+	for _, id := range []string{"99", "abc", "1.5"} {
+		status, body := send(t, http.MethodGet, url+"/projects/"+id, "")
+		if status != http.StatusNotFound {
+			t.Errorf("%s: status = %d, want 404", id, status)
+		}
+		if body != `{"error":"not_found"}`+"\n" {
+			t.Errorf("%s: body = %s", id, body)
+		}
+	}
+}
+
+func TestPatchChangesOnlyTheFieldsSent(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+
+	status, body := send(t, http.MethodPatch, url+"/projects/1", `{"client":"Acme"}`)
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body %s", status, body)
+	}
+	want := `{"id":1,"name":"Projeto Iridium","client":"Acme","start_date":"2026-01-10","end_date":"2026-03-20","favorite":false,"cover_url":null}` + "\n"
+	if body != want {
+		t.Errorf("body = %s, want %s", body, want)
+	}
+	if _, got := send(t, http.MethodGet, url+"/projects/1", ""); got != want {
+		t.Errorf("after GET = %s", got)
+	}
+}
+
+func patchErrors(t *testing.T, url, body string) []fieldError {
+	t.Helper()
+	status, raw := send(t, http.MethodPatch, url+"/projects/1", body)
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422, body %s", status, raw)
+	}
+	var got struct {
+		Errors []fieldError `json:"errors"`
+	}
+	decode(t, raw, &got)
+	return got.Errors
+}
+
+func TestPatchValidatesTheMergedProject(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+
+	got := patchErrors(t, url, `{"end_date":"2026-01-01"}`)
+
+	want := fieldError{"end_date", "before_start", "Selecione uma data válida"}
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("errors = %+v, want %+v", got, want)
+	}
+}
+
+func TestPatchNullErasesRequiredFields(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+
+	got := patchErrors(t, url, `{"name":null,"client":null,"start_date":null,"favorite":null}`)
+
+	want := []fieldError{
+		{"name", "two_words", "Por favor, digite ao menos duas palavras"},
+		{"client", "required", "Por favor, digite ao menos uma palavra"},
+		{"start_date", "invalid_date", "Selecione uma data válida"},
+		{"favorite", "required", "Informe se o projeto é favorito"},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("errors = %+v, want %+v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("errors = %+v, want %+v", got, want)
+			break
+		}
+	}
+}
+
+func TestPatchNullFavoriteAloneIsRejected(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+
+	got := patchErrors(t, url, `{"favorite":null}`)
+
+	want := fieldError{"favorite", "required", "Informe se o projeto é favorito"}
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("errors = %+v, want %+v", got, want)
+	}
+}
+
+func TestPatchWithoutFieldsKeepsTheProject(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+	_, before := send(t, http.MethodGet, url+"/projects/1", "")
+
+	status, body := send(t, http.MethodPatch, url+"/projects/1", `{}`)
+
+	if status != http.StatusOK || body != before {
+		t.Errorf("status = %d, body = %s, want 200 and %s", status, body, before)
+	}
+}
+
+func TestPatchFavoritesAndUnfavorites(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+
+	for _, favorite := range []bool{true, false} {
+		value := strconv.FormatBool(favorite)
+		status, body := send(t, http.MethodPatch, url+"/projects/1", `{"favorite":`+value+`}`)
+		if status != http.StatusOK {
+			t.Fatalf("status = %d, body %s", status, body)
+		}
+		var got map[string]any
+		_, raw := send(t, http.MethodGet, url+"/projects/1", "")
+		decode(t, raw, &got)
+		if got["favorite"] != favorite {
+			t.Errorf("favorite = %v, want %v", got["favorite"], favorite)
+		}
+	}
+}
+
+func TestPatchKeepsFavoriteWhenEditing(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+	send(t, http.MethodPatch, url+"/projects/1", `{"favorite":true}`)
+
+	_, body := send(t, http.MethodPatch, url+"/projects/1", `{"client":"Acme"}`)
+
+	var got map[string]any
+	decode(t, body, &got)
+	if got["favorite"] != true {
+		t.Errorf("favorite = %v, want true", got["favorite"])
+	}
+}
+
+func TestPatchUnknownProjectIsNotFound(t *testing.T) {
+	url := start(t)
+
+	for _, id := range []string{"99", "abc"} {
+		status, _ := send(t, http.MethodPatch, url+"/projects/"+id, `{"client":"Acme"}`)
+		if status != http.StatusNotFound {
+			t.Errorf("%s: status = %d, want 404", id, status)
+		}
+	}
+}
+
+func TestPatchRejectsUnreadableBody(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+	bodies := map[string]string{
+		"broken JSON":   `{"client":`,
+		"wrong type":    `{"favorite":"sim"}`,
+		"trailing data": `{"client":"Acme"}xyz`,
+	}
+
+	for name, body := range bodies {
+		status, raw := send(t, http.MethodPatch, url+"/projects/1", body)
+		if status != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, want 400, body %s", name, status, raw)
+		}
+	}
+}
+
+func TestPatchRenameMovesTheProjectInTheList(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Alfa")
+	create(t, url, "Projeto Beta")
+
+	send(t, http.MethodPatch, url+"/projects/1", `{"name":"  Projeto Zeta "}`)
+
+	got := list(t, url+"/projects")
+	if strings.Join(names(got), ",") != "Projeto Beta,Projeto Zeta" {
+		t.Errorf("names = %v", names(got))
 	}
 }

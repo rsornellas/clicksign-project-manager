@@ -2,9 +2,12 @@ package project
 
 import (
 	"context"
+	"errors"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/rsornellas/clicksign-project-manager/api/internal/apierror"
 	"github.com/rsornellas/clicksign-project-manager/api/internal/project/db"
 )
 
@@ -48,4 +51,26 @@ func (s *PostgresStore) ListAlphabetical(ctx context.Context, afterNameKey strin
 
 func (s *PostgresStore) Count(ctx context.Context) (int64, error) {
 	return s.queries.CountProjects(ctx)
+}
+
+func (s *PostgresStore) Get(ctx context.Context, id int64) (Project, error) {
+	row, err := s.queries.GetProject(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Project{}, apierror.ErrNotFound
+	}
+	if err != nil {
+		return Project{}, err
+	}
+	return Project(row), nil
+}
+
+func (s *PostgresStore) Update(ctx context.Context, p Project) (Project, error) {
+	row, err := s.queries.UpdateProject(ctx, db.UpdateProjectParams(p))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Project{}, apierror.ErrNotFound
+	}
+	if err != nil {
+		return Project{}, err
+	}
+	return Project(row), nil
 }
