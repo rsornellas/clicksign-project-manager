@@ -33,7 +33,7 @@ useInfiniteScroll(sentinel, store.loadMoreResults, () => store.results)
     </p>
 
     <template v-else>
-      <ProjectGrid :projects="store.results" :highlight="term" />
+      <ProjectGrid :projects="store.results" :highlight="store.resultsTerm" />
 
       <div ref="sentinel" aria-hidden="true" />
     </template>

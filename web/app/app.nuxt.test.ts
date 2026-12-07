@@ -979,6 +979,23 @@ describe('Resultado da Busca', () => {
     expect(names(app)).toEqual(['Projeto Órion'])
   })
 
+  it('destaca o resultado na tela com o termo que o gerou até o novo chegar', async () => {
+    api.seed({ ...project, name: 'Projeto Órion' }, { ...project, name: 'Projeto Zeta' })
+    const app = await mountApp('/busca?q=orion')
+    const release = api.holdNextList()
+    const marks = () => app.findAll('article mark').map((item) => item.text())
+
+    await useRouter().push('/busca?q=zeta')
+    await flushPromises()
+
+    expect(names(app)).toEqual(['Projeto Órion'])
+    expect(marks()).toEqual(['Órion'])
+
+    release()
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Zeta']))
+    expect(marks()).toEqual(['Zeta'])
+  })
+
   it('volta para a listagem sem pedir de novo à API', async () => {
     api.seed({ ...project, name: 'Projeto Órion' })
     const app = await mountApp('/')

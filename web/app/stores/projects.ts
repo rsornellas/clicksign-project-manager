@@ -303,6 +303,7 @@ export const useProjectsStore = defineStore('projects', () => {
   return {
     search,
     results,
+    resultsTerm,
     resultsStatus,
     loadMoreResults,
     favoritesOnly,
