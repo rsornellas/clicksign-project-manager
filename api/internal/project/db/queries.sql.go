@@ -113,15 +113,17 @@ func (q *Queries) GetProject(ctx context.Context, id int64) (GetProjectRow, erro
 const listProjectsAlphabetical = `-- name: ListProjectsAlphabetical :many
 SELECT id, name, name_key, client, start_date, end_date, favorite
 FROM projects
-WHERE (name_key, id) > ($1::text COLLATE "C", $2::bigint)
+WHERE (NOT $1::bool OR favorite)
+  AND (name_key, id) > ($2::text COLLATE "C", $3::bigint)
 ORDER BY name_key, id
-LIMIT $3
+LIMIT $4
 `
 
 type ListProjectsAlphabeticalParams struct {
-	AfterNameKey string
-	AfterID      int64
-	PageLimit    int32
+	FavoritesOnly bool
+	AfterNameKey  string
+	AfterID       int64
+	PageLimit     int32
 }
 
 type ListProjectsAlphabeticalRow struct {
@@ -135,7 +137,12 @@ type ListProjectsAlphabeticalRow struct {
 }
 
 func (q *Queries) ListProjectsAlphabetical(ctx context.Context, arg ListProjectsAlphabeticalParams) ([]ListProjectsAlphabeticalRow, error) {
-	rows, err := q.db.Query(ctx, listProjectsAlphabetical, arg.AfterNameKey, arg.AfterID, arg.PageLimit)
+	rows, err := q.db.Query(ctx, listProjectsAlphabetical,
+		arg.FavoritesOnly,
+		arg.AfterNameKey,
+		arg.AfterID,
+		arg.PageLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +150,136 @@ func (q *Queries) ListProjectsAlphabetical(ctx context.Context, arg ListProjects
 	var items []ListProjectsAlphabeticalRow
 	for rows.Next() {
 		var i ListProjectsAlphabeticalRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.NameKey,
+			&i.Client,
+			&i.StartDate,
+			&i.EndDate,
+			&i.Favorite,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProjectsEnding = `-- name: ListProjectsEnding :many
+SELECT id, name, name_key, client, start_date, end_date, favorite
+FROM projects
+WHERE (NOT $1::bool OR favorite)
+  AND (end_date < $2::date, abs(end_date - $2::date), name_key, id)
+      > ($3::bool, $4::integer,
+         $5::text COLLATE "C", $6::bigint)
+ORDER BY end_date < $2::date, abs(end_date - $2::date), name_key, id
+LIMIT $7
+`
+
+type ListProjectsEndingParams struct {
+	FavoritesOnly bool
+	Today         time.Time
+	AfterEnded    bool
+	AfterDistance int32
+	AfterNameKey  string
+	AfterID       int64
+	PageLimit     int32
+}
+
+type ListProjectsEndingRow struct {
+	ID        int64
+	Name      string
+	NameKey   string
+	Client    string
+	StartDate time.Time
+	EndDate   time.Time
+	Favorite  bool
+}
+
+func (q *Queries) ListProjectsEnding(ctx context.Context, arg ListProjectsEndingParams) ([]ListProjectsEndingRow, error) {
+	rows, err := q.db.Query(ctx, listProjectsEnding,
+		arg.FavoritesOnly,
+		arg.Today,
+		arg.AfterEnded,
+		arg.AfterDistance,
+		arg.AfterNameKey,
+		arg.AfterID,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListProjectsEndingRow
+	for rows.Next() {
+		var i ListProjectsEndingRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.NameKey,
+			&i.Client,
+			&i.StartDate,
+			&i.EndDate,
+			&i.Favorite,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProjectsRecent = `-- name: ListProjectsRecent :many
+SELECT id, name, name_key, client, start_date, end_date, favorite
+FROM projects
+WHERE (NOT $1::bool OR favorite)
+  AND (start_date < $2::date
+       OR (start_date = $2::date
+           AND (name_key, id) > ($3::text COLLATE "C", $4::bigint)))
+ORDER BY start_date DESC, name_key, id
+LIMIT $5
+`
+
+type ListProjectsRecentParams struct {
+	FavoritesOnly  bool
+	AfterStartDate time.Time
+	AfterNameKey   string
+	AfterID        int64
+	PageLimit      int32
+}
+
+type ListProjectsRecentRow struct {
+	ID        int64
+	Name      string
+	NameKey   string
+	Client    string
+	StartDate time.Time
+	EndDate   time.Time
+	Favorite  bool
+}
+
+func (q *Queries) ListProjectsRecent(ctx context.Context, arg ListProjectsRecentParams) ([]ListProjectsRecentRow, error) {
+	rows, err := q.db.Query(ctx, listProjectsRecent,
+		arg.FavoritesOnly,
+		arg.AfterStartDate,
+		arg.AfterNameKey,
+		arg.AfterID,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListProjectsRecentRow
+	for rows.Next() {
+		var i ListProjectsRecentRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,

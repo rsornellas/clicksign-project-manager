@@ -60,7 +60,7 @@ func run() error {
 			HealthTimeout: 2 * time.Second,
 			FrontURL:      cfg.FrontURL,
 			Logger:        logger,
-			Projects:      project.NewHandler(project.NewService(project.NewStore(pool))),
+			Projects:      project.NewHandler(project.NewService(project.NewStore(pool), time.Now)),
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

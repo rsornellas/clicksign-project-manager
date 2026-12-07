@@ -3,6 +3,8 @@ package project
 import (
 	"context"
 	"errors"
+	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -33,12 +35,50 @@ func (s *PostgresStore) Create(ctx context.Context, p Project) (Project, error) 
 	return Project(row), nil
 }
 
-func (s *PostgresStore) ListAlphabetical(ctx context.Context, afterNameKey string, afterID int64, limit int32) ([]Project, error) {
-	rows, err := s.queries.ListProjectsAlphabetical(ctx, db.ListProjectsAlphabeticalParams{
-		AfterNameKey: afterNameKey,
-		AfterID:      afterID,
-		PageLimit:    limit,
-	})
+func (s *PostgresStore) List(ctx context.Context, q ListQuery) ([]Project, error) {
+	switch q.Sort {
+	case SortAlphabetical:
+		rows, err := s.queries.ListProjectsAlphabetical(ctx, db.ListProjectsAlphabeticalParams{
+			FavoritesOnly: q.FavoritesOnly,
+			AfterNameKey:  q.After.NameKey,
+			AfterID:       q.After.ID,
+			PageLimit:     q.Limit,
+		})
+		return toProjects(rows, err)
+	case SortRecent:
+		rows, err := s.queries.ListProjectsRecent(ctx, db.ListProjectsRecentParams{
+			FavoritesOnly:  q.FavoritesOnly,
+			AfterStartDate: q.After.StartDate,
+			AfterNameKey:   q.After.NameKey,
+			AfterID:        q.After.ID,
+			PageLimit:      q.Limit,
+		})
+		return toProjects(rows, err)
+	case SortEnding:
+		rows, err := s.queries.ListProjectsEnding(ctx, db.ListProjectsEndingParams{
+			FavoritesOnly: q.FavoritesOnly,
+			Today:         q.Today,
+			AfterEnded:    q.After.Ended,
+			AfterDistance: q.After.Distance,
+			AfterNameKey:  q.After.NameKey,
+			AfterID:       q.After.ID,
+			PageLimit:     q.Limit,
+		})
+		return toProjects(rows, err)
+	default:
+		return nil, fmt.Errorf("unknown sort %q", q.Sort)
+	}
+}
+
+func toProjects[Row ~struct {
+	ID        int64
+	Name      string
+	NameKey   string
+	Client    string
+	StartDate time.Time
+	EndDate   time.Time
+	Favorite  bool
+}](rows []Row, err error) ([]Project, error) {
 	if err != nil {
 		return nil, err
 	}

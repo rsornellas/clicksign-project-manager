@@ -40,21 +40,64 @@ type Page struct {
 
 const pageSize = 20
 
+type ListParams struct {
+	Sort          Sort
+	FavoritesOnly bool
+	Cursor        string
+}
+
+type ListQuery struct {
+	Sort          Sort
+	FavoritesOnly bool
+	Today         time.Time
+	After         ListKey
+	Limit         int32
+}
+
+type ListKey struct {
+	NameKey   string
+	ID        int64
+	StartDate time.Time
+	Ended     bool
+	Distance  int32
+}
+
+var lastDate = time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
+
+func firstKey() ListKey {
+	return ListKey{StartDate: lastDate, Distance: -1}
+}
+
+func keyAfter(c cursor, today time.Time) ListKey {
+	distance := c.EndDate.Sub(today).Hours() / 24
+	if distance < 0 {
+		distance = -distance
+	}
+	return ListKey{
+		NameKey:   c.NameKey,
+		ID:        c.ID,
+		StartDate: c.StartDate,
+		Ended:     c.EndDate.Before(today),
+		Distance:  int32(distance),
+	}
+}
+
 type Store interface {
 	Create(ctx context.Context, p Project) (Project, error)
 	Get(ctx context.Context, id int64) (Project, error)
 	Update(ctx context.Context, p Project) (Project, error)
 	Delete(ctx context.Context, id int64) error
-	ListAlphabetical(ctx context.Context, afterNameKey string, afterID int64, limit int32) ([]Project, error)
+	List(ctx context.Context, q ListQuery) ([]Project, error)
 	Count(ctx context.Context) (int64, error)
 }
 
 type Service struct {
 	store Store
+	now   func() time.Time
 }
 
-func NewService(store Store) *Service {
-	return &Service{store: store}
+func NewService(store Store, now func() time.Time) *Service {
+	return &Service{store: store, now: now}
 }
 
 func (s *Service) Create(ctx context.Context, in NewProject) (Project, error) {
@@ -118,17 +161,33 @@ func apply[T any](field *T, change Optional[T]) {
 	}
 }
 
-func (s *Service) List(ctx context.Context, rawCursor string) (Page, error) {
-	var after cursor
-	if rawCursor != "" {
-		decoded, err := decodeCursor(rawCursor)
+func (s *Service) List(ctx context.Context, params ListParams) (Page, error) {
+	sort := params.Sort
+	if sort == "" {
+		sort = SortAlphabetical
+	}
+	if !sorts[sort] {
+		return Page{}, apierror.Validation{{Field: "sort", Code: "invalid_sort", Message: "Ordenação inválida"}}
+	}
+
+	now := s.now().UTC()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	after := firstKey()
+	if params.Cursor != "" {
+		decoded, err := decodeCursor(params.Cursor, sort)
 		if err != nil {
 			return Page{}, apierror.Validation{{Field: "cursor", Code: "invalid_cursor", Message: "Cursor inválido"}}
 		}
-		after = decoded
+		after = keyAfter(decoded, today)
 	}
 
-	projects, err := s.store.ListAlphabetical(ctx, after.NameKey, after.ID, pageSize+1)
+	projects, err := s.store.List(ctx, ListQuery{
+		Sort:          sort,
+		FavoritesOnly: params.FavoritesOnly,
+		Today:         today,
+		After:         after,
+		Limit:         pageSize + 1,
+	})
 	if err != nil {
 		return Page{}, err
 	}
@@ -140,8 +199,7 @@ func (s *Service) List(ctx context.Context, rawCursor string) (Page, error) {
 	page := Page{Projects: projects, Total: total}
 	if len(projects) > pageSize {
 		page.Projects = projects[:pageSize]
-		last := page.Projects[pageSize-1]
-		next := encodeCursor(cursor{NameKey: last.NameKey, ID: last.ID})
+		next := encodeCursor(cursorAfter(sort, page.Projects[pageSize-1]))
 		page.NextCursor = &next
 	}
 	return page, nil

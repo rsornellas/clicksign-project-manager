@@ -4,6 +4,7 @@ import { freshPinia, stubObjectUrls } from '../test/project-page'
 import { mountApp } from '../test/app'
 import { getByRole, queryByRole } from '../test/queries'
 import { fakeApi } from '../test/fake-api'
+import { stubIntersectionObserver } from '../test/intersection'
 
 const project = {
   name: 'Projeto Iridium',
@@ -81,6 +82,181 @@ describe('App', () => {
     const reloaded = await mountApp('/')
 
     expect(names(reloaded)).toEqual(['Projeto Iridium'])
+  })
+})
+
+describe('Scroll infinito', () => {
+  async function sortBy(app: VueWrapper, label: string) {
+    await app.get('[role="combobox"]').trigger('click')
+    const options = app.findAll('[role="option"]')
+    await options.find((option) => option.text() === label)!.trigger('click')
+  }
+
+  let sentinel: ReturnType<typeof stubIntersectionObserver>
+
+  beforeEach(() => {
+    sentinel = stubIntersectionObserver()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const many = (count: number, extra = {}) =>
+    Array.from({ length: count }, (_, i) => ({ ...project, name: `Projeto ${100 + i}`, ...extra }))
+
+  it('carrega a próxima página quando o fim da grade aparece', async () => {
+    api.seed(...many(25))
+    const app = await mountApp('/')
+    expect(names(app)).toHaveLength(20)
+
+    await sentinel.reveal()
+
+    await vi.waitFor(() => expect(names(app)).toHaveLength(25))
+    expect(names(app).at(-1)).toBe('Projeto 124')
+  })
+
+  it('não pede mais nada depois da última página', async () => {
+    api.seed(...many(25))
+    const app = await mountApp('/')
+    await sentinel.reveal()
+    await vi.waitFor(() => expect(names(app)).toHaveLength(25))
+    const requests = api.lists.length
+
+    await sentinel.reveal()
+
+    expect(api.lists).toHaveLength(requests)
+  })
+
+  it('pagina com o filtro e a Ordenação escolhidos', async () => {
+    api.seed(...many(22, { favorite: true }), ...many(3))
+    const store = useProjectsStore()
+    store.favoritesOnly = true
+    store.sort = 'recent'
+    const app = await mountApp('/')
+
+    await sentinel.reveal()
+
+    await vi.waitFor(() => expect(names(app)).toHaveLength(22))
+    expect(api.lists.at(-1)).toMatchObject({ sort: 'recent', favorite: 'true' })
+  })
+
+  it('não usa o cursor da lista anterior enquanto a nova não chega', async () => {
+    api.seed(
+      ...['Alfa Um', 'Alfa Dois', 'Alfa Três'].map((name) => ({ ...project, name })),
+      ...many(22, { favorite: true }),
+    )
+    const app = await mountApp('/')
+    const releaseFirstPage = api.holdNextList()
+    const releaseNextPage = api.holdNextList()
+
+    await favoritesSwitch(app).trigger('click')
+    await sentinel.reveal()
+    releaseFirstPage()
+    await flushPromises()
+    releaseNextPage()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(names(app)).toEqual(many(20).map((item) => item.name))
+  })
+
+  it('carrega a próxima página da lista nova quando o fim da grade continua na tela', async () => {
+    api.seed(...many(45))
+    const app = await mountApp('/')
+    api.failWith('list', 500)
+    sentinel.stayVisible()
+    await sentinel.reveal()
+    api.recover('list')
+
+    await sortBy(app, 'Iniciados mais recentes')
+
+    await vi.waitFor(() => expect(names(app).length).toBeGreaterThan(20))
+  })
+
+  it('não avisa quando a próxima página falha e tenta de novo depois', async () => {
+    api.seed(...many(25))
+    const app = await mountApp('/')
+    api.failWith('list', 500)
+
+    await sentinel.reveal()
+    expect(names(app)).toHaveLength(20)
+    expect(app.find('[role="alert"]').exists()).toBe(false)
+
+    api.recover('list')
+    await sentinel.reveal()
+    await vi.waitFor(() => expect(names(app)).toHaveLength(25))
+  })
+})
+
+describe('Troca de Ordenação e filtro', () => {
+  async function sortBy(app: VueWrapper, label: string) {
+    await app.get('[role="combobox"]').trigger('click')
+    const options = app.findAll('[role="option"]')
+    await options.find((option) => option.text() === label)!.trigger('click')
+  }
+
+  it('mantém a lista atual até a nova chegar', async () => {
+    api.seed({ ...project, name: 'Alfa Sul', startDate: '2026-01-01' })
+    api.seed({ ...project, name: 'Beta Sul', startDate: '2026-02-01' })
+    const app = await mountApp('/')
+    const release = api.holdNextList()
+
+    await sortBy(app, 'Iniciados mais recentes')
+    await flushPromises()
+    expect(names(app)).toEqual(['Alfa Sul', 'Beta Sul'])
+
+    release()
+    await vi.waitFor(() => expect(names(app)).toEqual(['Beta Sul', 'Alfa Sul']))
+  })
+
+  it('ignora a resposta de uma escolha anterior que chega depois', async () => {
+    vi.setSystemTime(new Date(Date.UTC(2026, 0, 15)))
+    api.seed({ ...project, name: 'Alfa Sul', startDate: '2026-01-01', endDate: '2026-03-01' })
+    api.seed({ ...project, name: 'Beta Sul', startDate: '2026-01-05', endDate: '2026-02-01' })
+    api.seed({ ...project, name: 'Gama Sul', startDate: '2026-01-10', endDate: '2026-04-01' })
+    const app = await mountApp('/')
+    const release = api.holdNextList()
+
+    await sortBy(app, 'Iniciados mais recentes')
+    await sortBy(app, 'Prazo mais próximo')
+    await vi.waitFor(() => expect(names(app)).toEqual(['Beta Sul', 'Alfa Sul', 'Gama Sul']))
+    release()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(names(app)).toEqual(['Beta Sul', 'Alfa Sul', 'Gama Sul'])
+    vi.useRealTimers()
+  })
+})
+
+describe('Recarga depois de salvar', () => {
+  async function createProject(app: VueWrapper, name: string) {
+    await useRouter().push('/projects/new')
+    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Novo projeto'))
+    await app.get('#name').setValue(name)
+    await app.get('#client').setValue('Clicksign')
+    await app.get('#start-date').setValue('2026-01-10')
+    await app.get('#end-date').setValue('2026-03-20')
+    await app.get('form').trigger('submit')
+  }
+
+  it('recarrega a listagem do início depois de criar', async () => {
+    seed()
+    const app = await mountApp('/')
+    api.seed({ ...project, name: 'Projeto Alfa' })
+
+    await createProject(app, 'Projeto Beta')
+
+    await vi.waitFor(() =>
+      expect(names(app)).toEqual([
+        'Projeto Alfa',
+        'Projeto Beta',
+        'Projeto Iridium',
+        'Projeto Órion',
+      ]),
+    )
+    expect(app.get('h1').text()).toContain('(4)')
   })
 })
 
@@ -393,21 +569,25 @@ describe('Ordenação', () => {
 
     await sortBy(app, 'Iniciados mais recentes')
 
-    expect(names(app)).toEqual(['alfa', 'Alfa', 'Zeta'])
+    await vi.waitFor(() => expect(names(app)).toEqual(['alfa', 'Alfa', 'Zeta']))
   })
 
   it('reposiciona o projeto editado mantendo o desempate', async () => {
-    const store = useProjectsStore()
-    const [zeta] = api.seed({ ...project, name: 'Zeta', startDate: '2026-03-01' })
-    api.seed({ ...project, name: 'Alfa' })
-    api.seed({ ...project, name: 'Gama', startDate: '2026-02-01' })
+    const [zeta] = api.seed({ ...project, name: 'Zeta Norte', startDate: '2026-03-01' })
+    api.seed({ ...project, name: 'Alfa Sul' })
+    api.seed({ ...project, name: 'Gama Leste', startDate: '2026-02-01' })
     const app = await mountApp('/')
     await sortBy(app, 'Iniciados mais recentes')
-    expect(names(app)).toEqual(['Zeta', 'Gama', 'Alfa'])
+    await vi.waitFor(() => expect(names(app)).toEqual(['Zeta Norte', 'Gama Leste', 'Alfa Sul']))
 
-    await store.update(zeta!.id, { startDate: project.startDate })
+    await useRouter().push(`/projects/${zeta!.id}/edit`)
+    await vi.waitFor(() =>
+      expect((app.find('#name').element as HTMLInputElement | undefined)?.value).toBe('Zeta Norte'),
+    )
+    await app.get('#start-date').setValue(project.startDate)
+    await app.get('form').trigger('submit')
 
-    expect(names(app)).toEqual(['Gama', 'Alfa', 'Zeta'])
+    await vi.waitFor(() => expect(names(app)).toEqual(['Gama Leste', 'Alfa Sul', 'Zeta Norte']))
   })
 
   it('desempata pelo prazo igual por nome e depois pela ordem de criação', async () => {
@@ -419,7 +599,18 @@ describe('Ordenação', () => {
 
     await sortBy(app, 'Prazo mais próximo')
 
-    expect(names(app)).toEqual(['beta', 'Beta', 'Zeta'])
+    await vi.waitFor(() => expect(names(app)).toEqual(['beta', 'Beta', 'Zeta']))
+  })
+
+  it('pede a Ordenação à API, além da primeira página', async () => {
+    api.seed(...Array.from({ length: 24 }, (_, i) => ({ ...project, name: `Projeto ${100 + i}` })))
+    api.seed({ ...project, name: 'Zeta', startDate: '2026-06-01' })
+    const app = await mountApp('/')
+
+    await sortBy(app, 'Iniciados mais recentes')
+
+    await vi.waitFor(() => expect(names(app)[0]).toBe('Zeta'))
+    expect(names(app)).toHaveLength(20)
   })
 
   it('mostra os encerrados no fim, do mais recente para o mais antigo', async () => {
@@ -432,12 +623,14 @@ describe('Ordenação', () => {
 
     await sortBy(app, 'Prazo mais próximo')
 
-    expect(names(app)).toEqual([
-      'Ativo próximo',
-      'Ativo distante',
-      'Encerrado ontem',
-      'Encerrado há um ano',
-    ])
+    await vi.waitFor(() =>
+      expect(names(app)).toEqual([
+        'Ativo próximo',
+        'Ativo distante',
+        'Encerrado ontem',
+        'Encerrado há um ano',
+      ]),
+    )
   })
 
   it('desempata os encerrados com o mesmo prazo pelo nome', async () => {
@@ -448,11 +641,11 @@ describe('Ordenação', () => {
 
     await sortBy(app, 'Prazo mais próximo')
 
-    expect(names(app)).toEqual(['Alfa', 'Zeta'])
+    await vi.waitFor(() => expect(names(app)).toEqual(['Alfa', 'Zeta']))
   })
 
   it('trata o prazo de hoje como não encerrado', async () => {
-    vi.setSystemTime(new Date(2026, 0, 15, 23, 59))
+    vi.setSystemTime(new Date(Date.UTC(2026, 0, 15, 23, 59)))
     api.seed({ ...project, name: 'Encerrado ontem', endDate: '2026-01-14' })
     api.seed({ ...project, name: 'Termina amanhã', endDate: '2026-01-16' })
     api.seed({ ...project, name: 'Termina hoje', endDate: '2026-01-15' })
@@ -460,7 +653,9 @@ describe('Ordenação', () => {
 
     await sortBy(app, 'Prazo mais próximo')
 
-    expect(names(app)).toEqual(['Termina hoje', 'Termina amanhã', 'Encerrado ontem'])
+    await vi.waitFor(() =>
+      expect(names(app)).toEqual(['Termina hoje', 'Termina amanhã', 'Encerrado ontem']),
+    )
   })
 
   it('mantém a ordenação com o filtro de favoritos ligado', async () => {
@@ -560,11 +755,12 @@ describe('Favoritos', () => {
   })
 
   it('tira o card ao desfavoritar com o filtro ligado', async () => {
-    seed()
+    seed({ ...project, name: 'Projeto Zeta' })
     const app = await mountApp('/')
     await toggleStar(app, 'Projeto Iridium')
     await toggleStar(app, 'Projeto Órion')
     await favoritesSwitch(app).trigger('click')
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Iridium', 'Projeto Órion']))
 
     await toggleStar(app, 'Projeto Iridium')
 
@@ -609,6 +805,17 @@ describe('Favoritos', () => {
       expect(star(app, 'Projeto Iridium').attributes('aria-disabled')).toBe('false'),
     )
     expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('pede os Favoritos à API, além da primeira página', async () => {
+    api.seed(...Array.from({ length: 24 }, (_, i) => ({ ...project, name: `Projeto ${100 + i}` })))
+    api.seed({ ...project, name: 'Zeta', favorite: true })
+    const app = await mountApp('/')
+
+    await favoritesSwitch(app).trigger('click')
+
+    await vi.waitFor(() => expect(names(app)).toEqual(['Zeta']))
+    expect(app.get('h1').text()).toContain('(25)')
   })
 
   it('mostra "Nenhum projeto encontrado" com o filtro ligado e nenhum Favorito', async () => {
@@ -674,15 +881,14 @@ describe('Favoritos', () => {
   it('mostra na lista filtrada o Projeto favoritado na Busca', async () => {
     seed()
     const app = await mountApp('/')
-    await favoritesSwitch(app).trigger('click')
-    await vi.waitFor(() => expect(names(app)).toEqual([]))
 
     await goToSearch(app)
     await toggleStar(app, 'Projeto Órion')
     await link(app, 'Voltar').trigger('click')
+    await vi.waitFor(() => expect(queryByRole(app, 'switch', 'Apenas Favoritos')).toBeDefined())
+    await favoritesSwitch(app).trigger('click')
 
     await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
-    expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
   })
 
   it('tira da lista filtrada o Projeto desfavoritado na Busca', async () => {

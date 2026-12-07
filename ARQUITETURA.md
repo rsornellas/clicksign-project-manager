@@ -47,6 +47,7 @@ API
 
 - Listagem paginada por cursor, não por offset: criar ou remover no meio da rolagem não pula nem repete itens. Filtro, busca e ordenação ficam no servidor só porque há paginação (`API-01`, `API-02`).
 - Cursor opaco e resposta `{ data, meta: { total, next_cursor } }` (`API-03`, `API-04`).
+- O cursor carrega a Ordenação que o gerou, e o "hoje" vem de um relógio injetado em UTC (`API-59`, `API-60`).
 - Ordem alfabética por `name_key` normalizado, a mesma regra do front. "Próximos da finalização" usa uma chave calculada para caber num cursor só (`API-05`, `API-06`).
 - Toda request passa por handler → service → store. O SQL fica só no store, e o service depende de uma interface (`API-13`, `API-18`).
 - Rotas no `net/http` puro, com middlewares próprios para request id, log e CORS. Driver `pgx/v5` (`API-42`, `API-43`).
