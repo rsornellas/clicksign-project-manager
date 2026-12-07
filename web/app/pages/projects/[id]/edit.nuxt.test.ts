@@ -38,6 +38,13 @@ async function fromListing(extra: { favorite?: boolean; coverUrl?: string } = {}
   return { store, id }
 }
 
+async function reloaded(id: number) {
+  pinia = freshPinia()
+  const store = useProjectsStore()
+  await store.load()
+  return store.find(id)?.coverUrl
+}
+
 function mountPage(id: number) {
   return mountSuspended(EditProjectPage, {
     route: `/projects/${id}/edit`,
@@ -185,32 +192,19 @@ describe('Editar projeto', () => {
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
-  it('mostra a capa atual e a mantém ao salvar sem mexer nela', async () => {
+  it('mostra a capa atual e a mantém ao salvar sem mexer nela, mesmo depois de recarregar', async () => {
     const { store, id } = await fromListing({ coverUrl: 'https://capa' })
     const page = await mountPage(id)
 
     expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('https://capa')
 
     await submit(page)
+    expect(api.uploads).toBe(0)
     expect(store.find(id)?.coverUrl).toBe('https://capa')
+    expect(await reloaded(id)).toBe('https://capa')
   })
 
-  it('mostra a capa escolhida antes no navegador e deixa remover', async () => {
-    const { store, id } = await fromListing()
-    await store.update(id, {
-      ...project,
-      cover: new File(['capa'], 'capa.png', { type: 'image/png' }),
-    })
-    const page = await mountPage(id)
-
-    expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:capa')
-
-    await page.get('button[aria-label="Remover capa"]').trigger('click')
-    await submit(page)
-    expect(store.find(id)?.coverUrl).toBeUndefined()
-  })
-
-  it('remove a capa', async () => {
+  it('tira a capa e o projeto continua sem capa depois de recarregar', async () => {
     const { store, id } = await fromListing({ coverUrl: 'https://capa' })
     const page = await mountPage(id)
 
@@ -218,11 +212,33 @@ describe('Editar projeto', () => {
     expect(page.find('img[alt="Capa do projeto"]').exists()).toBe(false)
 
     await submit(page)
+    expect(api.uploads).toBe(0)
     expect(store.find(id)?.coverUrl).toBeUndefined()
     expect(navigateTo).toHaveBeenCalledWith('/')
+    expect(await reloaded(id)).toBeUndefined()
   })
 
-  it('troca a capa por outra', async () => {
+  it('reaproveita a capa já enviada quando a API recusa outro campo', async () => {
+    const { id } = await fromListing({ coverUrl: 'https://capa' })
+    api.failWith('update', 422, {
+      errors: [{ field: 'name', code: 'two_words', message: 'Nome recusado' }],
+    })
+    const page = await mountPage(id)
+    await page.get('button[aria-label="Remover capa"]').trigger('click')
+    await chooseCover(page, new File(['nova'], 'nova.png', { type: 'image/png' }))
+    await submit(page)
+    expect(page.get('#name-error').text()).toBe('Nome recusado')
+
+    api.recover('update')
+    await page.get('#name').setValue('Projeto Iridium Novo')
+    await submit(page)
+
+    expect(navigateTo).toHaveBeenCalledWith('/')
+    expect(api.uploads).toBe(1)
+    expect(api.projects).toMatchObject([{ cover_key: 'uploads/1' }])
+  })
+
+  it('troca a capa por outra e a nova continua depois de recarregar', async () => {
     const { store, id } = await fromListing({ coverUrl: 'https://capa' })
     const page = await mountPage(id)
     vi.mocked(URL.createObjectURL).mockReturnValue('blob:nova')
@@ -232,7 +248,11 @@ describe('Editar projeto', () => {
     expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:nova')
 
     await submit(page)
-    expect(store.find(id)?.coverUrl).toBe('blob:nova')
+    expect(api.covers).toEqual([
+      { key: 'uploads/1', contentType: 'image/jpeg', filename: 'nova.jpg' },
+    ])
+    expect(store.find(id)?.coverUrl).toBe('https://s3.test/uploads/1')
     expect(navigateTo).toHaveBeenCalledWith('/')
+    expect(await reloaded(id)).toBe('https://s3.test/uploads/1')
   })
 })
