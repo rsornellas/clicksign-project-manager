@@ -64,9 +64,10 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-24` · decidida — Como a API antiga ainda roda depois da migration, toda migration precisa funcionar com o código antigo. Renomear ou remover coluna vira duas etapas: primeiro cria a nova, depois de um deploy apaga a antiga (expand/contract).
 - `API-44` · implementada — O id do Projeto é `bigint GENERATED ALWAYS AS IDENTITY` e vai como número no JSON, igual ao `id: number` do front. O desempate por ordem de criação precisa de um id crescente, o que um UUID aleatório não dá. Sem autenticação (`OPS-13`), o id ser fácil de adivinhar não muda nada. (`api/migrations/000001_create_projects.up.sql`)
 - `API-45` · implementada — O `name_key` usa `COLLATE "C"`, ordem por byte. Com a collation padrão, o Postgres do compose, o do CI e o Neon podem ordenar diferente, e a comparação de tupla do cursor passaria no teste e pularia item no ar. Como o `name_key` já vem sem acento e em minúsculas, a ordem por byte basta. (`api/migrations/000001_create_projects.up.sql`)
-- `API-46` · implementada — Além do contrato, a tabela tem só `created_at`, para investigar incidente. `updated_at` entra com o `PATCH` se fizer falta; coluna nova é barata (`API-24`). (`api/migrations/000001_create_projects.up.sql`)
+- `API-46` · implementada — Além do contrato, a tabela tem só `created_at`, para investigar incidente. O `updated_at` entra com o `PATCH` (`API-53`). (`api/migrations/000001_create_projects.up.sql`)
 - `API-47` · implementada — A normalização do nome é a mesma do `fold` do front: por caractere, decompõe (NFD), fica com o primeiro caractere e põe em minúscula. Usa o `golang.org/x/text`, mantido pelo time do Go. A API também tira os espaços das pontas de nome e cliente antes de validar e gravar. (`api/internal/project/name.go`, `api/internal/project/validation.go`)
 - `API-48` · implementada — Cada índice entra na mesma migration da query que o usa. O 03 cria só `(name_key, id)`; os das outras Ordenações vêm com elas. (`api/migrations/000001_create_projects.up.sql`)
+- `API-53` · decidida — O `updated_at` entra numa migration nova, com `NOT NULL DEFAULT now()`, e o `PATCH` grava `now()`. A coluna nova funciona com o código antigo no ar (`API-24`). Não vai no JSON. Serve para investigar incidente e deixa pronto o lock otimista (`API-52`).
 
 ### Erros e validação
 
@@ -80,6 +81,9 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 ### Favoritar e remover
 
 - `API-28` · decidida — Favoritar usa o próprio `PATCH /projects/:id`, sem rota extra.
+- `API-52` · decidida — O `PATCH` lê o Projeto, junta os campos enviados, valida o Projeto inteiro e grava, sem trava. Duas edições ao mesmo tempo ficam com a última (last write wins), e uma pode apagar a outra. Aceito porque não tem login (`OPS-13`) e a janela é de milissegundos. A evolução é o lock otimista: o cliente devolve o `updated_at` que leu e a API responde 409 se ele mudou.
+- `API-54` · decidida — O `PATCH` segue o JSON Merge Patch (RFC 7396): campo ausente não muda, `null` apaga. Como todo campo é obrigatório, `null` dá 422 com o mesmo código do valor vazio (`favorite` dá `required`). `{}` responde 200 sem gravar. É a mesma regra do `cover_key: null`, que remove a Capa no ticket 10.
+- `API-55` · decidida — Id que não é número na rota dá 404, não 400: para quem chama, esse Projeto não existe.
 - `API-29` · decidida — Remover apaga de vez. O modal de confirmação já protege contra engano.
 
 ### Capa
@@ -118,6 +122,9 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `FRT-103` · implementada — O aviso de falha ao salvar (`API-41`) diz "Não foi possível salvar o projeto. Tente novamente.". (`web/app/components/ProjectForm.vue`)
 - `FRT-104` · implementada — O endereço da API vem de `runtimeConfig.public.apiUrl` (`NUXT_PUBLIC_API_URL`, padrão `http://localhost:8080`). O store usa o `$fetch` do Nuxt e converte snake_case e camelCase; nenhum componente conhece o formato da API (`FRT-08`). (`web/app/stores/projects.ts`)
 - `FRT-105` · implementada — O botão Salvar fica desabilitado enquanto a API não responde. Com a API de verdade, dois cliques seguidos criariam dois Projetos. O Figma não desenha esse estado. (`web/app/components/ProjectForm.vue`)
+- `FRT-106` · decidida — A edição sempre busca o Projeto na API (`GET /projects/:id`), vindo da listagem ou depois de um F5. Um caminho só e o dado sempre fresco, ao custo de uma request por edição. A listagem fica na tela até a resposta chegar, sem estado de carregando, que o Figma não desenha.
+- `FRT-107` · decidida — A estrela espera a API para mudar. Enquanto espera, fica com `aria-disabled` e ignora clique, para um clique duplo não desfazer o Favorito. Não uso `disabled` porque o navegador tiraria o foco do botão. A UI otimista continua fora (`API-37`).
+- `FRT-108` · decidida — Falhas que o Figma não desenha: se a edição não consegue buscar o Projeto (404, rede ou 500), volta para a listagem. Se o salvar dá 404, o Projeto sai do store e a tela volta para a listagem. Se a estrela falha, fica como estava, sem aviso; o `aria-pressed` igual é o sinal.
 - `FRT-10` · implementada — A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 - `FRT-11` · implementada — A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu. (`web/nuxt.config.ts`)
 
