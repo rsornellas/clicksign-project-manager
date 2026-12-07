@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/rsornellas/clicksign-project-manager/api/internal/apierror"
@@ -28,7 +30,11 @@ func (s *PostgresStore) Create(ctx context.Context, p Project) (Project, error) 
 		Client:    p.Client,
 		StartDate: p.StartDate,
 		EndDate:   p.EndDate,
+		CoverKey:  p.CoverKey,
 	})
+	if isCoverConflict(err) {
+		return Project{}, ErrCoverInUse
+	}
 	if err != nil {
 		return Project{}, err
 	}
@@ -87,6 +93,7 @@ func toProjects[Row ~struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }](rows []Row, err error) ([]Project, error) {
 	if err != nil {
 		return nil, err
@@ -114,7 +121,15 @@ func (s *PostgresStore) Get(ctx context.Context, id int64) (Project, error) {
 }
 
 func (s *PostgresStore) Update(ctx context.Context, p Project) (Project, error) {
-	row, err := s.queries.UpdateProject(ctx, db.UpdateProjectParams(p))
+	row, err := s.queries.UpdateProject(ctx, db.UpdateProjectParams{
+		ID:        p.ID,
+		Name:      p.Name,
+		NameKey:   p.NameKey,
+		Client:    p.Client,
+		StartDate: p.StartDate,
+		EndDate:   p.EndDate,
+		Favorite:  p.Favorite,
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Project{}, apierror.ErrNotFound
 	}
@@ -130,4 +145,15 @@ func (s *PostgresStore) Delete(ctx context.Context, id int64) error {
 		return apierror.ErrNotFound
 	}
 	return err
+}
+
+func (s *PostgresStore) CoverInUse(ctx context.Context, key string) (bool, error) {
+	return s.queries.CoverInUse(ctx, &key)
+}
+
+func isCoverConflict(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) &&
+		pgErr.Code == pgerrcode.UniqueViolation &&
+		pgErr.ConstraintName == "projects_cover_key_key"
 }

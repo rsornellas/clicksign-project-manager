@@ -11,3 +11,7 @@ sql:
         overrides:
           - db_type: date
             go_type: time.Time
+          - column: projects.cover_key
+            go_type:
+              type: string
+              pointer: true
