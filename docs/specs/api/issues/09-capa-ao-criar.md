@@ -14,5 +14,5 @@
 - [x] Compose: serviço de uma execução só cria o bucket local e aplica o CORS (`OPS-63`).
 - [x] Terraform: bucket das Capas privado, com Block Public Access, CORS para o front e lifecycle que apaga `uploads/` depois de 1 dia. A role do Lambda acessa só esse bucket.
 - [x] Front: ao criar com Capa, primeiro o upload direto ao S3, depois o Projeto com a `cover_key`. Os erros de Capa aparecem no campo da Capa.
-- [ ] Verificado no ar: criar um Projeto com Capa pela URL pública e ver a imagem depois do F5.
+- [x] Verificado no ar: criar um Projeto com Capa pela URL pública e ver a imagem depois do F5.
 - [x] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
