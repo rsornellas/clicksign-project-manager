@@ -57,7 +57,7 @@ API
 - `name_key` com `COLLATE "C"`, para o cursor ordenar igual no compose, no CI e no Neon (`API-45`). Código do sqlc commitado e conferido no CI (`OPS-59`). Os testes migram o banco com o golang-migrate como biblioteca (`OPS-58`).
 - Erros: 400/404/422/500. O 422 traz `{ field, code, message }` (`API-25`, `API-26`). Validação em três portas: handler, service e constraint (`API-27`).
 - `PATCH` no formato JSON Merge Patch: campo ausente não muda, `null` apaga. Confere só os campos enviados e grava sem trava, ficando a última gravação; a coluna `updated_at` deixa pronto o lock otimista (`API-52`, `API-53`, `API-54`, `API-56`).
-- Capa por URL pré-assinada, porque o Lambda limita a request a 6 MB. A API só aceita chaves que ela gerou e confere existência, tamanho e assinatura do arquivo. O front pede o endereço em `POST /uploads`, e o bucket privado, com CORS e lifecycle, vem do Terraform. O lifecycle limpa as imagens abandonadas (`API-31`, `API-34`, `API-36`, `API-74`, `OPS-62`).
+- Capa por URL pré-assinada, porque o Lambda limita a request a 6 MB. A API só aceita chaves que ela gerou e confere existência, tamanho e assinatura do arquivo. O front pede o endereço em `POST /uploads`, e o bucket privado, com CORS e lifecycle, vem do Terraform. O lifecycle limpa as imagens abandonadas (`API-31`, `API-34`, `API-36`, `API-74`, `OPS-62`). Trocar ou tirar a Capa, e remover o Projeto, apaga a Capa antiga do S3 depois do banco gravar; se o S3 falhar, fica só no log (`API-83` a `API-87`).
 
 Operação
 

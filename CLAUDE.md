@@ -1,7 +1,7 @@
 # Gestor de projetos
 
 Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
-`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, no AWS Lambda; cria, lista (três Ordenações, Filtro de Favoritos e paginação por cursor), busca por nome, edita, favorita e remove Projetos, e recebe a Capa ao criar (troca e remoção da Capa vêm no próximo ticket). `infra/`: Terraform.
+`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, no AWS Lambda; cria, lista (três Ordenações, Filtro de Favoritos e paginação por cursor), busca por nome, edita, favorita e remove Projetos, e recebe, troca e tira a Capa, apagando do S3 a que sai. `infra/`: Terraform.
 
 ## Comandos
 
@@ -31,7 +31,7 @@ A IA implementa. O autor define a estrutura e decide: antes de virar spec, cada 
 - TDD em toda feature e bugfix: teste vermelho antes do código.
 - Testes no nível mais alto: página montada pela rota com o store real. Componente não ganha teste isolado se a página cobre.
 - O front fala com os dados só pelas actions do store Pinia de projetos. Ao ligar a API, só o store muda.
-- Use os termos do `GLOSSARY.md` (Projeto, Capa, Favorito, Remoção).
+- Use os termos do `GLOSSARY.md` (Projeto, Capa, Tirar a Capa, Favorito, Remoção).
 - Commits em Conventional Commits com escopo: `feat(web):`, `feat(api):`, `test(web):`, `docs:`. Uma branch por mudança (`feat/<slug>`, `docs/<slug>`) e PR para a `main`.
 
 ## Limites
