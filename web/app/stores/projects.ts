@@ -45,12 +45,6 @@ export class ProjectSaveError extends Error {
 
 export class ProjectNotFoundError extends Error {}
 
-export class ProjectRemoveError extends Error {
-  constructor() {
-    super('Não foi possível remover o projeto')
-  }
-}
-
 function fromApi(project: ApiProject): Project {
   return {
     id: project.id,
@@ -64,6 +58,8 @@ function fromApi(project: ApiProject): Project {
 }
 
 type ApiFailure = { status?: number; data?: { errors?: ApiFieldError[] } }
+
+const isNotFound = (error: unknown) => (error as ApiFailure)?.status === 404
 
 function toSaveError(error: unknown) {
   const { status, data } = (error ?? {}) as ApiFailure
@@ -205,7 +201,7 @@ export const useProjectsStore = defineStore('projects', () => {
         },
       })
     } catch (error) {
-      if ((error as ApiFailure)?.status === 404) {
+      if (isNotFound(error)) {
         discard(id)
         throw new ProjectNotFoundError()
       }
@@ -242,7 +238,7 @@ export const useProjectsStore = defineStore('projects', () => {
     try {
       await api()(`/projects/${id}`, { method: 'DELETE' })
     } catch (error) {
-      if ((error as ApiFailure)?.status !== 404) throw new ProjectRemoveError()
+      if (!isNotFound(error)) throw error
     }
     discard(id)
   }

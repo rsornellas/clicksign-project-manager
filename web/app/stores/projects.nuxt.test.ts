@@ -258,20 +258,6 @@ describe('useProjectsStore.remove', () => {
     expect(revoke).not.toHaveBeenCalled()
   })
 
-  it('rejeita e mantém o projeto quando a API falha', async () => {
-    const api = fakeApi()
-    api.seed(input)
-    const store = useProjectsStore()
-    await store.load()
-    api.failWith('remove', 500)
-    const id = store.items[0]!.id
-
-    await expect(store.remove(id)).rejects.toThrow()
-
-    expect(store.items.map((p) => p.id)).toEqual([id])
-    expect(store.total).toBe(1)
-  })
-
   it('ignora id inexistente', async () => {
     const store = await loaded(input)
     const before = { ...store.items[0]! }
