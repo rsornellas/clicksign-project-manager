@@ -299,6 +299,65 @@ func (q *Queries) ListProjectsRecent(ctx context.Context, arg ListProjectsRecent
 	return items, nil
 }
 
+const searchProjects = `-- name: SearchProjects :many
+SELECT id, name, name_key, client, start_date, end_date, favorite
+FROM projects
+WHERE strpos(name_key, $1::text) > 0
+  AND (name_key, id) > ($2::text COLLATE "C", $3::bigint)
+ORDER BY name_key, id
+LIMIT $4
+`
+
+type SearchProjectsParams struct {
+	Term         string
+	AfterNameKey string
+	AfterID      int64
+	PageLimit    int32
+}
+
+type SearchProjectsRow struct {
+	ID        int64
+	Name      string
+	NameKey   string
+	Client    string
+	StartDate time.Time
+	EndDate   time.Time
+	Favorite  bool
+}
+
+func (q *Queries) SearchProjects(ctx context.Context, arg SearchProjectsParams) ([]SearchProjectsRow, error) {
+	rows, err := q.db.Query(ctx, searchProjects,
+		arg.Term,
+		arg.AfterNameKey,
+		arg.AfterID,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchProjectsRow
+	for rows.Next() {
+		var i SearchProjectsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.NameKey,
+			&i.Client,
+			&i.StartDate,
+			&i.EndDate,
+			&i.Favorite,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateProject = `-- name: UpdateProject :one
 UPDATE projects
 SET name = $2, name_key = $3, client = $4, start_date = $5, end_date = $6, favorite = $7, updated_at = now()

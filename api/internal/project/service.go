@@ -2,7 +2,9 @@ package project
 
 import (
 	"context"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/rsornellas/clicksign-project-manager/api/internal/apierror"
 )
@@ -40,15 +42,19 @@ type Page struct {
 
 const pageSize = 20
 
+const minTermLength = 3
+
 type ListParams struct {
 	Sort          Sort
 	FavoritesOnly bool
+	Term          string
 	Cursor        string
 }
 
 type ListQuery struct {
 	Sort          Sort
 	FavoritesOnly bool
+	Term          string
 	Today         time.Time
 	After         ListKey
 	Limit         int32
@@ -162,10 +168,15 @@ func apply[T any](field *T, change Optional[T]) {
 }
 
 func (s *Service) List(ctx context.Context, params ListParams) (Page, error) {
+	term := NameKey(strings.TrimSpace(params.Term))
+	if term != "" && utf8.RuneCountInString(term) < minTermLength {
+		return Page{}, apierror.Validation{{Field: "q", Code: "too_short", Message: "Digite ao menos 3 caracteres"}}
+	}
 	sort := params.Sort
-	if sort == "" {
+	if sort == "" || term != "" {
 		sort = SortAlphabetical
 	}
+	favoritesOnly := params.FavoritesOnly && term == ""
 	if !sorts[sort] {
 		return Page{}, apierror.Validation{{Field: "sort", Code: "invalid_sort", Message: "Ordenação inválida"}}
 	}
@@ -174,7 +185,7 @@ func (s *Service) List(ctx context.Context, params ListParams) (Page, error) {
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	after := firstKey()
 	if params.Cursor != "" {
-		decoded, err := decodeCursor(params.Cursor, sort)
+		decoded, err := decodeCursor(params.Cursor, sort, term)
 		if err != nil {
 			return Page{}, apierror.Validation{{Field: "cursor", Code: "invalid_cursor", Message: "Cursor inválido"}}
 		}
@@ -183,7 +194,8 @@ func (s *Service) List(ctx context.Context, params ListParams) (Page, error) {
 
 	projects, err := s.store.List(ctx, ListQuery{
 		Sort:          sort,
-		FavoritesOnly: params.FavoritesOnly,
+		FavoritesOnly: favoritesOnly,
+		Term:          term,
 		Today:         today,
 		After:         after,
 		Limit:         pageSize + 1,
@@ -199,7 +211,7 @@ func (s *Service) List(ctx context.Context, params ListParams) (Page, error) {
 	page := Page{Projects: projects, Total: total}
 	if len(projects) > pageSize {
 		page.Projects = projects[:pageSize]
-		next := encodeCursor(cursorAfter(sort, page.Projects[pageSize-1]))
+		next := encodeCursor(cursorAfter(sort, term, page.Projects[pageSize-1]))
 		page.NextCursor = &next
 	}
 	return page, nil
