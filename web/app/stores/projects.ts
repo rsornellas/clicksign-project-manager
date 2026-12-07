@@ -35,7 +35,10 @@ const apiFields: Record<string, ProjectField> = {
 }
 
 export class ProjectSaveError extends Error {
-  constructor(readonly fields: Partial<Record<ProjectField, string>> = {}) {
+  constructor(
+    readonly fields: Partial<Record<ProjectField, string>> = {},
+    readonly general = true,
+  ) {
     super('Não foi possível salvar o projeto')
   }
 }
@@ -59,11 +62,13 @@ function toSaveError(error: unknown) {
   if (status !== 422) return new ProjectSaveError()
 
   const fields: Partial<Record<ProjectField, string>> = {}
+  let general = false
   for (const item of data?.errors ?? []) {
     const field = apiFields[item.field]
     if (field) fields[field] ??= item.message
+    else general = true
   }
-  return new ProjectSaveError(fields)
+  return new ProjectSaveError(fields, general || !Object.keys(fields).length)
 }
 
 function today() {

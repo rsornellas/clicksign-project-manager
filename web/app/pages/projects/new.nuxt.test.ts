@@ -121,4 +121,51 @@ describe('Novo projeto', () => {
     expect((page.get('#name').element as HTMLInputElement).value).toBe('Projeto Iridium')
     expect(navigateTo).not.toHaveBeenCalled()
   })
+
+  it('tira o erro da API das duas datas quando uma delas muda', async () => {
+    api.failWith('POST', 422, {
+      errors: [{ field: 'end_date', code: 'before_start', message: 'Data final recusada' }],
+    })
+    const page = await mountPage()
+
+    await fillAndSubmit(page)
+    await vi.waitFor(() => expect(page.get('#end-date-error').text()).toBe('Data final recusada'))
+
+    await page.get('#start-date').setValue('2026-01-09')
+
+    expect(page.find('#end-date-error').exists()).toBe(false)
+  })
+
+  it('mostra o aviso quando a API recusa um campo que o formulário não tem', async () => {
+    api.failWith('POST', 422, {
+      errors: [
+        { field: 'name', code: 'two_words', message: 'Nome recusado' },
+        { field: 'cover_key', code: 'cover_not_found', message: 'Capa não encontrada' },
+      ],
+    })
+    const page = await mountPage()
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() => expect(page.get('#name-error').text()).toBe('Nome recusado'))
+    expect(page.get('[role="alert"]').text()).toBe(
+      'Não foi possível salvar o projeto. Tente novamente.',
+    )
+  })
+
+  it('cria um projeto só com dois cliques seguidos no salvar', async () => {
+    const page = await mountPage()
+    await page.get('#name').setValue('Projeto Iridium')
+    await page.get('#client').setValue('Clicksign')
+    await page.get('#start-date').setValue('2026-01-10')
+    await page.get('#end-date').setValue('2026-03-20')
+
+    const form = page.get('form')
+    await form.trigger('submit')
+    expect(page.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    await form.trigger('submit')
+
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'))
+    expect(api.projects).toHaveLength(1)
+  })
 })

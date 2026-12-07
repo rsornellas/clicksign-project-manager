@@ -18,11 +18,17 @@ const form = reactive({
 const touched = reactive(new Set<Field>())
 const serverErrors = ref<Partial<Record<Field, string>>>({})
 const saveFailed = ref(false)
+const saving = ref(false)
 
-for (const field of ['name', 'client', 'startDate', 'endDate'] as const) {
+const linkedFields: Field[][] = [['name'], ['client'], ['startDate', 'endDate']]
+
+for (const fields of linkedFields) {
   watch(
-    () => form[field],
-    () => (serverErrors.value = { ...serverErrors.value, [field]: undefined }),
+    () => fields.map((field) => form[field]),
+    () => {
+      const cleared = Object.fromEntries(fields.map((field) => [field, undefined]))
+      serverErrors.value = { ...serverErrors.value, ...cleared }
+    },
   )
 }
 const fileInput = ref<HTMLInputElement>()
@@ -97,15 +103,18 @@ onBeforeUnmount(() => {
 })
 
 async function submit() {
-  if (!result.value.success) return
+  if (!result.value.success || saving.value) return
 
+  saving.value = true
   saveFailed.value = false
   try {
     await props.save({ ...result.value.data, cover: form.cover })
   } catch (error) {
     if (!(error instanceof ProjectSaveError)) throw error
     serverErrors.value = error.fields
-    saveFailed.value = Object.keys(error.fields).length === 0
+    saveFailed.value = error.general
+  } finally {
+    saving.value = false
   }
 }
 </script>
@@ -257,7 +266,7 @@ async function submit() {
 
     <button
       type="submit"
-      :disabled="!result.success"
+      :disabled="!result.success || saving"
       class="h-[52px] w-full rounded-pill bg-primary text-button-lg text-white disabled:bg-primary-disabled"
     >
       Salvar projeto
