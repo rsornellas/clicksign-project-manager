@@ -10,6 +10,8 @@
 
 **Capa**: Imagem que representa o Projeto na listagem.
 
+**Capa padrão**: Imagem mostrada no card quando o Projeto não tem Capa.
+
 **Busca**: Termo de pelo menos 3 caracteres, sem contar espaços nas pontas, que restringe a listagem aos Projetos cujo nome contém o termo, sem diferenciar maiúsculas nem acentos. O resultado vem sempre em ordem alfabética e ignora a Ordenação e o Filtro de Favoritos.
 
 **Remoção**: Exclusão definitiva de um Projeto, sem desfazer. Sempre confirmada pelo usuário antes de acontecer.
