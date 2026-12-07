@@ -77,21 +77,10 @@ function toSaveError(error: unknown) {
 export const useProjectsStore = defineStore('projects', () => {
   const favoritesOnly = ref(false)
   const sort = ref<ProjectSort>('alphabetical')
-  const items = ref<Project[]>([])
   const total = ref(0)
-  const nextCursor = ref<string | null>(null)
-  const status = ref<'idle' | 'ready' | 'failed'>('idle')
   const pending = reactive(new Set<number>())
 
   const api = () => $fetch.create({ baseURL: useRuntimeConfig().public.apiUrl })
-
-  function listQuery(cursor?: string) {
-    return {
-      sort: sort.value,
-      ...(favoritesOnly.value && { favorite: 'true' }),
-      ...(cursor && { cursor }),
-    }
-  }
 
   let outdated = false
 
@@ -104,47 +93,67 @@ export const useProjectsStore = defineStore('projects', () => {
     return project
   }
 
-  let listVersion = 0
+  function cursorPages(onPage: (page: ApiPage) => void = () => {}) {
+    const items = ref<Project[]>([])
+    const cursor = ref<string | null>(null)
+    const status = ref<'idle' | 'ready' | 'failed'>('idle')
+    const query = ref<Record<string, string>>({})
+    let version = 0
+    let loadingMoreOf = -1
+
+    async function first(next: Record<string, string>) {
+      cursor.value = null
+      const current = ++version
+      try {
+        const page = await api()<ApiPage>('/projects', { query: next })
+        if (current !== version) return
+        items.value = page.data.map(fromApi).map(withLocalCover)
+        query.value = next
+        cursor.value = page.meta.next_cursor
+        status.value = 'ready'
+        onPage(page)
+      } catch {
+        if (current === version) status.value = 'failed'
+      }
+    }
+
+    async function more() {
+      const after = cursor.value
+      const current = version
+      if (!after || loadingMoreOf === current) return
+      loadingMoreOf = current
+      try {
+        const page = await api()<ApiPage>('/projects', {
+          query: { ...query.value, cursor: after },
+        })
+        if (current !== version) return
+        items.value = [...items.value, ...page.data.map(fromApi)]
+        cursor.value = page.meta.next_cursor
+        onPage(page)
+      } catch {
+        return
+      } finally {
+        if (loadingMoreOf === current) loadingMoreOf = -1
+      }
+    }
+
+    return { items, status, query, first, more }
+  }
+
+  const listing = cursorPages((page) => (total.value = page.meta.total))
+  const { items, status, more: loadMore } = listing
 
   async function fetchFirstPage() {
     outdated = false
-    nextCursor.value = null
-    const current = ++listVersion
-    try {
-      const page = await api()<ApiPage>('/projects', { query: listQuery() })
-      if (current !== listVersion) return
-      items.value = page.data.map(fromApi).map(withLocalCover)
-      total.value = page.meta.total
-      nextCursor.value = page.meta.next_cursor
-      status.value = 'ready'
-    } catch {
-      if (current === listVersion) status.value = 'failed'
-    }
+    await listing.first({
+      sort: sort.value,
+      ...(favoritesOnly.value && { favorite: 'true' }),
+    })
   }
 
   async function load() {
     if (status.value === 'ready' && !outdated) return
     await fetchFirstPage()
-  }
-
-  let loadingMoreOf = -1
-
-  async function loadMore() {
-    const cursor = nextCursor.value
-    const current = listVersion
-    if (!cursor || loadingMoreOf === current) return
-    loadingMoreOf = current
-    try {
-      const page = await api()<ApiPage>('/projects', { query: listQuery(cursor) })
-      if (current !== listVersion) return
-      items.value = [...items.value, ...page.data.map(fromApi)]
-      total.value = page.meta.total
-      nextCursor.value = page.meta.next_cursor
-    } catch {
-      return
-    } finally {
-      if (loadingMoreOf === current) loadingMoreOf = -1
-    }
   }
 
   watch([sort, favoritesOnly], () => {
@@ -155,46 +164,12 @@ export const useProjectsStore = defineStore('projects', () => {
     favoritesOnly.value ? items.value.filter((project) => project.favorite) : items.value,
   )
 
-  const results = ref<Project[]>([])
-  const resultsTerm = ref('')
-  const resultsCursor = ref<string | null>(null)
-  const resultsStatus = ref<'idle' | 'ready' | 'failed'>('idle')
-  let searchVersion = 0
+  const searching = cursorPages()
+  const { items: results, status: resultsStatus, more: loadMoreResults } = searching
+  const resultsTerm = computed(() => searching.query.value.q ?? '')
 
   async function search(term: string) {
-    resultsCursor.value = null
-    const current = ++searchVersion
-    try {
-      const page = await api()<ApiPage>('/projects', { query: { q: term } })
-      if (current !== searchVersion) return
-      results.value = page.data.map(fromApi).map(withLocalCover)
-      resultsTerm.value = term
-      resultsCursor.value = page.meta.next_cursor
-      resultsStatus.value = 'ready'
-    } catch {
-      if (current === searchVersion) resultsStatus.value = 'failed'
-    }
-  }
-
-  let loadingMoreResultsOf = -1
-
-  async function loadMoreResults() {
-    const cursor = resultsCursor.value
-    const current = searchVersion
-    if (!cursor || loadingMoreResultsOf === current) return
-    loadingMoreResultsOf = current
-    try {
-      const page = await api()<ApiPage>('/projects', {
-        query: { q: resultsTerm.value, cursor },
-      })
-      if (current !== searchVersion) return
-      results.value = [...results.value, ...page.data.map(fromApi)]
-      resultsCursor.value = page.meta.next_cursor
-    } catch {
-      return
-    } finally {
-      if (loadingMoreResultsOf === current) loadingMoreResultsOf = -1
-    }
+    await searching.first({ q: term })
   }
 
   async function create({ name, client, startDate, endDate }: ProjectInput) {
