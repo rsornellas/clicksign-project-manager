@@ -883,6 +883,13 @@ func TestSearchPagesThroughNextCursor(t *testing.T) {
 	if len(first.Data) != 20 || first.Meta.NextCursor == nil {
 		t.Fatalf("first page has %d items, next_cursor %v", len(first.Data), first.Meta.NextCursor)
 	}
+	want := []string{}
+	for i := 0; i < 20; i++ {
+		want = append(want, "Órion "+string(rune('A'+i)))
+	}
+	if strings.Join(names(first), ",") != strings.Join(want, ",") {
+		t.Errorf("first page = %v", names(first))
+	}
 
 	second := list(t, url+"/projects?q=orion&cursor="+*first.Meta.NextCursor)
 

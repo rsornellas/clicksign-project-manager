@@ -47,7 +47,23 @@ describe('Barra de busca', () => {
     await searchFor(app, '  ori ')
 
     await vi.waitFor(() => expect(useRoute().fullPath).toBe('/busca?q=ori'))
-    expect(JSON.parse(localStorage.getItem('search-history')!)).toEqual(['ori'])
+    await useRouter().push('/')
+    await openSearch(app)
+    expect(history(app)).toEqual(['ori'])
+  })
+
+  it('mantém o histórico depois de recarregar a página', async () => {
+    const app = await mountApp('/')
+    await openSearch(app)
+    await searchFor(app, 'orion')
+    await vi.waitFor(() => expect(useRoute().query.q).toBe('orion'))
+    app.unmount()
+
+    freshPinia()
+    const reloaded = await mountApp('/')
+    await openSearch(reloaded)
+
+    expect(history(reloaded)).toEqual(['orion'])
   })
 
   it('mostra as 5 buscas mais recentes, sem repetir o mesmo termo', async () => {

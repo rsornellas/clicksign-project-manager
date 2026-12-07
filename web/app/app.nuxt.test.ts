@@ -1022,6 +1022,24 @@ describe('Resultado da Busca', () => {
     await vi.waitFor(() => expect(names(app)).toEqual(['Zeta Órion']))
   })
 
+  it('tira da listagem o Projeto removido na Busca que as duas mostravam', async () => {
+    api.seed({ ...project, name: 'Projeto Iridium' }, { ...project, name: 'Projeto Órion' })
+    const app = await mountApp('/')
+    expect(app.get('h1').text()).toContain('(2)')
+
+    await search(app, 'orion')
+    await toggles(app)[0]!.trigger('click')
+    const items = app.findAll('[role="menu"] [role="menuitem"]')
+    await items.find((item) => item.text() === 'Remover')!.trigger('click')
+    await flushPromises()
+    await getByRole(app, 'button', 'Confirmar').trigger('click')
+    await vi.waitFor(() => expect(names(app)).toEqual([]))
+    await back(app)
+
+    expect(names(app)).toEqual(['Projeto Iridium'])
+    expect(app.get('h1').text()).toContain('(1)')
+  })
+
   it('desconta do total uma vez o Projeto removido na Busca', async () => {
     api.seed(...many('Alfa', 25), { ...project, name: 'Zeta Órion' })
     const app = await mountApp('/')
