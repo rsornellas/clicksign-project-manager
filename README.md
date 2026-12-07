@@ -2,6 +2,8 @@
 
 Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
+[Demo](https://clicksign-project-manager-six.vercel.app) · [Arquitetura](./ARQUITETURA.md) · [Decisões](./docs/DECISOES.md) · [Specs](./docs/specs)
+
 <img src="docs/assets/hld-light.png" width="720" alt="Visão geral: o navegador fala com a API Go no Lambda, que usa o S3 para as Capas, o Postgres no Neon e os logs no CloudWatch">
 
 No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`.
@@ -10,11 +12,40 @@ No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https
 - `api/` — backend (Go), no AWS Lambda — cria, lista, busca, edita, favorita e remove Projetos, com Capa no S3
 - `infra/` — infraestrutura da AWS em Terraform
 
+## O que ele faz
+
+- Lista os Projetos com o total no título, em três Ordenações: alfabética (padrão), iniciados mais recentemente e próximos da finalização.
+- Filtra só os Favoritos, e o Favorito liga e desliga direto no card.
+- Busca pelo nome a partir de 3 caracteres, sem diferenciar maiúsculas nem acentos, com histórico das 5 últimas buscas e o termo destacado no resultado.
+- Cria e edita Projetos com Capa .jpg ou .png de até 5 MB, que pode ser trocada ou tirada na edição.
+- Remove com confirmação, e a Capa do Projeto removido sai do S3.
+- Carrega a listagem aos poucos, com scroll infinito paginado por cursor.
+
+## Stack
+
+| Camada | Tecnologia                                | Onde roda                 |
+| ------ | ----------------------------------------- | ------------------------- |
+| Front  | Nuxt 4 (SPA), Pinia, Zod, Tailwind v4     | Vercel                    |
+| API    | Go, `net/http`, sqlc, pgx                 | AWS Lambda (Function URL) |
+| Banco  | PostgreSQL                                | Neon                      |
+| Capas  | S3, com URL pré-assinada                  | AWS                       |
+| Infra  | Terraform                                 | AWS `us-east-1`           |
+| CI/CD  | GitHub Actions, com OIDC na AWS           | GitHub                    |
+| Testes | Vitest e `@nuxt/test-utils`, `go test`    | local e CI                |
+
 ## Arquitetura
 
 <img src="docs/architecture/v1.png" alt="Arquitetura: navegador, API Go no Lambda com handler, service, store e storage, S3 das Capas, Postgres no Neon, deploy pelo GitHub Actions com OIDC e infra em Terraform">
 
 Toda request passa por handler (HTTP), service (regras de negócio) e store (acesso ao banco), nessa ordem. Só o store conhece o banco. A Capa vai do navegador direto ao S3, por URL pré-assinada. O GitHub Actions entra na AWS por OIDC, roda as migrations e publica a versão nova. O Terraform cuida da infra. Os fluxos passo a passo e o porquê de cada decisão estão no [`ARQUITETURA.md`](./ARQUITETURA.md).
+
+Destaques:
+
+- **Paginação por cursor**, não por offset: criar ou remover um Projeto enquanto alguém rola a lista não pula nem repete item (`API-02`).
+- **A Capa vai direto ao S3** por URL pré-assinada, sem passar pelo limite de 6 MB do Lambda. A API só aceita chaves que ela mesma gerou e confere o tamanho e a assinatura PNG ou JPEG antes de gravar (`API-31`, `API-34`).
+- **A Capa que sai é apagada do S3** ao trocar, tirar ou remover o Projeto, depois do banco gravar. Se o S3 falhar, o Projeto fica salvo e a falha vai para o log (`API-87`).
+- **Deploy sem chave guardada:** o GitHub Actions entra na AWS por OIDC. Cada deploy publica uma versão imutável do Lambda, e o alias volta sozinho se o `/health` falhar (`OPS-38`, `OPS-24`).
+- **Decisões rastreáveis:** cada decisão tem um id e um status em [`docs/DECISOES.md`](./docs/DECISOES.md), e o mesmo id aparece nas specs, nos PRs e no `ARQUITETURA.md`.
 
 ## Documentação
 
@@ -42,6 +73,25 @@ Cada funcionalidade passa por:
 
 Os limites da IA estão no `CLAUDE.md` e em `docs/agents/`. Toda decisão fica registrada em `docs/DECISOES.md` no momento em que é tomada, e as estruturais também entram no `ARQUITETURA.md`.
 
+## Estrutura do repositório
+
+```
+web/
+├── app/pages/          # rotas: listagem, Busca, novo e edição
+├── app/components/     # card, formulário, modal de Remoção, topbar
+├── app/stores/         # store Pinia de Projetos, o único que fala com a API
+├── app/schemas/        # validação do formulário com Zod
+└── test/               # API simulada e helpers dos testes de página
+api/
+├── cmd/api/            # main: o mesmo binário roda local e no Lambda (Web Adapter)
+├── internal/project/   # handler, service, store e queries (sqlc)
+├── internal/storage/   # cliente S3: assina, confere e apaga Capas
+├── internal/server/    # roteador, CORS e log por request
+└── migrations/         # SQL do golang-migrate
+infra/                  # Terraform: Lambda, bucket das Capas, OIDC, orçamento
+docs/                   # decisões, specs, ADRs e diagramas
+```
+
 ## Rodando a API
 
 Pré-requisitos: Go (versão do `api/go.mod`) e Docker.
@@ -55,7 +105,40 @@ set -a && source .env && set +a && go run ./cmd/api
 curl -i localhost:8080/health
 ```
 
+Para o `.env` apontar para o compose, inclusive a Capa no S3 local:
+
+```bash
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/projects?sslmode=disable
+FRONT_URL=http://localhost:3000
+S3_BUCKET=covers
+S3_ENDPOINT=http://localhost:8333
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=local
+AWS_SECRET_ACCESS_KEY=local
+```
+
+As migrations rodam com o mesmo comando do pipeline, de dentro de `api/` e com o `.env` carregado:
+
+```bash
+go run -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1 -path migrations -database "$DATABASE_URL" up
+```
+
+Os testes da API limpam o banco `projects` a cada teste. Para manter dados entre uma execução e outra, crie outro banco no mesmo Postgres e aponte o `DATABASE_URL` para ele.
+
 Sem `DATABASE_URL` ou `FRONT_URL`, a API não liga e diz qual variável falta. `PORT` (8080) e `LOG_LEVEL` (`info`) têm valor padrão. Os testes leem `TEST_DATABASE_URL`, que por padrão aponta para o Postgres do compose.
+
+## Rodando o front
+
+Pré-requisito: Node 22 (`web/.nvmrc`). Com a API rodando na porta 8080:
+
+```bash
+cd web
+npm install
+NUXT_PUBLIC_API_URL=http://localhost:8080 npm run dev   # http://localhost:3000
+npm test                                                # Vitest
+```
+
+Os testes montam cada página pela rota, com o store real, contra uma API simulada em [`web/test/fake-api.ts`](./web/test/fake-api.ts). Os testes de verdade contra o banco ficam na API (`OPS-02`, `OPS-03`).
 
 ## Infra e deploy
 
