@@ -8,6 +8,12 @@ const store = useProjectsStore()
 const removal = useProjectRemoval()
 const menu = useProjectMenu()
 const menuId = useId()
+const failedCover = ref<string>()
+const coverSrc = computed(() =>
+  props.project.coverUrl && props.project.coverUrl !== failedCover.value
+    ? props.project.coverUrl
+    : '/images/cover-placeholder.png',
+)
 const toggle = useTemplateRef<HTMLButtonElement>('toggle')
 const menuList = useTemplateRef<HTMLElement>('menuList')
 const menuRoot = useTemplateRef<HTMLElement>('menuRoot')
@@ -91,9 +97,10 @@ onBeforeUnmount(() => {
     <div class="relative">
       <div class="aspect-[346/231] overflow-hidden rounded-t-xl">
         <img
-          :src="project.coverUrl ?? '/images/cover-placeholder.png'"
+          :src="coverSrc"
           alt=""
           class="size-full object-cover"
+          @error="failedCover = project.coverUrl"
         />
       </div>
 
