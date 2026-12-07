@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/rsornellas/clicksign-project-manager/api/internal/apierror"
@@ -41,6 +42,8 @@ func NewHandler(service *Service) *Handler {
 	h := &Handler{service: service, mux: http.NewServeMux()}
 	h.mux.HandleFunc("GET /projects", h.list)
 	h.mux.HandleFunc("POST /projects", h.create)
+	h.mux.HandleFunc("GET /projects/{id}", h.get)
+	h.mux.HandleFunc("PATCH /projects/{id}", h.update)
 	return h
 }
 
@@ -55,9 +58,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		StartDate string `json:"start_date"`
 		EndDate   string `json:"end_date"`
 	}
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
-	if err := decoder.Decode(&body); err != nil || decoder.Decode(&struct{}{}) != io.EOF {
-		apierror.BadRequest(w)
+	if !decodeBody(w, r, &body) {
 		return
 	}
 	created, err := h.service.Create(r.Context(), NewProject(body))
@@ -66,6 +67,60 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, toJSON(created))
+}
+
+func decodeBody(w http.ResponseWriter, r *http.Request, into any) bool {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	if err := decoder.Decode(into); err != nil || decoder.Decode(&struct{}{}) != io.EOF {
+		apierror.BadRequest(w)
+		return false
+	}
+	return true
+}
+
+func projectID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		apierror.Write(w, r, apierror.ErrNotFound)
+		return 0, false
+	}
+	return id, true
+}
+
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	id, ok := projectID(w, r)
+	if !ok {
+		return
+	}
+	project, err := h.service.Get(r.Context(), id)
+	if err != nil {
+		apierror.Write(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toJSON(project))
+}
+
+func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
+	id, ok := projectID(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Name      Optional[string] `json:"name"`
+		Client    Optional[string] `json:"client"`
+		StartDate Optional[string] `json:"start_date"`
+		EndDate   Optional[string] `json:"end_date"`
+		Favorite  Optional[bool]   `json:"favorite"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	updated, err := h.service.Update(r.Context(), id, Patch(body))
+	if err != nil {
+		apierror.Write(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toJSON(updated))
 }
 
 type pageJSON struct {

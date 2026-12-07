@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useProjectsStore } from './projects'
+import { ProjectNotFoundError, useProjectsStore } from './projects'
 import { fakeApi } from '../../test/fake-api'
 
 const input = {
@@ -38,10 +38,10 @@ describe('useProjectsStore.toggleFavorite', () => {
     const store = await loaded(input)
     const id = store.items[0]!.id
 
-    store.toggleFavorite(id)
+    await store.toggleFavorite(id)
     expect(store.items[0]?.favorite).toBe(true)
 
-    store.toggleFavorite(id)
+    await store.toggleFavorite(id)
     expect(store.items[0]?.favorite).toBe(false)
   })
 })
@@ -90,7 +90,7 @@ describe('useProjectsStore.visible', () => {
 
   it('mostra só os favoritos com o filtro ligado', async () => {
     const store = await seed()
-    store.toggleFavorite(store.items.find((p) => p.name === 'Delta Sul')!.id)
+    await store.toggleFavorite(store.items.find((p) => p.name === 'Delta Sul')!.id)
     store.favoritesOnly = true
 
     expect(names(store)).toEqual(['Delta Sul'])
@@ -177,19 +177,19 @@ describe('useProjectsStore.update', () => {
     const store = await loaded({ ...input, favorite: true })
     const id = store.items[0]!.id
     const cover = capa()
-    store.update(id, { ...input, cover })
+    await store.update(id, { ...input, cover })
     const coverUrl = store.find(id)?.coverUrl
 
-    store.update(id, changes)
+    await store.update(id, changes)
 
     expect(store.find(id)).toMatchObject({ ...changes, id, favorite: true, coverUrl, cover })
   })
 
-  it('ignora id inexistente', async () => {
+  it('recusa id inexistente sem mexer na lista', async () => {
     const store = await loaded(input)
     const before = { ...store.items[0]! }
 
-    store.update(99, changes)
+    await expect(store.update(99, changes)).rejects.toBeInstanceOf(ProjectNotFoundError)
 
     expect(store.items).toEqual([before])
   })
@@ -198,7 +198,7 @@ describe('useProjectsStore.update', () => {
     const store = await loaded({ ...input, name: 'Alfa Zeta' }, { ...input, name: 'Beta Norte' })
     const alfa = store.items[0]!
 
-    store.update(alfa.id, { ...input, name: 'Gama Sul' })
+    await store.update(alfa.id, { ...input, name: 'Gama Sul' })
 
     expect(store.visible.map((p) => p.name)).toEqual(['Beta Norte', 'Gama Sul'])
   })
@@ -206,13 +206,13 @@ describe('useProjectsStore.update', () => {
   it('libera a URL da capa antiga ao remover ou trocar', async () => {
     const store = await loaded(input)
     const id = store.items[0]!.id
-    store.update(id, { ...input, cover: capa() })
+    await store.update(id, { ...input, cover: capa() })
     const first = store.find(id)?.coverUrl
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
 
-    store.update(id, { ...input, cover: capa('nova.png') })
+    await store.update(id, { ...input, cover: capa('nova.png') })
     const second = store.find(id)?.coverUrl
-    store.update(id, { ...input, cover: null })
+    await store.update(id, { ...input, cover: null })
 
     expect(revoke.mock.calls).toEqual([[first], [second]])
   })
@@ -239,7 +239,7 @@ describe('useProjectsStore.remove', () => {
   it('libera a URL da capa', async () => {
     const store = await loaded(input)
     const id = store.items[0]!.id
-    store.update(id, { ...input, cover: capa() })
+    await store.update(id, { ...input, cover: capa() })
     const coverUrl = store.find(id)?.coverUrl
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
 

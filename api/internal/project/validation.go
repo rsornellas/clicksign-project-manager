@@ -11,9 +11,10 @@ const (
 	twoWordsMessage = "Por favor, digite ao menos duas palavras"
 	requiredMessage = "Por favor, digite ao menos uma palavra"
 	dateMessage     = "Selecione uma data válida"
+	favoriteMessage = "Informe se o projeto é favorito"
 )
 
-func validate(in NewProject) (Project, error) {
+func validate(in NewProject) (Project, apierror.Validation) {
 	var errs apierror.Validation
 	p := Project{
 		Name:   strings.TrimSpace(in.Name),
@@ -40,9 +41,6 @@ func validate(in NewProject) (Project, error) {
 		errs = append(errs, apierror.FieldError{Field: "end_date", Code: "before_start", Message: dateMessage})
 	}
 
-	if len(errs) > 0 {
-		return Project{}, errs
-	}
 	p.StartDate, p.EndDate = start, end
-	return p, nil
+	return p, errs
 }

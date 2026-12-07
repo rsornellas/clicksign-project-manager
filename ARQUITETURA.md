@@ -5,8 +5,8 @@ Visão geral do Gestor de Projetos, o teste técnico da Clicksign: o que existe,
 ## Estado atual (2026-12-07)
 
 - **No ar:** front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`. Criar um Projeto, recarregar e ver o Projeto na listagem funciona na URL pública.
-- **Front (`web/`): completo, na Vercel.** Todas as telas e todos os requisitos, inclusive os opcionais. Listar e criar já passam pela API; editar, favoritar, remover e buscar ainda ficam no store Pinia até os próximos tickets (`FRT-08`, `FRT-100`).
-- **API (`api/`): cria e lista Projetos.** O binário Go roda no AWS Lambda e na máquina com docker-compose. Liga com fail fast na configuração, responde `/health` consultando o Postgres, loga em JSON com request id e libera CORS só para o front. A infra está em Terraform (`infra/`), e um push na `main` testa, aplica a infra, publica uma versão, vira o alias e volta o alias se o `/health` falhar. O resto das decisões marcadas como `decidida` é o desenho que os próximos tickets implementam ([tickets](./docs/specs/api/issues/)).
+- **Front (`web/`): completo, na Vercel.** Todas as telas e todos os requisitos, inclusive os opcionais. Listar, criar, editar e favoritar já passam pela API; remover e buscar ainda ficam no store Pinia até os próximos tickets (`FRT-08`, `FRT-100`).
+- **API (`api/`): cria, lista, busca por id e edita Projetos.** O binário Go roda no AWS Lambda e na máquina com docker-compose. Liga com fail fast na configuração, responde `/health` consultando o Postgres, loga em JSON com request id e libera CORS só para o front. A infra está em Terraform (`infra/`), e um push na `main` testa, aplica a infra, publica uma versão, vira o alias e volta o alias se o `/health` falhar. O resto das decisões marcadas como `decidida` é o desenho que os próximos tickets implementam ([tickets](./docs/specs/api/issues/)).
 
 ## Visão geral
 
@@ -54,6 +54,7 @@ API
 - SQL explícito com sqlc, sem ORM. Migrations com golang-migrate, compatíveis com a versão anterior (expand/contract) (`API-19`, `API-22`, `API-24`).
 - `name_key` com `COLLATE "C"`, para o cursor ordenar igual no compose, no CI e no Neon (`API-45`). Código do sqlc commitado e conferido no CI (`OPS-59`). Os testes migram o banco com o golang-migrate como biblioteca (`OPS-58`).
 - Erros: 400/404/422/500. O 422 traz `{ field, code, message }` (`API-25`, `API-26`). Validação em três portas: handler, service e constraint (`API-27`).
+- `PATCH` no formato JSON Merge Patch: campo ausente não muda, `null` apaga. Confere só os campos enviados e grava sem trava, ficando a última gravação; a coluna `updated_at` deixa pronto o lock otimista (`API-52`, `API-53`, `API-54`, `API-56`).
 - Capa por URL pré-assinada, porque o Lambda limita a request a 6 MB. A API só aceita chaves que ela gerou e confere existência, tamanho e assinatura do arquivo. O lifecycle do bucket limpa as imagens abandonadas (`API-31`, `API-34`, `API-36`).
 
 Operação
@@ -106,6 +107,7 @@ A lista vem do enunciado do teste, que não está neste repositório.
 ## Riscos conhecidos e fora de escopo
 
 - Sem autenticação: qualquer um com o endereço altera os dados (`OPS-13`).
+- Duas edições do mesmo Projeto ao mesmo tempo ficam com a última, e um campo com nome errado no `PATCH` é ignorado sem erro (`API-52`, `API-57`).
 - Sem proteção de branch no plano Free, quem tem acesso ao repositório consegue usar a role de escrita com um push direto na `main` (`OPS-41`).
 - O teste de fumaça roda depois de o alias mudar, então por alguns segundos os usuários podem ver uma versão quebrada (`OPS-24`, `OPS-27`).
 - Métricas, traces, ambiente de dev e deploy canário ficam como evolução (`OPS-22`, `OPS-25`).
