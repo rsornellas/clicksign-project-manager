@@ -99,7 +99,7 @@ Capa
 - O fluxo tem três passos: `POST /uploads`, o navegador manda o arquivo direto ao S3, e depois `POST` ou `PATCH` do Projeto com `cover_key` (`API-32`).
 - A API só aceita chaves no formato `uploads/<uuid>` que ela mesma gerou. Antes de gravar o Projeto, ela confere se o arquivo existe e o tamanho, lê os primeiros bytes para checar a assinatura PNG ou JPEG, move de `uploads/` para `covers/` e só então grava o Projeto (`API-34`, `API-36`).
 - `cover_key: null` no PATCH remove a Capa. Trocar ou remover a Capa, e remover o Projeto, apaga a Capa antiga do S3 depois do banco gravar.
-- O bucket é privado. O `cover_url` é um GET pré-assinado com validade de algumas horas, gerado a cada resposta.
+- O bucket é privado. O `cover_url` é um GET pré-assinado com validade de 1 hora, gerado a cada resposta (`API-40`).
 - Uma regra de lifecycle apaga o que ficar em `uploads/` por mais de 1 dia (`API-36`).
 
 Front

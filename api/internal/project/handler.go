@@ -22,7 +22,11 @@ type projectJSON struct {
 	CoverURL  *string `json:"cover_url"`
 }
 
-func toJSON(p Project) projectJSON {
+func (h *Handler) toJSON(r *http.Request, p Project) (projectJSON, error) {
+	coverURL, err := h.service.CoverURL(r.Context(), p)
+	if err != nil {
+		return projectJSON{}, err
+	}
 	return projectJSON{
 		ID:        p.ID,
 		Name:      p.Name,
@@ -30,7 +34,17 @@ func toJSON(p Project) projectJSON {
 		StartDate: p.StartDate.Format(time.DateOnly),
 		EndDate:   p.EndDate.Format(time.DateOnly),
 		Favorite:  p.Favorite,
+		CoverURL:  coverURL,
+	}, nil
+}
+
+func (h *Handler) writeProject(w http.ResponseWriter, r *http.Request, status int, p Project) {
+	body, err := h.toJSON(r, p)
+	if err != nil {
+		apierror.Write(w, r, err)
+		return
 	}
+	writeJSON(w, status, body)
 }
 
 type Handler struct {
@@ -45,6 +59,7 @@ func NewHandler(service *Service) *Handler {
 	h.mux.HandleFunc("GET /projects/{id}", h.get)
 	h.mux.HandleFunc("PATCH /projects/{id}", h.update)
 	h.mux.HandleFunc("DELETE /projects/{id}", h.delete)
+	h.mux.HandleFunc("POST /uploads", h.upload)
 	return h
 }
 
@@ -58,6 +73,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		Client    string `json:"client"`
 		StartDate string `json:"start_date"`
 		EndDate   string `json:"end_date"`
+		CoverKey  string `json:"cover_key"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -67,7 +83,28 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		apierror.Write(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, toJSON(created))
+	h.writeProject(w, r, http.StatusCreated, created)
+}
+
+type uploadJSON struct {
+	Key    string            `json:"key"`
+	URL    string            `json:"url"`
+	Fields map[string]string `json:"fields"`
+}
+
+func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		ContentType string `json:"content_type"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	upload, err := h.service.PresignUpload(r.Context(), body.ContentType)
+	if err != nil {
+		apierror.Write(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, uploadJSON{Key: upload.Key, URL: upload.URL, Fields: upload.Fields})
 }
 
 func decodeBody(w http.ResponseWriter, r *http.Request, into any) bool {
@@ -98,7 +135,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		apierror.Write(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toJSON(project))
+	h.writeProject(w, r, http.StatusOK, project)
 }
 
 func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
@@ -121,7 +158,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		apierror.Write(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toJSON(updated))
+	h.writeProject(w, r, http.StatusOK, updated)
 }
 
 func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
@@ -158,7 +195,11 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	body := pageJSON{Data: make([]projectJSON, len(page.Projects))}
 	for i, p := range page.Projects {
-		body.Data[i] = toJSON(p)
+		body.Data[i], err = h.toJSON(r, p)
+		if err != nil {
+			apierror.Write(w, r, err)
+			return
+		}
 	}
 	body.Meta.Total = page.Total
 	body.Meta.NextCursor = page.NextCursor

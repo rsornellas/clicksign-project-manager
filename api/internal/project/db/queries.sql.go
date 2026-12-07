@@ -21,10 +21,21 @@ func (q *Queries) CountProjects(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const coverInUse = `-- name: CoverInUse :one
+SELECT EXISTS (SELECT 1 FROM projects WHERE cover_key = $1)
+`
+
+func (q *Queries) CoverInUse(ctx context.Context, coverKey *string) (bool, error) {
+	row := q.db.QueryRow(ctx, coverInUse, coverKey)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createProject = `-- name: CreateProject :one
-INSERT INTO projects (name, name_key, client, start_date, end_date)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, name, name_key, client, start_date, end_date, favorite
+INSERT INTO projects (name, name_key, client, start_date, end_date, cover_key)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, name, name_key, client, start_date, end_date, favorite, cover_key
 `
 
 type CreateProjectParams struct {
@@ -33,6 +44,7 @@ type CreateProjectParams struct {
 	Client    string
 	StartDate time.Time
 	EndDate   time.Time
+	CoverKey  *string
 }
 
 type CreateProjectRow struct {
@@ -43,6 +55,7 @@ type CreateProjectRow struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }
 
 func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (CreateProjectRow, error) {
@@ -52,6 +65,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (C
 		arg.Client,
 		arg.StartDate,
 		arg.EndDate,
+		arg.CoverKey,
 	)
 	var i CreateProjectRow
 	err := row.Scan(
@@ -62,6 +76,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (C
 		&i.StartDate,
 		&i.EndDate,
 		&i.Favorite,
+		&i.CoverKey,
 	)
 	return i, err
 }
@@ -80,7 +95,7 @@ func (q *Queries) DeleteProject(ctx context.Context, id int64) (int64, error) {
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, name, name_key, client, start_date, end_date, favorite
+SELECT id, name, name_key, client, start_date, end_date, favorite, cover_key
 FROM projects
 WHERE id = $1
 `
@@ -93,6 +108,7 @@ type GetProjectRow struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }
 
 func (q *Queries) GetProject(ctx context.Context, id int64) (GetProjectRow, error) {
@@ -106,12 +122,13 @@ func (q *Queries) GetProject(ctx context.Context, id int64) (GetProjectRow, erro
 		&i.StartDate,
 		&i.EndDate,
 		&i.Favorite,
+		&i.CoverKey,
 	)
 	return i, err
 }
 
 const listProjectsAlphabetical = `-- name: ListProjectsAlphabetical :many
-SELECT id, name, name_key, client, start_date, end_date, favorite
+SELECT id, name, name_key, client, start_date, end_date, favorite, cover_key
 FROM projects
 WHERE (NOT $1::bool OR favorite)
   AND (name_key, id) > ($2::text COLLATE "C", $3::bigint)
@@ -134,6 +151,7 @@ type ListProjectsAlphabeticalRow struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }
 
 func (q *Queries) ListProjectsAlphabetical(ctx context.Context, arg ListProjectsAlphabeticalParams) ([]ListProjectsAlphabeticalRow, error) {
@@ -158,6 +176,7 @@ func (q *Queries) ListProjectsAlphabetical(ctx context.Context, arg ListProjects
 			&i.StartDate,
 			&i.EndDate,
 			&i.Favorite,
+			&i.CoverKey,
 		); err != nil {
 			return nil, err
 		}
@@ -170,7 +189,7 @@ func (q *Queries) ListProjectsAlphabetical(ctx context.Context, arg ListProjects
 }
 
 const listProjectsEnding = `-- name: ListProjectsEnding :many
-SELECT id, name, name_key, client, start_date, end_date, favorite
+SELECT id, name, name_key, client, start_date, end_date, favorite, cover_key
 FROM projects
 WHERE (NOT $1::bool OR favorite)
   AND (end_date < $2::date, abs(end_date - $2::date), name_key, id)
@@ -198,6 +217,7 @@ type ListProjectsEndingRow struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }
 
 func (q *Queries) ListProjectsEnding(ctx context.Context, arg ListProjectsEndingParams) ([]ListProjectsEndingRow, error) {
@@ -225,6 +245,7 @@ func (q *Queries) ListProjectsEnding(ctx context.Context, arg ListProjectsEnding
 			&i.StartDate,
 			&i.EndDate,
 			&i.Favorite,
+			&i.CoverKey,
 		); err != nil {
 			return nil, err
 		}
@@ -237,7 +258,7 @@ func (q *Queries) ListProjectsEnding(ctx context.Context, arg ListProjectsEnding
 }
 
 const listProjectsRecent = `-- name: ListProjectsRecent :many
-SELECT id, name, name_key, client, start_date, end_date, favorite
+SELECT id, name, name_key, client, start_date, end_date, favorite, cover_key
 FROM projects
 WHERE (NOT $1::bool OR favorite)
   AND (start_date < $2::date
@@ -263,6 +284,7 @@ type ListProjectsRecentRow struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }
 
 func (q *Queries) ListProjectsRecent(ctx context.Context, arg ListProjectsRecentParams) ([]ListProjectsRecentRow, error) {
@@ -288,6 +310,7 @@ func (q *Queries) ListProjectsRecent(ctx context.Context, arg ListProjectsRecent
 			&i.StartDate,
 			&i.EndDate,
 			&i.Favorite,
+			&i.CoverKey,
 		); err != nil {
 			return nil, err
 		}
@@ -300,7 +323,7 @@ func (q *Queries) ListProjectsRecent(ctx context.Context, arg ListProjectsRecent
 }
 
 const searchProjects = `-- name: SearchProjects :many
-SELECT id, name, name_key, client, start_date, end_date, favorite
+SELECT id, name, name_key, client, start_date, end_date, favorite, cover_key
 FROM projects
 WHERE strpos(name_key, $1::text) > 0
   AND (name_key, id) > ($2::text COLLATE "C", $3::bigint)
@@ -323,6 +346,7 @@ type SearchProjectsRow struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }
 
 func (q *Queries) SearchProjects(ctx context.Context, arg SearchProjectsParams) ([]SearchProjectsRow, error) {
@@ -347,6 +371,7 @@ func (q *Queries) SearchProjects(ctx context.Context, arg SearchProjectsParams) 
 			&i.StartDate,
 			&i.EndDate,
 			&i.Favorite,
+			&i.CoverKey,
 		); err != nil {
 			return nil, err
 		}
@@ -362,7 +387,7 @@ const updateProject = `-- name: UpdateProject :one
 UPDATE projects
 SET name = $2, name_key = $3, client = $4, start_date = $5, end_date = $6, favorite = $7, updated_at = now()
 WHERE id = $1
-RETURNING id, name, name_key, client, start_date, end_date, favorite
+RETURNING id, name, name_key, client, start_date, end_date, favorite, cover_key
 `
 
 type UpdateProjectParams struct {
@@ -383,6 +408,7 @@ type UpdateProjectRow struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }
 
 func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (UpdateProjectRow, error) {
@@ -404,6 +430,7 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (U
 		&i.StartDate,
 		&i.EndDate,
 		&i.Favorite,
+		&i.CoverKey,
 	)
 	return i, err
 }

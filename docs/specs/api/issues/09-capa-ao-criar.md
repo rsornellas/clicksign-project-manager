@@ -6,11 +6,13 @@
 
 **Status:** ready-for-agent
 
-- [ ] Teste HTTP: `POST /uploads` devolve um POST pré-assinado, com chave `uploads/<uuid>`, limite de 5 MB e tipo PNG ou JPEG (`API-31`, `API-35`).
-- [ ] Teste HTTP, com `storage` falso: o `POST /projects` com `cover_key` recusa chave fora do formato, arquivo inexistente, arquivo grande, assinatura que não é PNG nem JPEG e chave já usada, cada um com o seu `code` (`API-34`).
-- [ ] Teste HTTP: com uma Capa válida, ela vai de `uploads/` para `covers/` e o Projeto volta com `cover_url` pré-assinado. Sem Capa, `cover_url` é `null` (`API-36`, `API-40`).
-- [ ] Teste pela costura de falha: o banco falha depois de mover a Capa, e a Capa é apagada.
-- [ ] Terraform: bucket das Capas privado, com Block Public Access, CORS para o front e lifecycle que apaga `uploads/` depois de 1 dia. A role do Lambda acessa só esse bucket.
-- [ ] Front: ao criar com Capa, primeiro o upload direto ao S3, depois o Projeto com a `cover_key`. Os erros de Capa aparecem no campo da Capa.
+- [x] Teste HTTP: `POST /uploads` com `{ content_type }` devolve um POST pré-assinado de 5 minutos, com chave `uploads/<uuid>`, limite de 5 MB e `eq` no tipo. Tipo fora de PNG ou JPEG é 422 `cover_invalid_type` (`API-31`, `API-35`, `API-74`).
+- [x] Teste HTTP, com `storage` falso: o `POST /projects` com `cover_key` recusa chave fora do formato, arquivo inexistente, arquivo grande, assinatura que não é PNG nem JPEG e chave já usada, cada um com o seu `code` (`API-34`).
+- [x] Teste HTTP: com uma Capa válida, ela vai de `uploads/` para `covers/` e o Projeto volta com `cover_url` pré-assinado. Sem Capa, `cover_url` é `null` (`API-36`, `API-40`).
+- [x] Teste HTTP: campos inválidos dão 422 sem tocar no `storage`, e a chave segue utilizável (`API-78`).
+- [x] Teste pela costura de falha: o banco falha depois de mover a Capa, e a Capa é apagada. Violação do `UNIQUE` da `cover_key` dá `cover_in_use` e não apaga nada (`API-73`).
+- [x] Compose: serviço de uma execução só cria o bucket local e aplica o CORS (`OPS-63`).
+- [x] Terraform: bucket das Capas privado, com Block Public Access, CORS para o front e lifecycle que apaga `uploads/` depois de 1 dia. A role do Lambda acessa só esse bucket.
+- [x] Front: ao criar com Capa, primeiro o upload direto ao S3, depois o Projeto com a `cover_key`. Os erros de Capa aparecem no campo da Capa.
 - [ ] Verificado no ar: criar um Projeto com Capa pela URL pública e ver a imagem depois do F5.
-- [ ] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
+- [x] Status das decisões implementadas atualizado no `docs/DECISOES.md`.

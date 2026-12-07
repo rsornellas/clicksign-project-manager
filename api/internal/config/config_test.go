@@ -16,11 +16,12 @@ func complete() map[string]string {
 	return map[string]string{
 		"DATABASE_URL": "postgres://localhost/projects",
 		"FRONT_URL":    "http://localhost:3000",
+		"S3_BUCKET":    "covers",
 	}
 }
 
 func TestLoadRefusesMissingRequiredVariable(t *testing.T) {
-	for _, name := range []string{"DATABASE_URL", "FRONT_URL"} {
+	for _, name := range []string{"DATABASE_URL", "FRONT_URL", "S3_BUCKET"} {
 		t.Run(name, func(t *testing.T) {
 			values := complete()
 			delete(values, name)
@@ -43,7 +44,7 @@ func TestLoadNamesEveryMissingVariable(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error with empty environment")
 	}
-	for _, name := range []string{"DATABASE_URL", "FRONT_URL"} {
+	for _, name := range []string{"DATABASE_URL", "FRONT_URL", "S3_BUCKET"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error %q does not name %s", err, name)
 		}
@@ -62,17 +63,24 @@ func TestLoadUsesDefaults(t *testing.T) {
 	if cfg.LogLevel != slog.LevelInfo {
 		t.Errorf("LogLevel = %v, want info", cfg.LogLevel)
 	}
+	if cfg.S3Endpoint != "" {
+		t.Errorf("S3Endpoint = %q, want empty to use AWS", cfg.S3Endpoint)
+	}
 }
 
 func TestLoadReadsValues(t *testing.T) {
 	values := complete()
 	values["PORT"] = "9090"
 	values["LOG_LEVEL"] = "debug"
+	values["S3_ENDPOINT"] = "http://localhost:8333"
 
 	cfg, err := config.Load(env(values))
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.S3Bucket != "covers" || cfg.S3Endpoint != "http://localhost:8333" {
+		t.Errorf("S3Bucket = %q, S3Endpoint = %q", cfg.S3Bucket, cfg.S3Endpoint)
 	}
 	if cfg.DatabaseURL != values["DATABASE_URL"] || cfg.FrontURL != values["FRONT_URL"] {
 		t.Errorf("got %+v", cfg)

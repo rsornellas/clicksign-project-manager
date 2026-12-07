@@ -17,6 +17,7 @@ import (
 	"github.com/rsornellas/clicksign-project-manager/api/internal/config"
 	"github.com/rsornellas/clicksign-project-manager/api/internal/project"
 	"github.com/rsornellas/clicksign-project-manager/api/internal/server"
+	"github.com/rsornellas/clicksign-project-manager/api/internal/storage"
 )
 
 func main() {
@@ -49,6 +50,11 @@ func run() error {
 	}
 	defer pool.Close()
 
+	covers, err := storage.NewS3(ctx, cfg.S3Bucket, cfg.S3Endpoint)
+	if err != nil {
+		return err
+	}
+
 	listener, err := net.Listen("tcp", net.JoinHostPort("", cfg.Port))
 	if err != nil {
 		return err
@@ -60,7 +66,7 @@ func run() error {
 			HealthTimeout: 2 * time.Second,
 			FrontURL:      cfg.FrontURL,
 			Logger:        logger,
-			Projects:      project.NewHandler(project.NewService(project.NewStore(pool), time.Now)),
+			Projects:      project.NewHandler(project.NewService(project.NewStore(pool), covers, time.Now)),
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

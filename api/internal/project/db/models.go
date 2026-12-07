@@ -18,7 +18,7 @@ type Project struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
-	CoverKey  pgtype.Text
+	CoverKey  *string
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
 }

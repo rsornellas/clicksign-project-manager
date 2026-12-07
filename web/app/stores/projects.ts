@@ -10,7 +10,7 @@ export type Project = ProjectInput & {
 
 export type ProjectSort = 'alphabetical' | 'recent' | 'ending'
 
-export type ProjectField = 'name' | 'client' | 'startDate' | 'endDate'
+export type ProjectField = 'name' | 'client' | 'startDate' | 'endDate' | 'cover'
 
 type ApiProject = {
   id: number
@@ -22,6 +22,8 @@ type ApiProject = {
   cover_url: string | null
 }
 
+type ApiUpload = { key: string; url: string; fields: Record<string, string> }
+
 type ApiPage = { data: ApiProject[]; meta: { total: number; next_cursor: string | null } }
 
 type ApiFieldError = { field: string; code: string; message: string }
@@ -31,7 +33,11 @@ const apiFields: Record<string, ProjectField> = {
   client: 'client',
   start_date: 'startDate',
   end_date: 'endDate',
+  cover_key: 'cover',
+  content_type: 'cover',
 }
+
+const COVER_UPLOAD_MESSAGE = 'Não foi possível enviar a imagem. Tente novamente.'
 
 export class ProjectSaveError extends Error {
   constructor(
@@ -172,16 +178,40 @@ export const useProjectsStore = defineStore('projects', () => {
     await searching.first({ q: term })
   }
 
-  async function create({ name, client, startDate, endDate }: ProjectInput) {
+  let sentCover: { file: File; key: string } | undefined
+
+  async function uploadCover(cover: File) {
+    if (sentCover?.file === cover) return sentCover.key
+    const upload = await api()<ApiUpload>('/uploads', {
+      method: 'POST',
+      body: { content_type: cover.type },
+    })
+    const form = new FormData()
+    for (const [field, value] of Object.entries(upload.fields)) form.append(field, value)
+    form.append('file', cover)
+    try {
+      await $fetch(upload.url, { method: 'POST', body: form })
+    } catch {
+      throw new ProjectSaveError({ cover: COVER_UPLOAD_MESSAGE }, false)
+    }
+    sentCover = { file: cover, key: upload.key }
+    return upload.key
+  }
+
+  async function create({ name, client, startDate, endDate, cover }: ProjectInput) {
     let created: ApiProject
     try {
+      const coverKey = cover ? await uploadCover(cover) : undefined
       created = await api()<ApiProject>('/projects', {
         method: 'POST',
-        body: { name, client, start_date: startDate, end_date: endDate },
+        body: { name, client, start_date: startDate, end_date: endDate, cover_key: coverKey },
       })
     } catch (error) {
-      throw toSaveError(error)
+      const saveError = error instanceof ProjectSaveError ? error : toSaveError(error)
+      if (saveError.general || saveError.fields.cover) sentCover = undefined
+      throw saveError
     }
+    sentCover = undefined
     outdated = true
     return fromApi(created)
   }

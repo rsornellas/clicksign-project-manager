@@ -21,5 +21,6 @@ func New(opts Options) http.Handler {
 	mux.Handle("GET /health", health.Handler(opts.DB, opts.HealthTimeout))
 	mux.Handle("/projects", opts.Projects)
 	mux.Handle("/projects/", opts.Projects)
+	mux.Handle("POST /uploads", opts.Projects)
 	return withRequestLog(opts.Logger, withCORS(opts.FrontURL, mux))
 }

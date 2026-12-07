@@ -42,17 +42,29 @@ func startOn(t *testing.T, today string) string {
 
 func startAt(t *testing.T, now func() time.Time) (string, *pgxpool.Pool) {
 	t.Helper()
+	url, pool, _ := startWith(t, now, newFakeStorage())
+	return url, pool
+}
+
+func startWithStorage(t *testing.T) (string, *fakeStorage) {
+	t.Helper()
+	url, _, storage := startWith(t, time.Now, newFakeStorage())
+	return url, storage
+}
+
+func startWith(t *testing.T, now func() time.Time, storage *fakeStorage) (string, *pgxpool.Pool, *fakeStorage) {
+	t.Helper()
 	pool := testdb.New(t)
 	handler := server.New(server.Options{
 		DB:            pool,
 		HealthTimeout: 2 * time.Second,
 		FrontURL:      "http://localhost:3000",
 		Logger:        slog.New(slog.NewJSONHandler(io.Discard, nil)),
-		Projects:      project.NewHandler(project.NewService(project.NewStore(pool), now)),
+		Projects:      project.NewHandler(project.NewService(project.NewStore(pool), storage, now)),
 	})
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	return srv.URL, pool
+	return srv.URL, pool, storage
 }
 
 func send(t *testing.T, method, url, body string) (int, string) {

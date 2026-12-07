@@ -13,3 +13,8 @@ variable "function_name" {
   type    = string
   default = "project-manager-api"
 }
+
+variable "front_url" {
+  type        = string
+  description = "Origem do front, a única liberada no CORS do bucket das Capas."
+}

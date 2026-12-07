@@ -2,6 +2,7 @@ package project
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ type Project struct {
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	CoverKey  *string
 }
 
 type NewProject struct {
@@ -25,6 +27,7 @@ type NewProject struct {
 	Client    string
 	StartDate string
 	EndDate   string
+	CoverKey  string
 }
 
 type Patch struct {
@@ -98,15 +101,17 @@ type Store interface {
 	Delete(ctx context.Context, id int64) error
 	List(ctx context.Context, q ListQuery) ([]Project, error)
 	Count(ctx context.Context) (int64, error)
+	CoverInUse(ctx context.Context, key string) (bool, error)
 }
 
 type Service struct {
-	store Store
-	now   func() time.Time
+	store   Store
+	storage Storage
+	now     func() time.Time
 }
 
-func NewService(store Store, now func() time.Time) *Service {
-	return &Service{store: store, now: now}
+func NewService(store Store, storage Storage, now func() time.Time) *Service {
+	return &Service{store: store, storage: storage, now: now}
 }
 
 func (s *Service) Create(ctx context.Context, in NewProject) (Project, error) {
@@ -114,7 +119,21 @@ func (s *Service) Create(ctx context.Context, in NewProject) (Project, error) {
 	if len(errs) > 0 {
 		return Project{}, errs
 	}
-	return s.store.Create(ctx, p)
+	if in.CoverKey != "" {
+		cover, err := s.moveCover(ctx, in.CoverKey)
+		if err != nil {
+			return Project{}, err
+		}
+		p.CoverKey = &cover
+	}
+	created, err := s.store.Create(ctx, p)
+	if errors.Is(err, ErrCoverInUse) {
+		return Project{}, coverError("cover_in_use", coverAgainMessage)
+	}
+	if err != nil && p.CoverKey != nil {
+		s.deleteCover(ctx, *p.CoverKey)
+	}
+	return created, err
 }
 
 func (s *Service) Get(ctx context.Context, id int64) (Project, error) {

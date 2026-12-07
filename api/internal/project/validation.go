@@ -8,10 +8,12 @@ import (
 )
 
 const (
-	twoWordsMessage = "Por favor, digite ao menos duas palavras"
-	requiredMessage = "Por favor, digite ao menos uma palavra"
-	dateMessage     = "Selecione uma data válida"
-	favoriteMessage = "Informe se o projeto é favorito"
+	twoWordsMessage   = "Por favor, digite ao menos duas palavras"
+	requiredMessage   = "Por favor, digite ao menos uma palavra"
+	dateMessage       = "Selecione uma data válida"
+	favoriteMessage   = "Informe se o projeto é favorito"
+	coverFileMessage  = "Escolha uma imagem .jpg ou .png de até 5 MB"
+	coverAgainMessage = "Envie a imagem de novo"
 )
 
 func validate(in NewProject) (Project, apierror.Validation) {

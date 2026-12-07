@@ -10,6 +10,8 @@ import (
 type Config struct {
 	DatabaseURL string
 	FrontURL    string
+	S3Bucket    string
+	S3Endpoint  string
 	Port        string
 	LogLevel    slog.Level
 }
@@ -28,6 +30,8 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg := Config{
 		DatabaseURL: required("DATABASE_URL"),
 		FrontURL:    required("FRONT_URL"),
+		S3Bucket:    required("S3_BUCKET"),
+		S3Endpoint:  getenv("S3_ENDPOINT"),
 		Port:        withDefault(getenv("PORT"), "8080"),
 	}
 

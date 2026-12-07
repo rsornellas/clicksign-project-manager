@@ -30,6 +30,29 @@ services:
       timeout: 3s
       retries: 30
 
+  s3-bucket:
+    image: amazon/aws-cli:2.27.0
+    depends_on:
+      s3:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_REGION: us-east-1
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        aws --endpoint-url http://s3:8333 s3api head-bucket --bucket covers 2>/dev/null ||
+          aws --endpoint-url http://s3:8333 s3api create-bucket --bucket covers
+        aws --endpoint-url http://s3:8333 s3api put-bucket-cors --bucket covers --cors-configuration '{
+          "CORSRules": [{
+            "AllowedOrigins": ["http://localhost:3000"],
+            "AllowedMethods": ["POST", "GET"],
+            "AllowedHeaders": ["*"],
+            "MaxAgeSeconds": 3000
+          }]
+        }'
+
 volumes:
   postgres-data:
   s3-data:
