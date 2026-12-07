@@ -27,13 +27,28 @@ func start(t *testing.T) string {
 
 func startWithDB(t *testing.T) (string, *pgxpool.Pool) {
 	t.Helper()
+	return startAt(t, time.Now)
+}
+
+func startOn(t *testing.T, today string) string {
+	t.Helper()
+	day, err := time.Parse(time.DateOnly, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	url, _ := startAt(t, func() time.Time { return day })
+	return url
+}
+
+func startAt(t *testing.T, now func() time.Time) (string, *pgxpool.Pool) {
+	t.Helper()
 	pool := testdb.New(t)
 	handler := server.New(server.Options{
 		DB:            pool,
 		HealthTimeout: 2 * time.Second,
 		FrontURL:      "http://localhost:3000",
 		Logger:        slog.New(slog.NewJSONHandler(io.Discard, nil)),
-		Projects:      project.NewHandler(project.NewService(project.NewStore(pool))),
+		Projects:      project.NewHandler(project.NewService(project.NewStore(pool), now)),
 	})
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
@@ -220,11 +235,21 @@ type page struct {
 
 func create(t *testing.T, url, name string) {
 	t.Helper()
+	createDated(t, url, name, "2026-01-10", "2026-03-20")
+}
+
+func createDated(t *testing.T, url, name, startDate, endDate string) int64 {
+	t.Helper()
 	status, body := send(t, http.MethodPost, url+"/projects",
-		`{"name":"`+name+`","client":"Clicksign","start_date":"2026-01-10","end_date":"2026-03-20"}`)
+		`{"name":"`+name+`","client":"Clicksign","start_date":"`+startDate+`","end_date":"`+endDate+`"}`)
 	if status != http.StatusCreated {
 		t.Fatalf("create %q: status = %d, body %s", name, status, body)
 	}
+	var created struct {
+		ID int64 `json:"id"`
+	}
+	decode(t, body, &created)
+	return created.ID
 }
 
 func list(t *testing.T, url string) page {
@@ -325,6 +350,164 @@ func TestListRejectsInvalidCursor(t *testing.T) {
 		t.Fatalf("status = %d, want 422", status)
 	}
 	if body != `{"errors":[{"field":"cursor","code":"invalid_cursor","message":"Cursor inválido"}]}`+"\n" {
+		t.Errorf("body = %s", body)
+	}
+}
+
+func TestListSortsByMostRecentStart(t *testing.T) {
+	url := start(t)
+	createDated(t, url, "Projeto Antigo", "2025-05-01", "2026-12-31")
+	createDated(t, url, "Projeto Órion", "2026-02-01", "2026-12-31")
+	createDated(t, url, "projeto beta", "2026-02-01", "2026-12-31")
+	createDated(t, url, "projeto orion", "2026-02-01", "2026-12-31")
+	createDated(t, url, "Projeto Novo", "2026-06-01", "2026-12-31")
+
+	got := list(t, url+"/projects?sort=recent")
+
+	want := "Projeto Novo,projeto beta,Projeto Órion,projeto orion,Projeto Antigo"
+	if strings.Join(names(got), ",") != want {
+		t.Errorf("names = %v, want %s", names(got), want)
+	}
+}
+
+func TestListSortsByClosestEndWithEndedLast(t *testing.T) {
+	url := startOn(t, "2026-06-15")
+	createDated(t, url, "Encerrado Antigo", "2025-01-01", "2025-02-01")
+	createDated(t, url, "Termina Depois", "2026-01-01", "2026-09-01")
+	createDated(t, url, "Encerrado Ontem", "2026-01-01", "2026-06-14")
+	createDated(t, url, "Termina Hoje", "2026-01-01", "2026-06-15")
+	createDated(t, url, "Termina Logo B", "2026-01-01", "2026-07-01")
+	createDated(t, url, "Termina Logo A", "2026-01-01", "2026-07-01")
+
+	got := list(t, url+"/projects?sort=ending")
+
+	want := "Termina Hoje,Termina Logo A,Termina Logo B,Termina Depois,Encerrado Ontem,Encerrado Antigo"
+	if strings.Join(names(got), ",") != want {
+		t.Errorf("names = %v, want %s", names(got), want)
+	}
+}
+
+func TestListEndingUsesTodayInUTC(t *testing.T) {
+	saoPaulo := time.FixedZone("BRT", -3*60*60)
+	lateEvening := time.Date(2026, 6, 15, 22, 0, 0, 0, saoPaulo)
+	url, _ := startAt(t, func() time.Time { return lateEvening })
+	createDated(t, url, "Termina Dia 15", "2026-01-01", "2026-06-15")
+	createDated(t, url, "Termina Dia 20", "2026-01-01", "2026-06-20")
+
+	got := list(t, url+"/projects?sort=ending")
+
+	want := "Termina Dia 20,Termina Dia 15"
+	if strings.Join(names(got), ",") != want {
+		t.Errorf("names = %v, want %s", names(got), want)
+	}
+}
+
+func favorite(t *testing.T, url string, id int64) {
+	t.Helper()
+	status, body := send(t, http.MethodPatch, url+"/projects/"+strconv.FormatInt(id, 10), `{"favorite":true}`)
+	if status != http.StatusOK {
+		t.Fatalf("favorite %d: status = %d, body %s", id, status, body)
+	}
+}
+
+func TestListFiltersFavoritesKeepingTheTotal(t *testing.T) {
+	url := startOn(t, "2026-06-15")
+	favorite(t, url, createDated(t, url, "Projeto Zeta", "2026-01-01", "2026-07-01"))
+	createDated(t, url, "Projeto Beta", "2026-03-01", "2026-06-20")
+	favorite(t, url, createDated(t, url, "Projeto Alfa", "2026-02-01", "2026-08-01"))
+
+	for sort, want := range map[string]string{
+		"alphabetical": "Projeto Alfa,Projeto Zeta",
+		"recent":       "Projeto Alfa,Projeto Zeta",
+		"ending":       "Projeto Zeta,Projeto Alfa",
+	} {
+		got := list(t, url+"/projects?favorite=true&sort="+sort)
+
+		if strings.Join(names(got), ",") != want {
+			t.Errorf("%s: names = %v, want %s", sort, names(got), want)
+		}
+		if got.Meta.Total != 3 {
+			t.Errorf("%s: total = %d, want 3", sort, got.Meta.Total)
+		}
+	}
+}
+
+func TestListWalksEveryPageOnceWhileProjectsChange(t *testing.T) {
+	for _, sort := range []string{"alphabetical", "recent", "ending"} {
+		t.Run(sort, func(t *testing.T) {
+			url := startOn(t, "2026-06-15")
+			day := func(base time.Time, offset int) string { return base.AddDate(0, 0, offset).Format(time.DateOnly) }
+			january := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+			june := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+			original := map[int64]bool{}
+			for i := 0; i < 45; i++ {
+				id := createDated(t, url, "Projeto "+strconv.Itoa(i%7), day(january, i%5), day(june, i%9*4))
+				original[id] = true
+			}
+
+			seen := map[int64]int{}
+			next := url + "/projects?sort=" + sort
+			for pages := 0; ; pages++ {
+				if pages > 5 {
+					t.Fatalf("still paging after %d pages", pages)
+				}
+				got := list(t, next)
+				for _, item := range got.Data {
+					seen[item.ID]++
+				}
+				if got.Meta.NextCursor == nil {
+					break
+				}
+				if pages == 0 {
+					createDated(t, url, "Projeto 0", day(january, 4), day(june, 0))
+					status, body := send(t, http.MethodDelete, url+"/projects/"+strconv.FormatInt(got.Data[0].ID, 10), "")
+					if status != http.StatusNoContent {
+						t.Fatalf("delete: status = %d, body %s", status, body)
+					}
+				}
+				next = url + "/projects?sort=" + sort + "&cursor=" + *got.Meta.NextCursor
+			}
+
+			for id, count := range seen {
+				if count > 1 {
+					t.Errorf("project %d appeared %d times", id, count)
+				}
+			}
+			for id := range original {
+				if seen[id] == 0 {
+					t.Errorf("project %d was skipped", id)
+				}
+			}
+		})
+	}
+}
+
+func TestListRejectsUnknownSort(t *testing.T) {
+	url := start(t)
+
+	status, body := send(t, http.MethodGet, url+"/projects?sort=popular", "")
+
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", status)
+	}
+	if body != `{"errors":[{"field":"sort","code":"invalid_sort","message":"Ordenação inválida"}]}`+"\n" {
+		t.Errorf("body = %s", body)
+	}
+}
+
+func TestListRejectsCursorFromAnotherSort(t *testing.T) {
+	url := start(t)
+	for i := 0; i < 21; i++ {
+		create(t, url, "Projeto "+string(rune('A'+i)))
+	}
+	recent := list(t, url+"/projects?sort=recent")
+
+	status, body := send(t, http.MethodGet, url+"/projects?cursor="+*recent.Meta.NextCursor, "")
+
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422, body %s", status, body)
+	}
+	if !strings.Contains(body, `"code":"invalid_cursor"`) {
 		t.Errorf("body = %s", body)
 	}
 }

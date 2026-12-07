@@ -1,0 +1,1 @@
+DROP INDEX projects_start_date_name_key_id_idx;

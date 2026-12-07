@@ -145,7 +145,12 @@ type pageJSON struct {
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	page, err := h.service.List(r.Context(), r.URL.Query().Get("cursor"))
+	query := r.URL.Query()
+	page, err := h.service.List(r.Context(), ListParams{
+		Sort:          Sort(query.Get("sort")),
+		FavoritesOnly: query.Get("favorite") == "true",
+		Cursor:        query.Get("cursor"),
+	})
 	if err != nil {
 		apierror.Write(w, r, err)
 		return
