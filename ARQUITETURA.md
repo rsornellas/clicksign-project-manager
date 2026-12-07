@@ -48,6 +48,7 @@ API
 - Listagem paginada por cursor, não por offset: criar ou remover no meio da rolagem não pula nem repete itens. Filtro, busca e ordenação ficam no servidor só porque há paginação (`API-01`, `API-02`).
 - Cursor opaco e resposta `{ data, meta: { total, next_cursor } }` (`API-03`, `API-04`).
 - O cursor carrega a Ordenação que o gerou, e o "hoje" vem de um relógio injetado em UTC (`API-59`, `API-60`).
+- A Busca tem query própria, casa o nome normalizado como texto literal e o cursor carrega o termo que o gerou (`API-65`, `API-68`, `API-69`).
 - Ordem alfabética por `name_key` normalizado, a mesma regra do front. "Próximos da finalização" usa uma chave calculada para caber num cursor só (`API-05`, `API-06`).
 - Toda request passa por handler → service → store. O SQL fica só no store, e o service depende de uma interface (`API-13`, `API-18`).
 - Rotas no `net/http` puro, com middlewares próprios para request id, log e CORS. Driver `pgx/v5` (`API-42`, `API-43`).
@@ -75,6 +76,7 @@ Front
 
 - O Figma vale sobre qualquer decisão. Onde ele não desenha, reaproveito um padrão dele (`FRT-05`).
 - Testes no nível mais alto: página montada pela rota, com o store real (`OPS-09`).
+- A listagem e o resultado da Busca são duas instâncias do mesmo paginador por cursor no store, com estado separado. Favoritar e remover atualizam as duas (`FRT-117`, `FRT-119`, `FRT-122`).
 
 ## Requisitos do teste → prova
 
@@ -84,8 +86,8 @@ A lista vem do enunciado do teste, que não está neste repositório.
 | ------------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | Listagem inicial vazia, conforme o design                                            | implementada | [listagem](./docs/specs/listagem/spec.md)                            | `web/app/pages/index.vue`, `web/app/components/EmptyProjects.vue`                                | `web/app/app.nuxt.test.ts`                                                                                   |
 | Título da página e total de projetos                                                 | implementada | [listagem](./docs/specs/listagem/spec.md)                            | `web/app/components/ProjectsToolbar.vue`                                                         | `web/app/app.nuxt.test.ts`                                                                                   |
-| Filtro de favoritos                                                                  | implementada | [favoritos](./docs/specs/favoritos/spec.md)                          | `web/app/components/ToggleSwitch.vue`, `web/app/stores/projects.ts`                              | `web/app/app.nuxt.test.ts`, `web/app/stores/projects.test.ts`                                                |
-| Ordenação: alfabética (padrão), iniciados mais recentemente, próximos da finalização | implementada | [ordenacao](./docs/specs/ordenacao/spec.md)                          | `web/app/components/SortSelect.vue`, `web/app/stores/projects.ts`                                | `web/app/app.nuxt.test.ts`, `web/app/stores/projects.test.ts`                                                |
+| Filtro de favoritos                                                                  | implementada | [favoritos](./docs/specs/favoritos/spec.md)                          | `web/app/components/ToggleSwitch.vue`, `web/app/stores/projects.ts`                              | `web/app/app.nuxt.test.ts`, `web/app/stores/projects.nuxt.test.ts`                                           |
+| Ordenação: alfabética (padrão), iniciados mais recentemente, próximos da finalização | implementada | [ordenacao](./docs/specs/ordenacao/spec.md)                          | `web/app/components/SortSelect.vue`, `web/app/stores/projects.ts`                                | `web/app/app.nuxt.test.ts`, `web/app/stores/projects.nuxt.test.ts`                                           |
 | Página de edição                                                                     | implementada | [editar-projeto](./docs/specs/editar-projeto/spec.md)                | `web/app/pages/projects/[id]/edit.vue`, `web/app/components/ProjectForm.vue`                     | `web/app/pages/projects/[id]/edit.nuxt.test.ts`                                                              |
 | Página de criação                                                                    | implementada | [novo-projeto](./docs/specs/novo-projeto/spec.md)                    | `web/app/pages/projects/new.vue`, `web/app/schemas/project.ts`                                   | `web/app/pages/projects/new.nuxt.test.ts`, `web/app/schemas/project.test.ts`                                 |
 | Modal de confirmação de remoção                                                      | implementada | [remover-projeto](./docs/specs/remover-projeto/spec.md)              | `web/app/components/RemoveProjectModal.vue`                                                      | `web/app/app.nuxt.test.ts`                                                                                   |

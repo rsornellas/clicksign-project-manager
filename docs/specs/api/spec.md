@@ -107,7 +107,7 @@ Front
 - O endereço da API vem da configuração pública do Nuxt, por variável de ambiente.
 - A listagem e o resultado da Busca guardam os itens carregados e o `next_cursor`. Um sentinela no fim da grade (IntersectionObserver) pede a próxima página. Trocar a Ordenação, o Filtro de Favoritos ou o termo recomeça do zero. Voltar da edição não restaura a rolagem (`FRT-44`).
 - O contador vem de `meta.total`.
-- O resultado da Busca tem estado próprio no store, separado da listagem. Favoritar atualiza o Projeto nas duas listas e marca a listagem como desatualizada; remover tira das duas (`FRT-117` a `FRT-122`).
+- O resultado da Busca tem estado próprio no store, separado da listagem. Favoritar atualiza o Projeto nas duas listas e, se a listagem não tem o Projeto carregado, marca a listagem como desatualizada; remover tira das duas (`FRT-117` a `FRT-122`).
 - O Zod continua validando no navegador. Um 422 da API coloca o `message` de cada erro no campo do `field`. Um erro sem campo, ou de rede, aparece num aviso perto do botão, no mesmo estilo dos erros de campo, já que o Figma não desenha esse estado.
 - Criar e editar com Capa: primeiro o upload, depois salvar o Projeto com a `cover_key`. A prévia local continua como hoje.
 - Edição com id inexistente (404) volta para a listagem, como hoje.

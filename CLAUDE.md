@@ -1,7 +1,7 @@
 # Gestor de projetos
 
 Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
-`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, no AWS Lambda; cria, lista (três Ordenações, Filtro de Favoritos e paginação por cursor), edita, favorita e remove Projetos; Busca e Capa vêm nos próximos tickets. `infra/`: Terraform.
+`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, no AWS Lambda; cria, lista (três Ordenações, Filtro de Favoritos e paginação por cursor), busca por nome, edita, favorita e remove Projetos; a Capa vem no próximo ticket. `infra/`: Terraform.
 
 ## Comandos
 
