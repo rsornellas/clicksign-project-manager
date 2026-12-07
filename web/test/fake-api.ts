@@ -28,7 +28,7 @@ type Failure = { status: number; body?: unknown }
 const PAGE_SIZE = 20
 const MAX_ID = 100
 
-type ListQuery = { sort?: string; favorite?: string; cursor?: string }
+type ListQuery = { sort?: string; favorite?: string; q?: string; cursor?: string }
 
 const state = {
   projects: [] as ApiProject[],
@@ -79,10 +79,12 @@ function register() {
       state.lists.push(query)
       await state.gates.shift()
       if (state.failures.list) return fail(event, state.failures.list)
-      const compare = sorts[query.sort ?? 'alphabetical']!
+      const term = fold(query.q?.trim() ?? '')
+      const compare = term ? alphabetical : sorts[query.sort ?? 'alphabetical']!
       const after = query.cursor ? (JSON.parse(query.cursor) as ApiProject) : undefined
       const sorted = state.projects
-        .filter((project) => query.favorite !== 'true' || project.favorite)
+        .filter((project) => (term ? fold(project.name).includes(term) : true))
+        .filter((project) => term || query.favorite !== 'true' || project.favorite)
         .sort(compare)
         .filter((project) => !after || compare(project, after) > 0)
       const data = sorted.slice(0, PAGE_SIZE)

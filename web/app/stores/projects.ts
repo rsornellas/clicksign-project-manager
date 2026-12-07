@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import type { ProjectChanges, ProjectInput } from '~/schemas/project'
-import { fold } from '../utils/highlight'
 
 export type Project = ProjectInput & {
   id: number
@@ -74,12 +73,6 @@ function toSaveError(error: unknown) {
   }
   return new ProjectSaveError(fields, general || !Object.keys(fields).length)
 }
-
-type Comparator = (a: Project, b: Project) => number
-
-const byName: Comparator = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
-
-const alphabetical: Comparator = (a, b) => byName(a, b) || a.id - b.id
 
 export const useProjectsStore = defineStore('projects', () => {
   const favoritesOnly = ref(false)
@@ -162,9 +155,46 @@ export const useProjectsStore = defineStore('projects', () => {
     favoritesOnly.value ? items.value.filter((project) => project.favorite) : items.value,
   )
 
-  function search(term: string) {
-    const needle = fold(term.trim())
-    return items.value.filter((project) => fold(project.name).includes(needle)).sort(alphabetical)
+  const results = ref<Project[]>([])
+  const resultsTerm = ref('')
+  const resultsCursor = ref<string | null>(null)
+  const resultsStatus = ref<'idle' | 'ready' | 'failed'>('idle')
+  let searchVersion = 0
+
+  async function search(term: string) {
+    resultsCursor.value = null
+    const current = ++searchVersion
+    try {
+      const page = await api()<ApiPage>('/projects', { query: { q: term } })
+      if (current !== searchVersion) return
+      results.value = page.data.map(fromApi).map(withLocalCover)
+      resultsTerm.value = term
+      resultsCursor.value = page.meta.next_cursor
+      resultsStatus.value = 'ready'
+    } catch {
+      if (current === searchVersion) resultsStatus.value = 'failed'
+    }
+  }
+
+  let loadingMoreResultsOf = -1
+
+  async function loadMoreResults() {
+    const cursor = resultsCursor.value
+    const current = searchVersion
+    if (!cursor || loadingMoreResultsOf === current) return
+    loadingMoreResultsOf = current
+    try {
+      const page = await api()<ApiPage>('/projects', {
+        query: { q: resultsTerm.value, cursor },
+      })
+      if (current !== searchVersion) return
+      results.value = [...results.value, ...page.data.map(fromApi)]
+      resultsCursor.value = page.meta.next_cursor
+    } catch {
+      return
+    } finally {
+      if (loadingMoreResultsOf === current) loadingMoreResultsOf = -1
+    }
   }
 
   async function create({ name, client, startDate, endDate }: ProjectInput) {
@@ -229,8 +259,10 @@ export const useProjectsStore = defineStore('projects', () => {
     }
   }
 
+  const findResult = (id: number) => results.value.find((item) => item.id === id)
+
   async function toggleFavorite(id: number) {
-    const project = find(id)
+    const project = find(id) ?? findResult(id)
     if (!project || pending.has(id)) return
 
     pending.add(id)
@@ -239,7 +271,13 @@ export const useProjectsStore = defineStore('projects', () => {
       body: { favorite: !project.favorite },
     }).catch(() => undefined)
     pending.delete(id)
-    if (saved) project.favorite = saved.favorite
+    if (!saved) return
+
+    const listed = find(id)
+    if (listed) listed.favorite = saved.favorite
+    else outdated = true
+    const result = findResult(id)
+    if (result) result.favorite = saved.favorite
   }
 
   async function remove(id: number) {
@@ -252,15 +290,21 @@ export const useProjectsStore = defineStore('projects', () => {
   }
 
   function discard(id: number) {
-    const project = find(id)
-    if (!project) return
-    if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)
+    const listed = find(id)
+    const result = findResult(id)
+    if (!listed && !result) return
+    const coverUrl = listed?.coverUrl ?? result?.coverUrl
+    if (coverUrl) URL.revokeObjectURL(coverUrl)
     items.value = items.value.filter((item) => item.id !== id)
-    total.value--
+    results.value = results.value.filter((item) => item.id !== id)
+    if (listed || status.value === 'ready') total.value--
   }
 
   return {
     search,
+    results,
+    resultsStatus,
+    loadMoreResults,
     favoritesOnly,
     sort,
     items,

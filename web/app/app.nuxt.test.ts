@@ -436,14 +436,15 @@ describe('Remover projeto', () => {
 
   it('remove pelo card do resultado da busca', async () => {
     seed()
-    const app = await mountApp('/busca?q=orion')
+    const app = await mountApp('/busca?q=projeto')
 
-    await openRemoval(app, 0)
+    await openRemoval(app, 1)
     expect(app.get('[role="alertdialog"]').text()).toContain('Projeto Órion')
     await modalButton(app, 'Confirmar').trigger('click')
     await waitModalClosed(app)
 
-    expect(useProjectsStore().items.map((p) => p.name)).toEqual(['Projeto Iridium'])
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Iridium']))
+    expect(api.projects.map((p) => p.name)).toEqual(['Projeto Iridium'])
   })
 
   it('abre com o foco em Cancelar', async () => {
@@ -903,5 +904,121 @@ describe('Favoritos', () => {
     await link(app, 'Voltar').trigger('click')
 
     await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
+  })
+})
+
+describe('Resultado da Busca', () => {
+  let sentinel: ReturnType<typeof stubIntersectionObserver>
+
+  beforeEach(() => {
+    sentinel = stubIntersectionObserver()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const many = (prefix: string, count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...project, name: `${prefix} ${100 + i}` }))
+
+  it('busca na API e acha o Projeto que a listagem ainda não carregou', async () => {
+    api.seed(...many('Alfa', 25), { ...project, name: 'Zeta Órion' })
+
+    const app = await mountApp('/busca?q=orion')
+
+    await vi.waitFor(() => expect(names(app)).toEqual(['Zeta Órion']))
+    expect(api.lists.at(-1)).toMatchObject({ q: 'orion' })
+  })
+
+  async function search(app: VueWrapper, term: string) {
+    await useRouter().push(`/busca?q=${term}`)
+    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Resultado da busca'))
+  }
+
+  async function back(app: VueWrapper) {
+    await getByRole(app, 'link', 'Voltar').trigger('click')
+    await vi.waitFor(() => expect(queryByRole(app, 'switch', 'Apenas Favoritos')).toBeDefined())
+  }
+
+  it('carrega mais resultados quando o fim da grade aparece', async () => {
+    api.seed(...many('Órion', 25))
+    const app = await mountApp('/busca?q=orion')
+    expect(names(app)).toHaveLength(20)
+
+    await sentinel.reveal()
+
+    await vi.waitFor(() => expect(names(app)).toHaveLength(25))
+    expect(api.lists.at(-1)).toMatchObject({ q: 'orion' })
+  })
+
+  it('mostra um aviso quando a Busca falha', async () => {
+    api.failWith('list', 500)
+
+    const app = await mountApp('/busca?q=orion')
+
+    expect(app.get('[role="alert"]').text()).toBe('Não foi possível carregar os projetos.')
+    expect(app.text()).not.toContain('Nenhum projeto encontrado')
+  })
+
+  it('ignora o resultado de um termo anterior que chega depois', async () => {
+    api.seed(
+      { ...project, name: 'Projeto Alfa' },
+      { ...project, name: 'Projeto Órion' },
+      { ...project, name: 'Projeto Zeta' },
+    )
+    const app = await mountApp('/busca?q=alfa')
+    const release = api.holdNextList()
+
+    await useRouter().push('/busca?q=zeta')
+    await useRouter().push('/busca?q=orion')
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
+    release()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(names(app)).toEqual(['Projeto Órion'])
+  })
+
+  it('volta para a listagem sem pedir de novo à API', async () => {
+    api.seed({ ...project, name: 'Projeto Órion' })
+    const app = await mountApp('/')
+    await search(app, 'orion')
+    const requests = api.lists.length
+
+    await back(app)
+
+    expect(names(app)).toEqual(['Projeto Órion'])
+    expect(api.lists.length).toBe(requests)
+  })
+
+  it('mostra na lista filtrada o Favorito marcado na Busca fora da página carregada', async () => {
+    api.seed(...many('Alfa', 25), { ...project, name: 'Zeta Órion' })
+    const app = await mountApp('/')
+    await getByRole(app, 'switch', 'Apenas Favoritos').trigger('click')
+    await vi.waitFor(() => expect(app.text()).toContain('Nenhum projeto encontrado'))
+
+    await search(app, 'orion')
+    await getByRole(app, 'button', 'Favoritar Zeta Órion').trigger('click')
+    await vi.waitFor(() => expect(api.projects.at(-1)!.favorite).toBe(true))
+    await back(app)
+
+    await vi.waitFor(() => expect(names(app)).toEqual(['Zeta Órion']))
+  })
+
+  it('desconta do total uma vez o Projeto removido na Busca', async () => {
+    api.seed(...many('Alfa', 25), { ...project, name: 'Zeta Órion' })
+    const app = await mountApp('/')
+    expect(app.get('h1').text()).toContain('(26)')
+
+    await search(app, 'orion')
+    await toggles(app)[0]!.trigger('click')
+    const items = app.findAll('[role="menu"] [role="menuitem"]')
+    await items.find((item) => item.text() === 'Remover')!.trigger('click')
+    await flushPromises()
+    await getByRole(app, 'button', 'Confirmar').trigger('click')
+    await vi.waitFor(() => expect(names(app)).toEqual([]))
+    await back(app)
+
+    expect(app.get('h1').text()).toContain('(25)')
   })
 })
