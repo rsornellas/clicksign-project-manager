@@ -57,9 +57,9 @@ func NewService(store Store) *Service {
 }
 
 func (s *Service) Create(ctx context.Context, in NewProject) (Project, error) {
-	p, err := validate(in)
-	if err != nil {
-		return Project{}, err
+	p, errs := validate(in)
+	if len(errs) > 0 {
+		return Project{}, errs
 	}
 	return s.store.Create(ctx, p)
 }
@@ -85,13 +85,25 @@ func (s *Service) Update(ctx context.Context, id int64, patch Patch) (Project, e
 	apply(&in.StartDate, patch.StartDate)
 	apply(&in.EndDate, patch.EndDate)
 
-	p, err := validate(in)
-	if patch.Favorite.Null {
-		errs, _ := err.(apierror.Validation)
-		return Project{}, append(errs, apierror.FieldError{Field: "favorite", Code: "required", Message: favoriteMessage})
+	p, all := validate(in)
+	dates := patch.StartDate.Set || patch.EndDate.Set
+	sent := map[string]bool{
+		"name":       patch.Name.Set,
+		"client":     patch.Client.Set,
+		"start_date": dates,
+		"end_date":   dates,
 	}
-	if err != nil {
-		return Project{}, err
+	var errs apierror.Validation
+	for _, e := range all {
+		if sent[e.Field] {
+			errs = append(errs, e)
+		}
+	}
+	if patch.Favorite.Null {
+		errs = append(errs, apierror.FieldError{Field: "favorite", Code: "required", Message: favoriteMessage})
+	}
+	if len(errs) > 0 {
+		return Project{}, errs
 	}
 	p.ID = id
 	p.Favorite = current.Favorite

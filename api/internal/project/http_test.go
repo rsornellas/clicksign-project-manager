@@ -1,6 +1,7 @@
 package project_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -11,12 +12,20 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/rsornellas/clicksign-project-manager/api/internal/project"
 	"github.com/rsornellas/clicksign-project-manager/api/internal/server"
 	"github.com/rsornellas/clicksign-project-manager/api/internal/testdb"
 )
 
 func start(t *testing.T) string {
+	t.Helper()
+	url, _ := startWithDB(t)
+	return url
+}
+
+func startWithDB(t *testing.T) (string, *pgxpool.Pool) {
 	t.Helper()
 	pool := testdb.New(t)
 	handler := server.New(server.Options{
@@ -28,7 +37,7 @@ func start(t *testing.T) string {
 	})
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	return srv.URL
+	return srv.URL, pool
 }
 
 func send(t *testing.T, method, url, body string) (int, string) {
@@ -510,5 +519,42 @@ func TestPatchRenameMovesTheProjectInTheList(t *testing.T) {
 	got := list(t, url+"/projects")
 	if strings.Join(names(got), ",") != "Projeto Beta,Projeto Zeta" {
 		t.Errorf("names = %v", names(got))
+	}
+}
+
+func TestPatchChecksOnlyTheFieldsSent(t *testing.T) {
+	url, pool := startWithDB(t)
+	_, err := pool.Exec(context.Background(),
+		`INSERT INTO projects (name, name_key, client, start_date, end_date) VALUES ('Iridium', 'iridium', '', '2026-01-10', '2026-03-20')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, body := range []string{`{"favorite":true}`, `{"end_date":"2026-04-01"}`} {
+		status, raw := send(t, http.MethodPatch, url+"/projects/1", body)
+		if status != http.StatusOK {
+			t.Errorf("%s: status = %d, want 200, body %s", body, status, raw)
+		}
+	}
+
+	got := patchErrors(t, url, `{"client":"  "}`)
+	want := fieldError{"client", "required", "Por favor, digite ao menos uma palavra"}
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("errors = %+v, want %+v", got, want)
+	}
+}
+
+func TestPatchUsesTheLastRepeatedKey(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+
+	status, body := send(t, http.MethodPatch, url+"/projects/1", `{"favorite":null,"favorite":true}`)
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body %s", status, body)
+	}
+
+	got := patchErrors(t, url, `{"name":"Projeto Zeta","name":null}`)
+	if len(got) != 1 || got[0].Code != "two_words" {
+		t.Errorf("errors = %+v, want two_words", got)
 	}
 }

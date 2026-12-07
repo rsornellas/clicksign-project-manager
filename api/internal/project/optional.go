@@ -9,7 +9,7 @@ type Optional[T any] struct {
 }
 
 func (o *Optional[T]) UnmarshalJSON(data []byte) error {
-	o.Set = true
+	*o = Optional[T]{Set: true}
 	if string(data) == "null" {
 		o.Null = true
 		return nil

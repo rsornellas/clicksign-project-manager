@@ -195,6 +195,21 @@ describe('Editar projeto', () => {
     expect(store.find(id)?.coverUrl).toBe('https://capa')
   })
 
+  it('mostra a capa escolhida antes no navegador e deixa remover', async () => {
+    const { store, id } = await fromListing()
+    await store.update(id, {
+      ...project,
+      cover: new File(['capa'], 'capa.png', { type: 'image/png' }),
+    })
+    const page = await mountPage(id)
+
+    expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:capa')
+
+    await page.get('button[aria-label="Remover capa"]').trigger('click')
+    await submit(page)
+    expect(store.find(id)?.coverUrl).toBeUndefined()
+  })
+
   it('remove a capa', async () => {
     const { store, id } = await fromListing({ coverUrl: 'https://capa' })
     const page = await mountPage(id)

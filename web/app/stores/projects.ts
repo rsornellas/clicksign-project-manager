@@ -171,11 +171,19 @@ export const useProjectsStore = defineStore('projects', () => {
   }
 
   async function get(id: number) {
+    let saved: ApiProject
     try {
-      return fromApi(await api()<ApiProject>(`/projects/${id}`))
+      saved = await api()<ApiProject>(`/projects/${id}`)
     } catch {
       return undefined
     }
+    const project = fromApi(saved)
+    const local = find(id)
+    if (!project.coverUrl && local?.coverUrl) {
+      project.cover = local.cover
+      project.coverUrl = local.coverUrl
+    }
+    return project
   }
 
   async function update(id: number, { cover, ...fields }: Partial<ProjectChanges>) {
