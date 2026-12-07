@@ -20,7 +20,7 @@ const serverErrors = ref<Partial<Record<Field, string>>>({})
 const saveFailed = ref(false)
 const saving = ref(false)
 
-const linkedFields: Field[][] = [['name'], ['client'], ['startDate', 'endDate']]
+const linkedFields: Field[][] = [['name'], ['client'], ['startDate', 'endDate'], ['cover']]
 
 for (const fields of linkedFields) {
   watch(
@@ -252,8 +252,14 @@ async function submit() {
             Selecionar
           </button>
         </div>
-        <p v-if="coverError" class="mt-1 text-caption text-danger">{{ coverError }}</p>
       </div>
+      <p
+        v-if="coverError || serverErrors.cover"
+        id="cover-error"
+        class="mt-1 text-caption text-danger"
+      >
+        {{ coverError || serverErrors.cover }}
+      </p>
 
       <input
         ref="fileInput"

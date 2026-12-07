@@ -140,7 +140,7 @@ describe('Novo projeto', () => {
     api.failWith('create', 422, {
       errors: [
         { field: 'name', code: 'two_words', message: 'Nome recusado' },
-        { field: 'cover_key', code: 'cover_not_found', message: 'Capa não encontrada' },
+        { field: 'color', code: 'required', message: 'Cor recusada' },
       ],
     })
     const page = await mountPage()
@@ -151,6 +151,116 @@ describe('Novo projeto', () => {
     expect(page.get('[role="alert"]').text()).toBe(
       'Não foi possível salvar o projeto. Tente novamente.',
     )
+  })
+
+  it('envia a capa ao S3 e cria o projeto com a chave dela', async () => {
+    const page = await mountPage()
+    await chooseCover(page, new File(['capa'], 'capa.png', { type: 'image/png' }))
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'))
+    expect(api.covers).toEqual([
+      { key: 'uploads/1', contentType: 'image/png', filename: 'capa.png' },
+    ])
+    expect(api.projects).toMatchObject([{ name: 'Projeto Iridium', cover_key: 'uploads/1' }])
+  })
+
+  it('mostra o erro no campo da capa quando o envio ao S3 falha', async () => {
+    api.failWith('s3', 403)
+    const page = await mountPage()
+    await chooseCover(page, new File(['capa'], 'capa.png', { type: 'image/png' }))
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() =>
+      expect(page.get('#cover-error').text()).toBe(
+        'Não foi possível enviar a imagem. Tente novamente.',
+      ),
+    )
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+    expect(api.projects).toEqual([])
+    expect(navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('mostra no campo da capa o erro de capa que a API devolve', async () => {
+    api.failWith('create', 422, {
+      errors: [{ field: 'cover_key', code: 'cover_too_large', message: 'Capa recusada pela API' }],
+    })
+    const page = await mountPage()
+    await chooseCover(page, new File(['capa'], 'capa.png', { type: 'image/png' }))
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() => expect(page.get('#cover-error').text()).toBe('Capa recusada pela API'))
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+
+    await page.get('button[aria-label="Remover capa"]').trigger('click')
+    expect(page.find('#cover-error').exists()).toBe(false)
+  })
+
+  it('mostra no campo da capa o tipo que a API recusa antes do envio', async () => {
+    api.failWith('upload', 422, {
+      errors: [{ field: 'content_type', code: 'cover_invalid_type', message: 'Tipo recusado' }],
+    })
+    const page = await mountPage()
+    await chooseCover(page, new File(['capa'], 'capa.png', { type: 'image/png' }))
+
+    await fillAndSubmit(page)
+
+    await vi.waitFor(() => expect(page.get('#cover-error').text()).toBe('Tipo recusado'))
+    expect(api.projects).toEqual([])
+  })
+
+  it('reaproveita a capa já enviada quando a API recusa outro campo', async () => {
+    api.failWith('create', 422, {
+      errors: [{ field: 'name', code: 'two_words', message: 'Nome recusado' }],
+    })
+    const page = await mountPage()
+    await chooseCover(page, new File(['capa'], 'capa.png', { type: 'image/png' }))
+    await fillAndSubmit(page)
+    await vi.waitFor(() => expect(page.get('#name-error').text()).toBe('Nome recusado'))
+
+    api.recover('create')
+    await page.get('#name').setValue('Projeto Iridium Novo')
+    await page.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'))
+    expect(api.uploads).toBe(1)
+    expect(api.projects).toMatchObject([{ cover_key: 'uploads/1' }])
+  })
+
+  it('envia a capa de novo quando a API recusa a capa enviada', async () => {
+    api.failWith('create', 422, {
+      errors: [{ field: 'cover_key', code: 'cover_not_found', message: 'Envie a imagem de novo' }],
+    })
+    const page = await mountPage()
+    const file = new File(['capa'], 'capa.png', { type: 'image/png' })
+    await chooseCover(page, file)
+    await fillAndSubmit(page)
+    await vi.waitFor(() => expect(page.get('#cover-error').text()).toBe('Envie a imagem de novo'))
+
+    api.recover('create')
+    await page.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'))
+    expect(api.uploads).toBe(2)
+    expect(api.projects).toMatchObject([{ cover_key: 'uploads/2' }])
+  })
+
+  it('envia a capa de novo depois de uma falha da API', async () => {
+    api.failWith('create', 500)
+    const page = await mountPage()
+    await chooseCover(page, new File(['capa'], 'capa.png', { type: 'image/png' }))
+    await fillAndSubmit(page)
+    await vi.waitFor(() => expect(page.find('[role="alert"]').exists()).toBe(true))
+
+    api.recover('create')
+    await page.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'))
+    expect(api.uploads).toBe(2)
+    expect(api.projects).toMatchObject([{ cover_key: 'uploads/2' }])
   })
 
   it('cria um projeto só com dois cliques seguidos no salvar', async () => {

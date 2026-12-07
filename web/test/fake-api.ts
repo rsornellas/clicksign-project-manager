@@ -1,5 +1,5 @@
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getQuery, readBody, setResponseStatus, type H3Event } from 'h3'
+import { getQuery, readBody, readMultipartFormData, setResponseStatus, type H3Event } from 'h3'
 import { fold } from '~/utils/highlight'
 
 export type ApiProject = {
@@ -10,7 +10,10 @@ export type ApiProject = {
   end_date: string
   favorite: boolean
   cover_url: string | null
+  cover_key?: string
 }
+
+type StoredCover = { key: string; contentType: string; filename?: string }
 
 type Seed = {
   name: string
@@ -21,7 +24,7 @@ type Seed = {
   coverUrl?: string
 }
 
-type Action = 'list' | 'create' | 'get' | 'update' | 'remove'
+type Action = 'list' | 'create' | 'get' | 'update' | 'remove' | 'upload' | 's3'
 
 type Failure = { status: number; body?: unknown }
 
@@ -38,6 +41,8 @@ const state = {
   removals: 0,
   lists: [] as ListQuery[],
   gates: [] as Promise<void>[],
+  uploads: 0,
+  covers: [] as StoredCover[],
 }
 
 let registered = false
@@ -71,7 +76,36 @@ function notFound(event: H3Event) {
 
 const fields = ['name', 'client', 'start_date', 'end_date', 'favorite'] as const
 
+export const S3_URL = '/fake-s3'
+
 function register() {
+  registerEndpoint('/uploads', {
+    method: 'POST',
+    handler: async (event) => {
+      if (state.failures.upload) return fail(event, state.failures.upload)
+      const body = await readBody(event)
+      const key = `uploads/${++state.uploads}`
+      return { key, url: S3_URL, fields: { key, 'Content-Type': body.content_type, policy: 'p' } }
+    },
+  })
+
+  registerEndpoint(S3_URL, {
+    method: 'POST',
+    handler: async (event) => {
+      if (state.failures.s3) return fail(event, state.failures.s3)
+      const parts = (await readMultipartFormData(event)) ?? []
+      const value = (name: string) => parts.find((part) => part.name === name)?.data.toString()
+      const file = parts.find((part) => part.name === 'file')
+      state.covers.push({
+        key: value('key') ?? '',
+        contentType: value('Content-Type') ?? '',
+        filename: file?.filename,
+      })
+      setResponseStatus(event, 204)
+      return null
+    },
+  })
+
   registerEndpoint('/projects', {
     method: 'GET',
     handler: async (event) => {
@@ -110,7 +144,8 @@ function register() {
         start_date: body.start_date,
         end_date: body.end_date,
         favorite: false,
-        cover_url: null,
+        cover_url: body.cover_key ? `https://s3.test/${body.cover_key}` : null,
+        cover_key: body.cover_key,
       }
       state.projects.push(project)
       setResponseStatus(event, 201)
@@ -166,6 +201,8 @@ export function fakeApi() {
   state.removals = 0
   state.lists = []
   state.gates = []
+  state.uploads = 0
+  state.covers = []
   if (!registered) {
     register()
     registered = true
@@ -198,6 +235,12 @@ export function fakeApi() {
     },
     get lists() {
       return state.lists
+    },
+    get uploads() {
+      return state.uploads
+    },
+    get covers() {
+      return state.covers
     },
     holdNextList() {
       let release = () => {}
