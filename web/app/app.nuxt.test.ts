@@ -3,6 +3,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { freshPinia, stubObjectUrls } from '../test/project-page'
 import { mountApp } from '../test/app'
 import { getByRole, queryByRole } from '../test/queries'
+import { fakeApi } from '../test/fake-api'
 
 const project = {
   name: 'Projeto Iridium',
@@ -11,16 +12,17 @@ const project = {
   endDate: '2026-03-20',
 }
 
+let api: ReturnType<typeof fakeApi>
+
 beforeEach(() => {
   freshPinia()
   stubObjectUrls()
+  api = fakeApi()
 })
 
-function seed() {
-  const store = useProjectsStore()
-  store.create(project)
-  store.create({ ...project, name: 'Projeto Órion' })
-  return store
+function seed(...extra: Parameters<typeof api.seed>) {
+  api.seed(project, { ...project, name: 'Projeto Órion' }, ...extra)
+  return useProjectsStore()
 }
 
 const toggles = (app: VueWrapper) => app.findAll('button[aria-label="Opções do projeto"]')
@@ -44,6 +46,41 @@ describe('App', () => {
     const app = await mountApp('/')
 
     expect(app.get('h1').text()).toBe('Nenhum projeto')
+  })
+
+  it('conta o total da API, não só a primeira página', async () => {
+    api.seed(...Array.from({ length: 25 }, (_, i) => ({ name: `Projeto ${100 + i}` })))
+
+    const app = await mountApp('/')
+
+    expect(app.get('h1').text()).toContain('(25)')
+    expect(names(app)).toHaveLength(20)
+  })
+
+  it('mostra um aviso quando a listagem falha', async () => {
+    api.failWith('GET', 500)
+
+    const app = await mountApp('/')
+
+    expect(app.get('[role="alert"]').text()).toBe('Não foi possível carregar os projetos.')
+    expect(app.text()).not.toContain('Nenhum projeto')
+  })
+
+  it('mantém o Projeto criado depois de recarregar a página', async () => {
+    const app = await mountApp('/projects/new')
+    await app.get('#name').setValue('Projeto Iridium')
+    await app.get('#client').setValue('Clicksign')
+    await app.get('#start-date').setValue('2026-01-10')
+    await app.get('#end-date').setValue('2026-03-20')
+    await app.get('form').trigger('submit')
+    await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Iridium']))
+    expect(app.get('h1').text()).toContain('(1)')
+    app.unmount()
+
+    freshPinia()
+    const reloaded = await mountApp('/')
+
+    expect(names(reloaded)).toEqual(['Projeto Iridium'])
   })
 })
 
@@ -199,7 +236,7 @@ describe('Remover projeto', () => {
   })
 
   it('mostra o estado vazio ao remover o último projeto', async () => {
-    useProjectsStore().create(project)
+    api.seed(project)
     const app = await mountApp('/')
 
     await openRemoval(app, 0)
@@ -225,10 +262,8 @@ describe('Remover projeto', () => {
   })
 
   it('tira o favorito removido da lista filtrada, mantendo filtro e ordenação', async () => {
-    const store = seed()
-    const gama = store.create({ ...project, name: 'Gama Sul', startDate: '2026-05-01' })
-    store.toggleFavorite(store.items[1]!.id)
-    store.toggleFavorite(gama.id)
+    const store = seed({ ...project, name: 'Gama Sul', startDate: '2026-05-01', favorite: true })
+    api.projects[1]!.favorite = true
     store.favoritesOnly = true
     store.sort = 'recent'
     const app = await mountApp('/')
@@ -257,19 +292,17 @@ describe('Ordenação', () => {
   }
 
   it('desempata pela ordem de criação quando o nome é igual sem acento e caixa', async () => {
-    const store = useProjectsStore()
-    store.create({ ...project, name: 'Ação' })
-    store.create({ ...project, name: 'acao' })
+    api.seed({ ...project, name: 'Ação' })
+    api.seed({ ...project, name: 'acao' })
     const app = await mountApp('/')
 
     expect(names(app)).toEqual(['Ação', 'acao'])
   })
 
   it('desempata pelo nome quando a data de início é igual', async () => {
-    const store = useProjectsStore()
-    store.create({ ...project, name: 'Zeta' })
-    store.create({ ...project, name: 'alfa' })
-    store.create({ ...project, name: 'Alfa' })
+    api.seed({ ...project, name: 'Zeta' })
+    api.seed({ ...project, name: 'alfa' })
+    api.seed({ ...project, name: 'Alfa' })
     const app = await mountApp('/')
 
     await sortBy(app, 'Iniciados mais recentes')
@@ -279,14 +312,14 @@ describe('Ordenação', () => {
 
   it('reposiciona o projeto editado mantendo o desempate', async () => {
     const store = useProjectsStore()
-    const zeta = store.create({ ...project, name: 'Zeta', startDate: '2026-03-01' })
-    store.create({ ...project, name: 'Alfa' })
-    store.create({ ...project, name: 'Gama', startDate: '2026-02-01' })
+    const [zeta] = api.seed({ ...project, name: 'Zeta', startDate: '2026-03-01' })
+    api.seed({ ...project, name: 'Alfa' })
+    api.seed({ ...project, name: 'Gama', startDate: '2026-02-01' })
     const app = await mountApp('/')
     await sortBy(app, 'Iniciados mais recentes')
     expect(names(app)).toEqual(['Zeta', 'Gama', 'Alfa'])
 
-    store.update(zeta.id, { startDate: project.startDate })
+    store.update(zeta!.id, { startDate: project.startDate })
     await flushPromises()
 
     expect(names(app)).toEqual(['Gama', 'Alfa', 'Zeta'])
@@ -294,10 +327,9 @@ describe('Ordenação', () => {
 
   it('desempata pelo prazo igual por nome e depois pela ordem de criação', async () => {
     vi.setSystemTime(new Date(2026, 0, 15))
-    const store = useProjectsStore()
-    store.create({ ...project, name: 'Zeta', endDate: '2026-02-01' })
-    store.create({ ...project, name: 'beta', endDate: '2026-02-01' })
-    store.create({ ...project, name: 'Beta', endDate: '2026-02-01' })
+    api.seed({ ...project, name: 'Zeta', endDate: '2026-02-01' })
+    api.seed({ ...project, name: 'beta', endDate: '2026-02-01' })
+    api.seed({ ...project, name: 'Beta', endDate: '2026-02-01' })
     const app = await mountApp('/')
 
     await sortBy(app, 'Prazo mais próximo')
@@ -307,11 +339,10 @@ describe('Ordenação', () => {
 
   it('mostra os encerrados no fim, do mais recente para o mais antigo', async () => {
     vi.setSystemTime(new Date(2026, 0, 15))
-    const store = useProjectsStore()
-    store.create({ ...project, name: 'Encerrado há um ano', endDate: '2025-01-15' })
-    store.create({ ...project, name: 'Ativo distante', endDate: '2026-03-01' })
-    store.create({ ...project, name: 'Encerrado ontem', endDate: '2026-01-14' })
-    store.create({ ...project, name: 'Ativo próximo', endDate: '2026-02-01' })
+    api.seed({ ...project, name: 'Encerrado há um ano', endDate: '2025-01-15' })
+    api.seed({ ...project, name: 'Ativo distante', endDate: '2026-03-01' })
+    api.seed({ ...project, name: 'Encerrado ontem', endDate: '2026-01-14' })
+    api.seed({ ...project, name: 'Ativo próximo', endDate: '2026-02-01' })
     const app = await mountApp('/')
 
     await sortBy(app, 'Prazo mais próximo')
@@ -326,9 +357,8 @@ describe('Ordenação', () => {
 
   it('desempata os encerrados com o mesmo prazo pelo nome', async () => {
     vi.setSystemTime(new Date(2026, 0, 15))
-    const store = useProjectsStore()
-    store.create({ ...project, name: 'Zeta', endDate: '2026-01-01' })
-    store.create({ ...project, name: 'Alfa', endDate: '2026-01-01' })
+    api.seed({ ...project, name: 'Zeta', endDate: '2026-01-01' })
+    api.seed({ ...project, name: 'Alfa', endDate: '2026-01-01' })
     const app = await mountApp('/')
 
     await sortBy(app, 'Prazo mais próximo')
@@ -338,10 +368,9 @@ describe('Ordenação', () => {
 
   it('trata o prazo de hoje como não encerrado', async () => {
     vi.setSystemTime(new Date(2026, 0, 15, 23, 59))
-    const store = useProjectsStore()
-    store.create({ ...project, name: 'Encerrado ontem', endDate: '2026-01-14' })
-    store.create({ ...project, name: 'Termina amanhã', endDate: '2026-01-16' })
-    store.create({ ...project, name: 'Termina hoje', endDate: '2026-01-15' })
+    api.seed({ ...project, name: 'Encerrado ontem', endDate: '2026-01-14' })
+    api.seed({ ...project, name: 'Termina amanhã', endDate: '2026-01-16' })
+    api.seed({ ...project, name: 'Termina hoje', endDate: '2026-01-15' })
     const app = await mountApp('/')
 
     await sortBy(app, 'Prazo mais próximo')
@@ -351,12 +380,12 @@ describe('Ordenação', () => {
 
   it('mantém a ordenação com o filtro de favoritos ligado', async () => {
     vi.setSystemTime(new Date(2026, 0, 15))
-    const store = useProjectsStore()
-    const antigo = store.create({ ...project, name: 'Encerrado há um ano', endDate: '2025-01-15' })
-    store.create({ ...project, name: 'Ativo sem favorito', endDate: '2026-02-01' })
-    const ontem = store.create({ ...project, name: 'Encerrado ontem', endDate: '2026-01-14' })
-    const ativo = store.create({ ...project, name: 'Ativo', endDate: '2026-03-01' })
-    for (const item of [antigo, ontem, ativo]) store.toggleFavorite(item.id)
+    api.seed(
+      { ...project, name: 'Encerrado há um ano', endDate: '2025-01-15', favorite: true },
+      { ...project, name: 'Ativo sem favorito', endDate: '2026-02-01' },
+      { ...project, name: 'Encerrado ontem', endDate: '2026-01-14', favorite: true },
+      { ...project, name: 'Ativo', endDate: '2026-03-01', favorite: true },
+    )
     const app = await mountApp('/')
 
     await sortBy(app, 'Prazo mais próximo')

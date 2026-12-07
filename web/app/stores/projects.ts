@@ -11,6 +11,61 @@ export type Project = ProjectInput & {
 
 export type ProjectSort = 'alphabetical' | 'recent' | 'ending'
 
+export type ProjectField = 'name' | 'client' | 'startDate' | 'endDate'
+
+type ApiProject = {
+  id: number
+  name: string
+  client: string
+  start_date: string
+  end_date: string
+  favorite: boolean
+  cover_url: string | null
+}
+
+type ApiPage = { data: ApiProject[]; meta: { total: number; next_cursor: string | null } }
+
+type ApiFieldError = { field: string; code: string; message: string }
+
+const apiFields: Record<string, ProjectField> = {
+  name: 'name',
+  client: 'client',
+  start_date: 'startDate',
+  end_date: 'endDate',
+}
+
+export class ProjectSaveError extends Error {
+  constructor(readonly fields: Partial<Record<ProjectField, string>> = {}) {
+    super('Não foi possível salvar o projeto')
+  }
+}
+
+function fromApi(project: ApiProject): Project {
+  return {
+    id: project.id,
+    name: project.name,
+    client: project.client,
+    startDate: project.start_date,
+    endDate: project.end_date,
+    favorite: project.favorite,
+    coverUrl: project.cover_url ?? undefined,
+  }
+}
+
+type ApiFailure = { status?: number; data?: { errors?: ApiFieldError[] } }
+
+function toSaveError(error: unknown) {
+  const { status, data } = (error ?? {}) as ApiFailure
+  if (status !== 422) return new ProjectSaveError()
+
+  const fields: Partial<Record<ProjectField, string>> = {}
+  for (const item of data?.errors ?? []) {
+    const field = apiFields[item.field]
+    if (field) fields[field] ??= item.message
+  }
+  return new ProjectSaveError(fields)
+}
+
 function today() {
   const now = new Date()
   const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -56,7 +111,22 @@ export const useProjectsStore = defineStore('projects', () => {
   const favoritesOnly = ref(false)
   const sort = ref<ProjectSort>('alphabetical')
   const items = ref<Project[]>([])
-  let nextId = 1
+  const total = ref(0)
+  const status = ref<'idle' | 'ready' | 'failed'>('idle')
+
+  const api = () => $fetch.create({ baseURL: useRuntimeConfig().public.apiUrl })
+
+  async function load() {
+    if (status.value === 'ready') return
+    try {
+      const page = await api()<ApiPage>('/projects')
+      items.value = page.data.map(fromApi)
+      total.value = page.meta.total
+      status.value = 'ready'
+    } catch {
+      status.value = 'failed'
+    }
+  }
 
   const visible = computed(() => {
     const list = favoritesOnly.value
@@ -72,14 +142,19 @@ export const useProjectsStore = defineStore('projects', () => {
       .sort(comparators.alphabetical)
   }
 
-  function create(input: ProjectInput) {
-    const project: Project = {
-      ...input,
-      id: nextId++,
-      favorite: false,
-      coverUrl: input.cover ? URL.createObjectURL(input.cover) : undefined,
+  async function create({ name, client, startDate, endDate }: ProjectInput) {
+    let created: ApiProject
+    try {
+      created = await api()<ApiProject>('/projects', {
+        method: 'POST',
+        body: { name, client, start_date: startDate, end_date: endDate },
+      })
+    } catch (error) {
+      throw toSaveError(error)
     }
+    const project = fromApi(created)
     items.value.push(project)
+    total.value++
     return project
   }
 
@@ -106,8 +181,10 @@ export const useProjectsStore = defineStore('projects', () => {
 
   function remove(id: number) {
     const project = find(id)
-    if (project?.coverUrl) URL.revokeObjectURL(project.coverUrl)
+    if (!project) return
+    if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)
     items.value = items.value.filter((item) => item.id !== id)
+    total.value--
   }
 
   return {
@@ -115,6 +192,9 @@ export const useProjectsStore = defineStore('projects', () => {
     favoritesOnly,
     sort,
     items,
+    total,
+    status,
+    load,
     visible,
     find,
     create,

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import type { Pinia } from 'pinia'
 import { chooseCover, freshPinia, stubObjectUrls } from '../../../../test/project-page'
+import { fakeApi } from '../../../../test/fake-api'
 import EditProjectPage from './edit.vue'
 
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }))
@@ -15,6 +17,18 @@ const project = {
 }
 
 let pinia: Pinia
+let api: ReturnType<typeof fakeApi>
+
+const capa = () => new File(['capa'], 'capa.png', { type: 'image/png' })
+
+async function stored({ favorite = false, cover }: { favorite?: boolean; cover?: File } = {}) {
+  const [seeded] = api.seed({ ...project, favorite })
+  const store = useProjectsStore()
+  await store.load()
+  const id = seeded!.id
+  if (cover) store.update(id, { ...project, cover })
+  return { store, id }
+}
 
 function mountPage(id: number) {
   return mountSuspended(EditProjectPage, {
@@ -26,6 +40,7 @@ function mountPage(id: number) {
 describe('Editar projeto', () => {
   beforeEach(() => {
     pinia = freshPinia()
+    api = fakeApi()
     navigateTo.mockReset()
     stubObjectUrls()
   })
@@ -35,7 +50,7 @@ describe('Editar projeto', () => {
   })
 
   it('abre o formulário preenchido com o projeto', async () => {
-    const { id } = useProjectsStore().create(project)
+    const { id } = await stored()
 
     const page = await mountPage(id)
 
@@ -53,15 +68,14 @@ describe('Editar projeto', () => {
   })
 
   it('salva as alterações mantendo o favorito e volta para a listagem', async () => {
-    const store = useProjectsStore()
-    const { id } = store.create(project)
-    store.toggleFavorite(id)
+    const { store, id } = await stored({ favorite: true })
     const page = await mountPage(id)
 
     await page.get('#name').setValue('Projeto Órion')
     await page.get('#client').setValue('Acme')
     await page.get('#end-date').setValue('2026-05-01')
     await page.get('form').trigger('submit')
+    await flushPromises()
 
     expect(store.find(id)).toMatchObject({
       ...project,
@@ -74,7 +88,7 @@ describe('Editar projeto', () => {
   })
 
   it('habilita o salvar de início e desabilita com um campo inválido', async () => {
-    const { id } = useProjectsStore().create(project)
+    const { id } = await stored()
     const page = await mountPage(id)
     const submit = page.get('button[type="submit"]')
 
@@ -85,52 +99,42 @@ describe('Editar projeto', () => {
   })
 
   it('salva sem mudanças e volta para a listagem', async () => {
-    const store = useProjectsStore()
-    const { id } = store.create(project)
+    const { store, id } = await stored()
     const page = await mountPage(id)
 
     await page.get('form').trigger('submit')
+    await flushPromises()
 
     expect(store.find(id)).toMatchObject({ ...project, id, favorite: false })
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
   it('mostra a capa atual e a mantém ao salvar sem mexer nela', async () => {
-    const store = useProjectsStore()
-    const { id } = store.create({
-      ...project,
-      cover: new File(['capa'], 'capa.png', { type: 'image/png' }),
-    })
+    const { store, id } = await stored({ cover: capa() })
     const page = await mountPage(id)
 
     expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:capa')
 
     await page.get('form').trigger('submit')
+    await flushPromises()
     expect(store.find(id)?.coverUrl).toBe('blob:capa')
   })
 
   it('remove a capa', async () => {
-    const store = useProjectsStore()
-    const { id } = store.create({
-      ...project,
-      cover: new File(['capa'], 'capa.png', { type: 'image/png' }),
-    })
+    const { store, id } = await stored({ cover: capa() })
     const page = await mountPage(id)
 
     await page.get('button[aria-label="Remover capa"]').trigger('click')
     expect(page.find('img[alt="Capa do projeto"]').exists()).toBe(false)
 
     await page.get('form').trigger('submit')
+    await flushPromises()
     expect(store.find(id)?.coverUrl).toBeUndefined()
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
   it('troca a capa por outra', async () => {
-    const store = useProjectsStore()
-    const { id } = store.create({
-      ...project,
-      cover: new File(['capa'], 'capa.png', { type: 'image/png' }),
-    })
+    const { store, id } = await stored({ cover: capa() })
     const page = await mountPage(id)
     vi.mocked(URL.createObjectURL).mockReturnValue('blob:nova')
 
@@ -139,6 +143,7 @@ describe('Editar projeto', () => {
     expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:nova')
 
     await page.get('form').trigger('submit')
+    await flushPromises()
     expect(store.find(id)?.coverUrl).toBe('blob:nova')
     expect(navigateTo).toHaveBeenCalledWith('/')
   })

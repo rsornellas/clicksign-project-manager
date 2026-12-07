@@ -7,7 +7,7 @@ definePageMeta({ search: false })
 const store = useProjectsStore()
 
 async function create(project: ProjectChanges) {
-  store.create({ ...project, cover: project.cover ?? undefined })
+  await store.create({ ...project, cover: project.cover ?? undefined })
   await navigateTo('/')
 }
 </script>
@@ -17,7 +17,7 @@ async function create(project: ProjectChanges) {
     <PageHeading title="Novo projeto" />
 
     <section class="mx-10 mt-[33px] rounded-md border border-border py-[52px]">
-      <ProjectForm @submit="create" />
+      <ProjectForm :save="create" />
     </section>
   </div>
 </template>
