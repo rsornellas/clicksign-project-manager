@@ -36,6 +36,7 @@ type Patch struct {
 	StartDate Optional[string]
 	EndDate   Optional[string]
 	Favorite  Optional[bool]
+	CoverKey  Optional[string]
 }
 
 type Page struct {
@@ -97,8 +98,8 @@ func keyAfter(c cursor, today time.Time) ListKey {
 type Store interface {
 	Create(ctx context.Context, p Project) (Project, error)
 	Get(ctx context.Context, id int64) (Project, error)
-	Update(ctx context.Context, p Project) (Project, error)
-	Delete(ctx context.Context, id int64) error
+	Update(ctx context.Context, p Project, setCover bool) (Project, *string, error)
+	Delete(ctx context.Context, id int64) (*string, error)
 	List(ctx context.Context, q ListQuery) ([]Project, error)
 	Count(ctx context.Context) (int64, error)
 	CoverInUse(ctx context.Context, key string) (bool, error)
@@ -180,7 +181,28 @@ func (s *Service) Update(ctx context.Context, id int64, patch Patch) (Project, e
 	p.ID = id
 	p.Favorite = current.Favorite
 	apply(&p.Favorite, patch.Favorite)
-	return s.store.Update(ctx, p)
+
+	if patch.CoverKey.Set && !patch.CoverKey.Null {
+		cover, err := s.moveCover(ctx, patch.CoverKey.Value)
+		if err != nil {
+			return Project{}, err
+		}
+		p.CoverKey = &cover
+	}
+	updated, previousCover, err := s.store.Update(ctx, p, patch.CoverKey.Set)
+	if errors.Is(err, ErrCoverInUse) {
+		return Project{}, coverError("cover_in_use", coverAgainMessage)
+	}
+	if err != nil {
+		if p.CoverKey != nil {
+			s.deleteCover(ctx, *p.CoverKey)
+		}
+		return Project{}, err
+	}
+	if patch.CoverKey.Set && previousCover != nil {
+		s.deleteOldCover(ctx, id, *previousCover)
+	}
+	return updated, nil
 }
 
 func apply[T any](field *T, change Optional[T]) {
@@ -242,5 +264,12 @@ func (s *Service) List(ctx context.Context, params ListParams) (Page, error) {
 }
 
 func (s *Service) Delete(ctx context.Context, id int64) error {
-	return s.store.Delete(ctx, id)
+	cover, err := s.store.Delete(ctx, id)
+	if err != nil {
+		return err
+	}
+	if cover != nil {
+		s.deleteOldCover(ctx, id, *cover)
+	}
+	return nil
 }

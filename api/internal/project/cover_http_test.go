@@ -259,3 +259,172 @@ func TestCreateLosingTheRaceForACoverKeepsTheWinnersCover(t *testing.T) {
 		t.Errorf("objects = %v, the winner lost its cover", storage.objects)
 	}
 }
+
+func coverOf(uploadKey string) string {
+	return "covers/" + strings.TrimPrefix(uploadKey, "uploads/")
+}
+
+func createdWithCover(t *testing.T, url string, storage *fakeStorage) (string, string) {
+	t.Helper()
+	key := uploaded(t, url, storage, pngHeader)
+	status, body := send(t, http.MethodPost, url+"/projects", projectWithCover(key))
+	if status != http.StatusCreated {
+		t.Fatalf("create: status = %d, body %s", status, body)
+	}
+	var created struct {
+		ID int64 `json:"id"`
+	}
+	decode(t, body, &created)
+	return url + "/projects/" + strconv.FormatInt(created.ID, 10), coverOf(key)
+}
+
+func coverURLOf(t *testing.T, body string) *string {
+	t.Helper()
+	var got struct {
+		CoverURL *string `json:"cover_url"`
+	}
+	decode(t, body, &got)
+	return got.CoverURL
+}
+
+func TestUpdateWithNewCoverSwapsItAndDeletesTheOldOne(t *testing.T) {
+	url, storage := startWithStorage(t)
+	projectURL, old := createdWithCover(t, url, storage)
+	key := uploaded(t, url, storage, pngHeader)
+
+	status, body := send(t, http.MethodPatch, projectURL, `{"cover_key":"`+key+`"}`)
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body %s", status, body)
+	}
+	want := "http://s3.test/covers-bucket/" + coverOf(key) + "?expires=1h0m0s"
+	if got := coverURLOf(t, body); got == nil || *got != want {
+		t.Errorf("cover_url = %v, want %q", got, want)
+	}
+	if storage.has(old) || !storage.has(coverOf(key)) || storage.has(key) {
+		t.Errorf("objects = %v, want only %q", storage.objects, coverOf(key))
+	}
+	_, body = send(t, http.MethodGet, projectURL, "")
+	if got := coverURLOf(t, body); got == nil || *got != want {
+		t.Errorf("after reload cover_url = %v, want %q", got, want)
+	}
+}
+
+func TestUpdateWithNullCoverTakesItOffAndDeletesItFromTheStorage(t *testing.T) {
+	url, storage := startWithStorage(t)
+	projectURL, old := createdWithCover(t, url, storage)
+
+	status, body := send(t, http.MethodPatch, projectURL, `{"cover_key":null}`)
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body %s", status, body)
+	}
+	if got := coverURLOf(t, body); got != nil {
+		t.Errorf("cover_url = %q, want null", *got)
+	}
+	if storage.has(old) {
+		t.Errorf("objects = %v, want %q deleted", storage.objects, old)
+	}
+	_, body = send(t, http.MethodGet, projectURL, "")
+	if got := coverURLOf(t, body); got != nil {
+		t.Errorf("after reload cover_url = %q, want null", *got)
+	}
+}
+
+func TestUpdateWithoutCoverKeepsTheCover(t *testing.T) {
+	url, storage := startWithStorage(t)
+	projectURL, cover := createdWithCover(t, url, storage)
+
+	status, body := send(t, http.MethodPatch, projectURL, `{"name":"Projeto Xenon"}`)
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body %s", status, body)
+	}
+	want := "http://s3.test/covers-bucket/" + cover + "?expires=1h0m0s"
+	if got := coverURLOf(t, body); got == nil || *got != want {
+		t.Errorf("cover_url = %v, want %q", got, want)
+	}
+	if !storage.has(cover) {
+		t.Errorf("objects = %v, want %q kept", storage.objects, cover)
+	}
+}
+
+func TestUpdateRejectsCoverKeyThatIsNotAnUpload(t *testing.T) {
+	url, storage := startWithStorage(t)
+	projectURL, cover := createdWithCover(t, url, storage)
+
+	for _, key := range []string{"", cover} {
+		status, body := send(t, http.MethodPatch, projectURL, `{"cover_key":"`+key+`"}`)
+
+		if status != http.StatusUnprocessableEntity {
+			t.Errorf("%q: status = %d, want 422, body %s", key, status, body)
+			continue
+		}
+		var got struct {
+			Errors []fieldError `json:"errors"`
+		}
+		decode(t, body, &got)
+		want := fieldError{"cover_key", "cover_not_found", "Envie a imagem de novo"}
+		if len(got.Errors) != 1 || got.Errors[0] != want {
+			t.Errorf("%q: errors = %+v, want %+v", key, got.Errors, want)
+		}
+	}
+	if !storage.has(cover) {
+		t.Errorf("objects = %v, want %q kept", storage.objects, cover)
+	}
+	_, body := send(t, http.MethodGet, projectURL, "")
+	if got := coverURLOf(t, body); got == nil {
+		t.Error("after reload cover_url = null, want the cover kept")
+	}
+}
+
+func TestUpdateLosingTheRaceForACoverKeepsBothCovers(t *testing.T) {
+	storage := newFakeStorage()
+	url, pool, _ := startWith(t, time.Now, storage)
+	projectURL, current := createdWithCover(t, url, storage)
+	key := uploaded(t, url, storage, pngHeader)
+	storage.onCopy = func(to string) {
+		_, err := pool.Exec(context.Background(),
+			`INSERT INTO projects (name, name_key, client, start_date, end_date, cover_key)
+			 VALUES ('Projeto Vencedor', 'projeto vencedor', 'Clicksign', '2026-01-10', '2026-03-20', $1)`, to)
+		if err != nil {
+			t.Errorf("concurrent insert: %v", err)
+		}
+	}
+
+	status, body := send(t, http.MethodPatch, projectURL, `{"cover_key":"`+key+`"}`)
+
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422, body %s", status, body)
+	}
+	var got struct {
+		Errors []fieldError `json:"errors"`
+	}
+	decode(t, body, &got)
+	want := fieldError{"cover_key", "cover_in_use", "Envie a imagem de novo"}
+	if len(got.Errors) != 1 || got.Errors[0] != want {
+		t.Errorf("errors = %+v, want %+v", got.Errors, want)
+	}
+	if !storage.has(current) || !storage.has(coverOf(key)) {
+		t.Errorf("objects = %v, want %q and the winner's %q kept", storage.objects, current, coverOf(key))
+	}
+	_, body = send(t, http.MethodGet, projectURL, "")
+	wantURL := "http://s3.test/covers-bucket/" + current + "?expires=1h0m0s"
+	if got := coverURLOf(t, body); got == nil || *got != wantURL {
+		t.Errorf("after reload cover_url = %v, want %q", got, wantURL)
+	}
+}
+
+func TestDeleteRemovesTheCoverFromTheStorage(t *testing.T) {
+	url, storage := startWithStorage(t)
+	projectURL, cover := createdWithCover(t, url, storage)
+
+	status, body := send(t, http.MethodDelete, projectURL, "")
+
+	if status != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204, body %s", status, body)
+	}
+	if storage.has(cover) {
+		t.Errorf("objects = %v, want %q deleted", storage.objects, cover)
+	}
+}

@@ -84,14 +84,14 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (C
 const deleteProject = `-- name: DeleteProject :one
 DELETE FROM projects
 WHERE id = $1
-RETURNING id
+RETURNING cover_key
 `
 
-func (q *Queries) DeleteProject(ctx context.Context, id int64) (int64, error) {
+func (q *Queries) DeleteProject(ctx context.Context, id int64) (*string, error) {
 	row := q.db.QueryRow(ctx, deleteProject, id)
-	var id_2 int64
-	err := row.Scan(&id_2)
-	return id_2, err
+	var cover_key *string
+	err := row.Scan(&cover_key)
+	return cover_key, err
 }
 
 const getProject = `-- name: GetProject :one
@@ -384,42 +384,52 @@ func (q *Queries) SearchProjects(ctx context.Context, arg SearchProjectsParams) 
 }
 
 const updateProject = `-- name: UpdateProject :one
-UPDATE projects
-SET name = $2, name_key = $3, client = $4, start_date = $5, end_date = $6, favorite = $7, updated_at = now()
-WHERE id = $1
-RETURNING id, name, name_key, client, start_date, end_date, favorite, cover_key
+UPDATE projects p
+SET name = $1, name_key = $2, client = $3,
+    start_date = $4, end_date = $5, favorite = $6,
+    cover_key = CASE WHEN $7::bool THEN $8 ELSE before.cover_key END,
+    updated_at = now()
+FROM (SELECT b.id, b.cover_key FROM projects b WHERE b.id = $9 FOR UPDATE) before
+WHERE p.id = before.id
+RETURNING p.id, p.name, p.name_key, p.client, p.start_date, p.end_date, p.favorite, p.cover_key,
+          before.cover_key AS previous_cover_key
 `
 
 type UpdateProjectParams struct {
-	ID        int64
 	Name      string
 	NameKey   string
 	Client    string
 	StartDate time.Time
 	EndDate   time.Time
 	Favorite  bool
+	SetCover  bool
+	CoverKey  *string
+	ID        int64
 }
 
 type UpdateProjectRow struct {
-	ID        int64
-	Name      string
-	NameKey   string
-	Client    string
-	StartDate time.Time
-	EndDate   time.Time
-	Favorite  bool
-	CoverKey  *string
+	ID               int64
+	Name             string
+	NameKey          string
+	Client           string
+	StartDate        time.Time
+	EndDate          time.Time
+	Favorite         bool
+	CoverKey         *string
+	PreviousCoverKey *string
 }
 
 func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (UpdateProjectRow, error) {
 	row := q.db.QueryRow(ctx, updateProject,
-		arg.ID,
 		arg.Name,
 		arg.NameKey,
 		arg.Client,
 		arg.StartDate,
 		arg.EndDate,
 		arg.Favorite,
+		arg.SetCover,
+		arg.CoverKey,
+		arg.ID,
 	)
 	var i UpdateProjectRow
 	err := row.Scan(
@@ -431,6 +441,7 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (U
 		&i.EndDate,
 		&i.Favorite,
 		&i.CoverKey,
+		&i.PreviousCoverKey,
 	)
 	return i, err
 }

@@ -106,6 +106,12 @@ func (s *Service) deleteCover(ctx context.Context, key string) {
 	}
 }
 
+func (s *Service) deleteOldCover(ctx context.Context, projectID int64, key string) {
+	if err := s.storage.Delete(ctx, key); err != nil {
+		logging.FromContext(ctx).Error("old cover not deleted", "project_id", projectID, "key", key, "error", err)
+	}
+}
+
 func (s *Service) CoverURL(ctx context.Context, p Project) (*string, error) {
 	if p.CoverKey == nil {
 		return nil, nil
