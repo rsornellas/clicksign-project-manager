@@ -4,8 +4,10 @@ Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
 <img src="docs/assets/hld-light.png" width="720" alt="Visão geral: o navegador fala com a API Go no Lambda, que usa o S3 para as Capas, o Postgres no Neon e os logs no CloudWatch">
 
-- `web/` — frontend (Nuxt 4, SPA)
-- `api/` — backend (Go) — em construção: esqueleto no ar, em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws/health`
+No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`.
+
+- `web/` — frontend (Nuxt 4, SPA), na Vercel
+- `api/` — backend (Go), no AWS Lambda — em construção: cria e lista Projetos
 - `infra/` — infraestrutura da AWS em Terraform
 
 ## Arquitetura
@@ -70,7 +72,9 @@ TF_VAR_alert_email=<e-mail> terraform -chdir=infra apply
 O primeiro `apply` da planta principal precisa ser local, porque é ele que cria o OIDC do GitHub. Depois, o GitHub precisa de:
 
 - secrets `DATABASE_URL` (pooler do Neon), `DATABASE_URL_UNPOOLED` (conexão direta, para migrations) e `ALERT_EMAIL`;
-- variables `AWS_ROLE_READ_ARN` e `AWS_ROLE_WRITE_ARN` (saídas do `apply`) e `FRONT_URL`.
+- variables `AWS_ROLE_READ_ARN` e `AWS_ROLE_WRITE_ARN` (saídas do `apply`) e `FRONT_URL` (o domínio da Vercel, sem barra no fim).
+
+Na Vercel, o front precisa de `NUXT_PUBLIC_API_URL` com o endereço do Lambda, do tipo Config: a URL da API não é segredo, o navegador chama ela direto (`OPS-21`).
 
 A partir daí, tudo passa pelo GitHub Actions, que entra na AWS por OIDC, sem chave guardada:
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01.
 
-**Status:** done
+**Status:** ready-for-agent
 
 - [x] Migration cria a tabela de Projetos com `name_key`, `favorite`, `cover_key UNIQUE` e `CHECK (end_date >= start_date)` (`API-05`, `API-27`).
 - [x] Teste HTTP: `POST /projects` responde 201 com o Projeto no formato do contrato.
