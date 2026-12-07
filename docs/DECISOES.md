@@ -62,12 +62,19 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-22` · decidida — Migrations com golang-migrate: um arquivo `.up.sql` e um `.down.sql` por mudança, só SQL. O sqlc lê a pasta de migrations como schema, então o banco tem uma fonte da verdade só.
 - `API-23` · parcial — No deploy, as migrations rodam num passo antes da API nova subir. Se alguma falhar, a versão nova não sobe e a antiga continua no ar. O passo já existe no pipeline e é pulado enquanto não houver migration; a primeira chega com o CRUD. (`.github/workflows/deploy.yml`)
 - `API-24` · decidida — Como a API antiga ainda roda depois da migration, toda migration precisa funcionar com o código antigo. Renomear ou remover coluna vira duas etapas: primeiro cria a nova, depois de um deploy apaga a antiga (expand/contract).
+- `API-44` · decidida — O id do Projeto é `bigint GENERATED ALWAYS AS IDENTITY` e vai como número no JSON, igual ao `id: number` do front. O desempate por ordem de criação precisa de um id crescente, o que um UUID aleatório não dá. Sem autenticação (`OPS-13`), o id ser fácil de adivinhar não muda nada.
+- `API-45` · decidida — O `name_key` usa `COLLATE "C"`, ordem por byte. Com a collation padrão, o Postgres do compose, o do CI e o Neon podem ordenar diferente, e a comparação de tupla do cursor passaria no teste e pularia item no ar. Como o `name_key` já vem sem acento e em minúsculas, a ordem por byte basta.
+- `API-46` · decidida — Além do contrato, a tabela tem só `created_at`, para investigar incidente. `updated_at` entra com o `PATCH` se fizer falta; coluna nova é barata (`API-24`).
+- `API-47` · decidida — A normalização do nome é a mesma do `fold` do front: por caractere, decompõe (NFD), fica com o primeiro caractere e põe em minúscula. Usa o `golang.org/x/text`, mantido pelo time do Go. A API também tira os espaços das pontas de nome e cliente antes de validar e gravar.
+- `API-48` · decidida — Cada índice entra na mesma migration da query que o usa. O 03 cria só `(name_key, id)`; os das outras Ordenações vêm com elas.
 
 ### Erros e validação
 
 - `API-25` · decidida — Status de erro: 400 para JSON que não dá para ler, 404 para Projeto que não existe, 422 para regra quebrada e 500 sem detalhe interno na resposta. O detalhe vai só para o log.
 - `API-26` · decidida — O 422 traz uma lista de `{ field, code, message }`. O `code` é o contrato estável, para um cliente que quer o próprio texto ou outro idioma. O `message` é o texto padrão, para quem não quer traduzir nada. Assim nenhum cliente precisa escrever frase para funcionar, e um código desconhecido cai na mensagem.
 - `API-27` · decidida — A validação tem três portas: formato no handler, regra de negócio no service (data final não antes da inicial) e constraint no banco como rede de segurança.
+- `API-49` · decidida — O 422 traz todos os erros de uma vez, e o `message` é o mesmo texto do Zod, para o front pôr no campo sem traduzir. Nome com menos de duas palavras dá `two_words`, cliente vazio dá `required`, data ausente ou inexistente dá `invalid_date` e data final antes da inicial dá `before_start`, checado só com as duas datas válidas.
+- `API-50` · decidida — O corpo da request tem no máximo 64 KB. Passar disso, JSON quebrado ou tipo errado dão 400. Campo desconhecido é ignorado. Não há limite por campo: o limite do corpo já impede um nome gigante, sem criar um código de erro que o front não conhece.
 
 ### Favoritar e remover
 
@@ -104,6 +111,11 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `FRT-07` · implementada — Os ícones usam o path exportado do Figma dentro de componentes Vue, com `fill="currentColor"` no lugar da máscara. Assim a cor vem da classe e não fica presa no `#717171`.
 - `FRT-08` · implementada — A API entra só depois de todas as telas do front. Até lá, criar, listar, editar, favoritar e remover passam pelas actions do store Pinia de projetos. Na hora de ligar a API, só o store muda. Os dados ficam só em memória e somem ao recarregar a página. Não uso `localStorage` porque a capa teria que virar base64 e o espaço é limitado. (`web/app/stores/projects.ts`)
 - `FRT-09` · implementada — No store, o id vem de um contador e o projeto nasce não favorito. A capa ganha uma URL temporária com `URL.createObjectURL` para o card mostrar. Com a API, essa URL vira a do S3. Liberar essas URLs entra junto com remover projeto. (`web/app/stores/projects.ts`)
+- `FRT-100` · decidida — A troca do store pela API vai por ticket. No 03, só listar e criar falam com a API; Ordenação, Filtro de Favoritos e Busca continuam no navegador sobre a primeira página, e editar, favoritar e remover continuam em memória até os tickets 05, 06, 07 e 08. Criar volta para a listagem, que recarrega da API. O contador vem do `meta.total`.
+- `FRT-101` · decidida — Até o ticket da Capa, o formulário continua com o campo de Capa, como no Figma, mas a Capa escolhida não é enviada, e o card mostra a Capa padrão depois de salvar.
+- `FRT-102` · decidida — A listagem não mostra nada até a primeira resposta da API, para não piscar "Nenhum projeto". Se a API falhar, aparece o aviso "Não foi possível carregar os projetos." no estilo dos erros de campo, sem botão de tentar de novo. O Figma não desenha nenhum dos dois estados.
+- `FRT-103` · decidida — O aviso de falha ao salvar (`API-41`) diz "Não foi possível salvar o projeto. Tente novamente.".
+- `FRT-104` · decidida — O endereço da API vem de `runtimeConfig.public.apiUrl` (`NUXT_PUBLIC_API_URL`, padrão `http://localhost:8080`). O store usa o `$fetch` do Nuxt e converte snake_case e camelCase; nenhum componente conhece o formato da API (`FRT-08`).
 - `FRT-10` · implementada — A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 - `FRT-11` · implementada — A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu. (`web/nuxt.config.ts`)
 
@@ -229,6 +241,8 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-07` · implementada — O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress ficou fora pelo prazo (`OPS-01`).
 - `OPS-08` · implementada — Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node. (`web/test/`)
 - `OPS-09` · implementada — Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
+- `OPS-58` · decidida — Os testes da API aplicam as migrations com o golang-migrate como biblioteca, na mesma versão do pipeline, e limpam a tabela a cada teste. Assim continua um comando só, `go test ./...`, na máquina e no CI.
+- `OPS-60` · decidida — No front, a API é simulada por um fake em memória ligado no `registerEndpoint` do `@nuxt/test-utils`, sem MSW. Os testes montam o estado pelo fake e conferem o que foi gravado nele.
 
 ### Configuração e segurança
 
@@ -268,7 +282,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-21` · decidida — Front na Vercel.
 - `OPS-22` · implementada — Os logs são estruturados em JSON com o `slog`, que já vem no Go. Cada request ganha um id que aparece em todas as linhas de log dela e volta no cabeçalho `X-Request-Id`. Com uma reclamação de usuário, o id leva à história inteira do pedido. Métricas e traces ficam para depois, pelo prazo. Se um handler entra em pânico, a resposta vira 500 sem detalhe e o log registra o pânico com o stack e o mesmo id. (`api/internal/server/requestlog.go`)
 - `OPS-23` · implementada — O `/health` consulta o banco, com tempo-limite de 2 segundos. Isso pega o que o fail fast não pega, como uma senha errada. (`api/internal/health/`)
-- `OPS-48` · risco — O `/health` disputa as 2 conexões do pool com as outras requests. Com duas consultas lentas segurando as conexões por mais de 2 segundos, ele daria 503 com o banco saudável. Hoje não acontece, porque cada cópia do Lambda atende uma request por vez. Rever quando o CRUD entrar.
+- `OPS-48` · risco — O `/health` disputa as 2 conexões do pool com as outras requests. Com duas consultas lentas segurando as conexões por mais de 2 segundos, ele daria 503 com o banco saudável. Não acontece no ar, porque cada cópia do Lambda atende uma request por vez, e isso vale também com o CRUD: as duas conexões nunca ficam ocupadas ao mesmo tempo por requests diferentes.
 - `OPS-45` · implementada — O `X-Request-Id` é sempre gerado pela API, mesmo que a request já chegue com um. Sem autenticação, aceitar o id de fora deixaria qualquer um sujar os logs com id falso ou repetido. O CORS expõe o cabeçalho para o front conseguir mostrar o id num erro. (`api/internal/server/requestlog.go`)
 - `OPS-24` · implementada — Cada deploy publica uma versão imutável do Lambda, e o alias `live` aponta para a versão que atende os usuários. Depois de mudar o alias, o pipeline chama o `/health` (teste de fumaça). Se falhar, o alias volta para a versão anterior. O rollback leva segundos, porque a versão antiga continua guardada e não precisa de build. (`.github/workflows/deploy.yml`)
 - `OPS-25` · evolução — Para o teste existe só o ambiente de produção. Com mais tempo: um ambiente de dev (a mesma planta do Terraform com outras variáveis e um branch do banco no Neon) com teste de fumaça, e produção com deploy canário pelo CodeDeploy, mandando parte do tráfego para a versão nova e voltando sozinho se os alarmes dispararem. Canário com o tráfego do teste não mediria nada.
@@ -286,6 +300,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-34` · implementada — O workflow `web` do GitHub Actions roda ESLint, Prettier (`format:check`) e Vitest no projeto inteiro, em PR e em push para a `main`. Ele só dispara quando `web/**` ou o próprio workflow mudam. Um único `npm ci` atende os três passos, que ficam separados no log. A versão do Node vem do `web/.nvmrc`, o mesmo arquivo para local e CI. (`.github/workflows/web.yml`)
 - `OPS-35` · implementada — O check do CI é informativo: o repositório é privado no plano Free, que não permite proteção de branch, então o merge não fica bloqueado por ele.
 - `OPS-46` · implementada — O gate do Go usa só o que vem com a linguagem: `gofmt` formata os `.go` staged e `go vet` acha erros comuns. O workflow `api` roda os dois e o `go test ./...` com um Postgres de serviço, só quando `api/**` muda. Ficou de fora o golangci-lint: mais regras e mais configuração do que cabe no prazo. (`api/.lintstagedrc.mjs`, `.github/workflows/api.yml`)
+- `OPS-59` · decidida — O sqlc roda por `go run` com versão fixa, como o `migrate` no pipeline, e o código gerado vai para o git. Quem lê o repositório vê o Go gerado sem instalar nada, e o CI roda `sqlc diff` para ele não ficar velho.
 
 ## Git
 
