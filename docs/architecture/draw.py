@@ -132,9 +132,9 @@ v.append(box(A, R4, "GitHub Actions", "testes → deploy", "slate", icons=("gith
 v.append(box(A, R5, "Terraform", "plan no PR · apply", "slate", "cria Lambda, URL, S3, IAM", icons=("terminal",)))
 v.append('<rect x="360" y="124" width="860" height="290" rx="8" fill="#5B5BD6" fill-opacity="0.06" stroke="#5B5BD6" stroke-width="1.5" stroke-dasharray="6 4"/>'
          '<text x="374" y="402" class="gl" style="fill:#5B5BD6">API GO · LAMBDA + LAMBDA WEB ADAPTER</text>')
-v.append(box(X1, R1, "handler", "garçom · HTTP, CORS, id", "indigo", icons=("terminal",), kind="part"))
-v.append(box(X2, R1, "service", "cozinheiro · regras", "indigo", icons=("cpu",), kind="part"))
-v.append(box(X3, R1, "store", "despenseiro · sqlc", "indigo", icons=("database",), kind="part"))
+v.append(box(X1, R1, "handler", "HTTP, CORS, id", "indigo", icons=("terminal",), kind="part"))
+v.append(box(X2, R1, "service", "regras de negócio", "indigo", icons=("cpu",), kind="part"))
+v.append(box(X3, R1, "store", "acesso ao banco · sqlc", "indigo", icons=("database",), kind="part"))
 v.append(box(X2, R2, "storage", "assina · confere Capa", "indigo", icons=("folder",), kind="part"))
 v.append(box(X3, R2, "alias live", "versão N · rollback", "indigo", icons=("branch",), kind="part"))
 v.append(box(X2, R3, "S3 · Capas", "uploads/ → covers/", "green", "privado · lifecycle de 1 dia", icons=("folder",)))
