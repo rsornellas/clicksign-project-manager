@@ -87,6 +87,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-54` · implementada — O `PATCH` segue o JSON Merge Patch (RFC 7396): campo ausente não muda, `null` apaga. Como todo campo é obrigatório, `null` dá 422 com o mesmo código do valor vazio (`favorite` dá `required`). `{}` responde 200 sem gravar. O tipo `Optional[T]` separa ausente de `null`, e o `cover_key: null` do ticket 10 usa o mesmo tipo. (`api/internal/project/optional.go`)
 - `API-55` · implementada — Id que não é número na rota dá 404, não 400: para quem chama, esse Projeto não existe. `+1` e `01` acham o Projeto 1; é o mesmo Projeto, sem risco, então não viram regra. (`api/internal/project/handler.go`)
 - `API-29` · decidida — Remover apaga de vez. O modal de confirmação já protege contra engano.
+- `API-58` · decidida — O `DELETE` é uma query só, `DELETE ... RETURNING id`: sem linha devolvida, 404. Não lê antes de apagar, então dois `DELETE` ao mesmo tempo não respondem 204 os dois. No ticket 10 o `RETURNING` traz a `cover_key` para apagar a Capa do S3.
 
 ### Capa
 
@@ -127,6 +128,9 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `FRT-106` · implementada — A edição sempre busca o Projeto na API (`GET /projects/:id`), vindo da listagem ou depois de um F5. Um caminho só e o dado sempre fresco, ao custo de uma request por edição. A listagem fica na tela até a resposta chegar, sem estado de carregando, que o Figma não desenha. Até o ticket da Capa, se a API não manda Capa, a edição mostra a Capa escolhida antes no navegador. (`web/app/pages/projects/[id]/edit.vue`, `web/app/stores/projects.ts`)
 - `FRT-107` · implementada — A estrela espera a API para mudar. Enquanto espera, fica com `aria-disabled` e ignora clique, para um clique duplo não desfazer o Favorito. Não uso `disabled` porque o navegador tiraria o foco do botão. A UI otimista continua fora (`API-37`). (`web/app/stores/projects.ts`, `web/app/components/ProjectCard.vue`)
 - `FRT-108` · implementada — Falhas que o Figma não desenha: se a edição não consegue buscar o Projeto (404, rede ou 500), volta para a listagem. Se o salvar dá 404, o Projeto sai do store e a tela volta para a listagem. Se a estrela falha, fica como estava, sem aviso; o `aria-pressed` igual é o sinal. (`web/app/pages/projects/[id]/edit.vue`)
+- `FRT-109` · decidida — O modal de Remoção espera a API. "Confirmar" fica com `aria-disabled` e ignora clique até a resposta, como a estrela (`FRT-107`), para um clique duplo não mandar dois `DELETE`. Enquanto espera, Cancelar, Esc e clique no fundo não fecham: quem decide é a resposta. A UI otimista continua fora (`API-37`).
+- `FRT-110` · decidida — Se a Remoção falha (rede ou 500), o modal continua aberto e mostra "Não foi possível remover o projeto. Tente novamente." perto dos botões, no estilo do aviso de salvar (`FRT-103`). O Projeto fica na tela. O Figma não desenha esse estado.
+- `FRT-111` · decidida — Um 404 no `DELETE` conta como Projeto removido: ele já não existe, que é o que o usuário pediu. O card sai do store, como no 404 do salvar (`FRT-108`).
 - `FRT-10` · implementada — A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 - `FRT-11` · implementada — A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu. (`web/nuxt.config.ts`)
 
@@ -226,7 +230,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `FRT-85` · implementada — Os cards da grade animam ao entrar, sair e mudar de lugar, em 150ms. Vale para remover, criar, favoritar com o filtro ligado e mudar a ordenação, na listagem e na busca, porque todos passam pela `ProjectGrid`.
 - `FRT-86` · implementada — O menu do card continua sem animação, porque fica fora do escopo da remoção.
 - `FRT-87` · implementada — O `close()` do `<dialog>` tira o modal da tela na hora, sem esperar a animação de saída. Por isso o `<dialog>` fica montado, e o fundo e a caixa ficam dentro de um `AnimatePresence`. Cancelar, Confirmar e o clique no fundo limpam o Projeto pendente, a saída anima e só no fim o `close()` roda e o foco volta. O Esc cai no evento `cancel`, que tem o padrão cancelado e passa pelo mesmo caminho. O `::backdrop` fica transparente e o fundo escuro é um elemento animado.
-- `FRT-88` · implementada — Ao confirmar, o Projeto sai do store na hora. O modal e o card animam a saída juntos.
+- `FRT-88` · decidida — Ao confirmar, o Projeto sai do store quando a API confirma a Remoção (`FRT-109`). O modal e o card animam a saída juntos.
 - `FRT-89` · implementada — O texto do modal fica numa coluna de 366px, como no Figma, e o nome do Projeto quebra linha dentro dela. O botão "Confirmar" ocupa o resto da linha depois do "Cancelar" de 226px, o que dá os 260px do Figma.
 - `FRT-90` · implementada — O fundo do modal tem `backdrop-blur` de 10px sobre a cor `overlay`, como o "Background blur" do Figma.
 - `FRT-91` · implementada — O foco vai para "Cancelar" de forma explícita depois do `showModal()`, sem depender do foco automático do navegador.
