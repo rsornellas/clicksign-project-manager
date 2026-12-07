@@ -5,7 +5,7 @@ const store = useProjectsStore()
 await store.load()
 
 const sentinel = useTemplateRef<HTMLElement>('sentinel')
-useInfiniteScroll(sentinel, store.loadMore, () => store.items.length)
+useInfiniteScroll(sentinel, store.loadMore, () => store.items)
 </script>
 
 <template>

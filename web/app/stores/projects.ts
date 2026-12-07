@@ -115,6 +115,7 @@ export const useProjectsStore = defineStore('projects', () => {
 
   async function fetchFirstPage() {
     stale = false
+    nextCursor.value = null
     const current = ++generation
     try {
       const page = await api()<ApiPage>('/projects', { query: listQuery() })
@@ -143,7 +144,7 @@ export const useProjectsStore = defineStore('projects', () => {
     try {
       const page = await api()<ApiPage>('/projects', { query: listQuery(cursor) })
       if (current !== generation) return
-      items.value.push(...page.data.map(fromApi))
+      items.value = [...items.value, ...page.data.map(fromApi)]
       total.value = page.meta.total
       nextCursor.value = page.meta.next_cursor
     } catch {

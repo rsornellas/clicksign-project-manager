@@ -86,6 +86,12 @@ describe('App', () => {
 })
 
 describe('Scroll infinito', () => {
+  async function sortBy(app: VueWrapper, label: string) {
+    await app.get('[role="combobox"]').trigger('click')
+    const options = app.findAll('[role="option"]')
+    await options.find((option) => option.text() === label)!.trigger('click')
+  }
+
   let sentinel: ReturnType<typeof stubIntersectionObserver>
 
   beforeEach(() => {
@@ -133,6 +139,39 @@ describe('Scroll infinito', () => {
 
     await vi.waitFor(() => expect(names(app)).toHaveLength(22))
     expect(api.lists.at(-1)).toMatchObject({ sort: 'recent', favorite: 'true' })
+  })
+
+  it('não usa o cursor da lista anterior enquanto a nova não chega', async () => {
+    api.seed(
+      ...['Alfa Um', 'Alfa Dois', 'Alfa Três'].map((name) => ({ ...project, name })),
+      ...many(22, { favorite: true }),
+    )
+    const app = await mountApp('/')
+    const releaseFirstPage = api.holdNextList()
+    const releaseNextPage = api.holdNextList()
+
+    await favoritesSwitch(app).trigger('click')
+    await sentinel.reveal()
+    releaseFirstPage()
+    await flushPromises()
+    releaseNextPage()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(names(app)).toEqual(many(20).map((item) => item.name))
+  })
+
+  it('carrega a próxima página da lista nova quando o fim da grade continua na tela', async () => {
+    api.seed(...many(45))
+    const app = await mountApp('/')
+    api.failWith('list', 500)
+    sentinel.stayVisible()
+    await sentinel.reveal()
+    api.recover('list')
+
+    await sortBy(app, 'Iniciados mais recentes')
+
+    await vi.waitFor(() => expect(names(app).length).toBeGreaterThan(20))
   })
 
   it('não avisa quando a próxima página falha e tenta de novo depois', async () => {
