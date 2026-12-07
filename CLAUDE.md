@@ -1,22 +1,23 @@
 # Gestor de projetos
 
 Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
-`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, esqueleto no ar no AWS Lambda (`/health`, configuração, logs, CORS); o CRUD vem nos próximos tickets. `infra/`: Terraform.
+`web/`: Nuxt 4 SPA (`ssr: false`). `api/`: Go, no AWS Lambda; cria e lista Projetos, e o resto do CRUD vem nos próximos tickets. `infra/`: Terraform.
 
 ## Comandos
 
 - Testes do front: `cd web && npm test`
-- Dev: `cd web && npm run dev`
+- Dev: `cd web && npm run dev` (API em `NUXT_PUBLIC_API_URL`, padrão `http://localhost:8080`)
 - Build: `cd web && npm run build`
 - Lint: `cd web && npm run lint` (`lint:fix` corrige)
 - Formatação: `cd web && npm run format` (`format:check` só confere)
 - Banco e S3 locais da API: `docker compose -f api/compose.yaml up -d --wait`
 - Testes da API: `cd api && go test ./...` (precisa do Postgres do compose)
 - Lint e formatação da API: `cd api && go vet ./...` e `gofmt -l .` (`gofmt -w .` corrige)
+- SQL da API: `cd api && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate` depois de mudar `queries.sql` ou uma migration (`diff` só confere)
 - Dev da API: `cd api && go run ./cmd/api`, com as variáveis do `api/.env.example`
 - Infra: `terraform -chdir=infra fmt -check -recursive`, `validate` e `plan` (o `plan` precisa de `TF_VAR_alert_email` e credencial da AWS). O `apply` roda pelo pipeline na `main`.
 
-O pre-commit (Husky + lint-staged) roda ESLint e Prettier nos arquivos staged do `web/` e `gofmt` + `go vet` nos do `api/`. O CI roda lint, format:check e test do front (`.github/workflows/web.yml`) e gofmt, vet e test da API (`.github/workflows/api.yml`) nos PRs. Não existe typecheck configurado. Não invente comando.
+O pre-commit (Husky + lint-staged) roda ESLint e Prettier nos arquivos staged do `web/` e `gofmt` + `go vet` nos do `api/`. O CI roda lint, format:check e test do front (`.github/workflows/web.yml`) e gofmt, `sqlc diff`, vet e test da API (`.github/workflows/api.yml`) nos PRs. Não existe typecheck configurado. Não invente comando.
 
 ## Papel da IA
 

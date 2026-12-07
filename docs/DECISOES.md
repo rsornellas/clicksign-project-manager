@@ -33,48 +33,48 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 ### Listagem, busca e paginação
 
 - `API-01` · decidida — Busca, filtro e ordenação ficam no backend: `GET /projects?q=&favorite=&sort=&cursor=`. Isso só faz sentido porque a listagem é paginada. Sem paginação o front já teria tudo e filtraria o próprio array, sem request.
-- `API-02` · decidida — A paginação é por cursor, não por offset. Com offset, criar ou remover um Projeto enquanto o usuário rola faz um item pular ou repetir entre páginas.
-- `API-03` · decidida — O cursor é opaco para o front (base64 de um JSON com as chaves do último item). O front só devolve o que recebeu, então mudar a ordenação não quebra o cliente.
-- `API-04` · decidida — A resposta é `{ data, meta: { total, next_cursor } }`. `next_cursor` vem nulo na última página.
-- `API-05` · decidida — A ordem alfabética usa uma coluna `name_key`, com o nome sem acento e em minúsculas, indexada. É a mesma regra do front e do highlight. A normalização fica na aplicação, sem a extensão `unaccent` no banco, e o termo da busca passa pela mesma função.
+- `API-02` · parcial — A paginação é por cursor, não por offset. Com offset, criar ou remover um Projeto enquanto o usuário rola faz um item pular ou repetir entre páginas. A Ordenação alfabética já pagina por cursor; as outras entram no ticket 07.
+- `API-03` · implementada — O cursor é opaco para o front (base64 de um JSON com as chaves do último item). O front só devolve o que recebeu, então mudar a ordenação não quebra o cliente. (`api/internal/project/cursor.go`)
+- `API-04` · implementada — A resposta é `{ data, meta: { total, next_cursor } }`. `next_cursor` vem nulo na última página. (`api/internal/project/handler.go`)
+- `API-05` · implementada — A ordem alfabética usa uma coluna `name_key`, com o nome sem acento e em minúsculas, indexada. É a mesma regra do front e do highlight. A normalização fica na aplicação, sem a extensão `unaccent` no banco, e o termo da busca passa pela mesma função. (`api/internal/project/name.go`)
 - `API-06` · decidida — Em "Próximos da finalização" os ativos vão em ordem crescente e os encerrados em decrescente, o que não cabe numa comparação de tupla. A query calcula um grupo (ativo ou encerrado) e inverte a data dos encerrados, e tudo vira ordem crescente. O cursor guarda grupo, data, `name_key` e id.
 - `API-07` · decidida — Um Projeto que encerra à meia-noite enquanto o usuário rola muda de grupo no meio da paginação. Aceitei: é raro e o pior caso é ele aparecer de novo no fim.
 - `API-08` · decidida — O resultado da busca usa o mesmo endpoint e o mesmo cursor, em ordem alfabética.
 - `API-09` · decidida — A busca é só pelo nome, sem diferenciar maiúsculas, e começa com 3 caracteres.
 - `API-10` · decidida — "Iniciados mais recentemente" ordena pela data de início, da mais nova para a mais antiga.
 - `API-11` · decidida — "Próximos da finalização" ordena pela data final mais próxima; projetos já encerrados vão para o fim.
-- `API-12` · decidida — O total no título conta todos os projetos, independente do filtro.
+- `API-12` · parcial — O total no título conta todos os projetos, independente do filtro. O total já vem do banco; o filtro entra no ticket 07.
 
 ### Estrutura do código
 
-- `API-13` · decidida — Toda request passa por handler, service e store, inclusive o favoritar. Não é por performance, que quem dita é o banco, e sim para o caminho ser sempre o mesmo e as regras do Projeto terem um lugar só. O handler lê e responde HTTP, o service aplica as regras e o store é o único que tem SQL.
-- `API-14` · parcial — Os pacotes são organizados por assunto, não por camada: `internal/project/` tem `handler.go`, `service.go`, `store.go` e os SQLs. Um assunto novo vira uma pasta nova, sem espalhar arquivos por pastas de camada. Hoje existe o `internal/health`; o `internal/project` entra com o CRUD.
+- `API-13` · implementada — Toda request passa por handler, service e store, inclusive o favoritar. Não é por performance, que quem dita é o banco, e sim para o caminho ser sempre o mesmo e as regras do Projeto terem um lugar só. O handler lê e responde HTTP, o service aplica as regras e o store é o único que tem SQL. (`api/internal/project/`)
+- `API-14` · implementada — Os pacotes são organizados por assunto, não por camada: `internal/project/` tem `handler.go`, `service.go`, `store.go` e os SQLs. Um assunto novo vira uma pasta nova, sem espalhar arquivos por pastas de camada. Hoje existe o `internal/health`; o `internal/project` entra com o CRUD. (`api/internal/project/`)
 - `API-15` · parcial — O que não é de assunto nenhum fica num pacote com o nome do que faz: `internal/storage` para os arquivos no S3 e `internal/apierror` para o formato de erro. Já existem `internal/config` (variáveis de ambiente), `internal/logging` (logger da request no context) e `internal/server` (rotas e middlewares). Não existe `utils/` nem `common/`.
 - `API-16` · decidida — A dependência vai num sentido só: `project` usa `storage` e `apierror`, e eles nunca usam `project`. O Go não compila import circular, então essa regra é garantida.
-- `API-17` · parcial — O `cmd/api/main.go` só monta e liga as peças. As migrations ficam em `api/migrations/`. O `main.go` já existe; as migrations entram com o CRUD. (`api/cmd/api/main.go`)
-- `API-18` · decidida — O service depende de uma interface do store, não do Postgres. Trocar o banco mexe só no store, e o service pode ser testado com um store em memória.
+- `API-17` · implementada — O `cmd/api/main.go` só monta e liga as peças. As migrations ficam em `api/migrations/`. (`api/cmd/api/main.go`, `api/migrations/`)
+- `API-18` · implementada — O service depende de uma interface do store, não do Postgres. Trocar o banco mexe só no store, e o service pode ser testado com um store em memória. (`api/internal/project/service.go`)
 
 ### Banco e migrations
 
-- `API-19` · decidida — O store usa sqlc: os SQLs ficam em arquivos `.sql` e o código Go é gerado a partir deles e do schema. Uma coluna errada aparece quando o código é gerado, não com a API rodando. Não uso ORM porque esconderia o SQL, que é o que a ADR 0002 quis deixar à vista.
-- `API-20` · decidida — Cada ordenação é uma query separada no sqlc, porque cada uma tem uma chave de cursor diferente. O filtro de favoritos é opcional dentro da mesma query.
-- `API-21` · decidida — As linhas `-- name:` do sqlc têm cara de comentário, mas são instrução para o gerador, não explicação. A regra de não comentar o código continua valendo.
-- `API-22` · decidida — Migrations com golang-migrate: um arquivo `.up.sql` e um `.down.sql` por mudança, só SQL. O sqlc lê a pasta de migrations como schema, então o banco tem uma fonte da verdade só.
-- `API-23` · parcial — No deploy, as migrations rodam num passo antes da API nova subir. Se alguma falhar, a versão nova não sobe e a antiga continua no ar. O passo já existe no pipeline e é pulado enquanto não houver migration; a primeira chega com o CRUD. (`.github/workflows/deploy.yml`)
+- `API-19` · implementada — O store usa sqlc: os SQLs ficam em arquivos `.sql` e o código Go é gerado a partir deles e do schema. Uma coluna errada aparece quando o código é gerado, não com a API rodando. Não uso ORM porque esconderia o SQL, que é o que a ADR 0002 quis deixar à vista. (`api/internal/project/queries.sql`, `api/sqlc.yaml`)
+- `API-20` · parcial — Cada ordenação é uma query separada no sqlc, porque cada uma tem uma chave de cursor diferente. O filtro de favoritos é opcional dentro da mesma query. Hoje existe só a query alfabética.
+- `API-21` · implementada — As linhas `-- name:` do sqlc têm cara de comentário, mas são instrução para o gerador, não explicação. A regra de não comentar o código continua valendo.
+- `API-22` · implementada — Migrations com golang-migrate: um arquivo `.up.sql` e um `.down.sql` por mudança, só SQL. O sqlc lê a pasta de migrations como schema, então o banco tem uma fonte da verdade só. (`api/migrations/`)
+- `API-23` · implementada — No deploy, as migrations rodam num passo antes da API nova subir. Se alguma falhar, a versão nova não sobe e a antiga continua no ar. (`.github/workflows/deploy.yml`)
 - `API-24` · decidida — Como a API antiga ainda roda depois da migration, toda migration precisa funcionar com o código antigo. Renomear ou remover coluna vira duas etapas: primeiro cria a nova, depois de um deploy apaga a antiga (expand/contract).
-- `API-44` · decidida — O id do Projeto é `bigint GENERATED ALWAYS AS IDENTITY` e vai como número no JSON, igual ao `id: number` do front. O desempate por ordem de criação precisa de um id crescente, o que um UUID aleatório não dá. Sem autenticação (`OPS-13`), o id ser fácil de adivinhar não muda nada.
-- `API-45` · decidida — O `name_key` usa `COLLATE "C"`, ordem por byte. Com a collation padrão, o Postgres do compose, o do CI e o Neon podem ordenar diferente, e a comparação de tupla do cursor passaria no teste e pularia item no ar. Como o `name_key` já vem sem acento e em minúsculas, a ordem por byte basta.
-- `API-46` · decidida — Além do contrato, a tabela tem só `created_at`, para investigar incidente. `updated_at` entra com o `PATCH` se fizer falta; coluna nova é barata (`API-24`).
-- `API-47` · decidida — A normalização do nome é a mesma do `fold` do front: por caractere, decompõe (NFD), fica com o primeiro caractere e põe em minúscula. Usa o `golang.org/x/text`, mantido pelo time do Go. A API também tira os espaços das pontas de nome e cliente antes de validar e gravar.
-- `API-48` · decidida — Cada índice entra na mesma migration da query que o usa. O 03 cria só `(name_key, id)`; os das outras Ordenações vêm com elas.
+- `API-44` · implementada — O id do Projeto é `bigint GENERATED ALWAYS AS IDENTITY` e vai como número no JSON, igual ao `id: number` do front. O desempate por ordem de criação precisa de um id crescente, o que um UUID aleatório não dá. Sem autenticação (`OPS-13`), o id ser fácil de adivinhar não muda nada. (`api/migrations/000001_create_projects.up.sql`)
+- `API-45` · implementada — O `name_key` usa `COLLATE "C"`, ordem por byte. Com a collation padrão, o Postgres do compose, o do CI e o Neon podem ordenar diferente, e a comparação de tupla do cursor passaria no teste e pularia item no ar. Como o `name_key` já vem sem acento e em minúsculas, a ordem por byte basta. (`api/migrations/000001_create_projects.up.sql`)
+- `API-46` · implementada — Além do contrato, a tabela tem só `created_at`, para investigar incidente. `updated_at` entra com o `PATCH` se fizer falta; coluna nova é barata (`API-24`). (`api/migrations/000001_create_projects.up.sql`)
+- `API-47` · implementada — A normalização do nome é a mesma do `fold` do front: por caractere, decompõe (NFD), fica com o primeiro caractere e põe em minúscula. Usa o `golang.org/x/text`, mantido pelo time do Go. A API também tira os espaços das pontas de nome e cliente antes de validar e gravar. (`api/internal/project/name.go`, `api/internal/project/validation.go`)
+- `API-48` · implementada — Cada índice entra na mesma migration da query que o usa. O 03 cria só `(name_key, id)`; os das outras Ordenações vêm com elas. (`api/migrations/000001_create_projects.up.sql`)
 
 ### Erros e validação
 
-- `API-25` · decidida — Status de erro: 400 para JSON que não dá para ler, 404 para Projeto que não existe, 422 para regra quebrada e 500 sem detalhe interno na resposta. O detalhe vai só para o log.
-- `API-26` · decidida — O 422 traz uma lista de `{ field, code, message }`. O `code` é o contrato estável, para um cliente que quer o próprio texto ou outro idioma. O `message` é o texto padrão, para quem não quer traduzir nada. Assim nenhum cliente precisa escrever frase para funcionar, e um código desconhecido cai na mensagem.
-- `API-27` · decidida — A validação tem três portas: formato no handler, regra de negócio no service (data final não antes da inicial) e constraint no banco como rede de segurança.
-- `API-49` · decidida — O 422 traz todos os erros de uma vez, e o `message` é o mesmo texto do Zod, para o front pôr no campo sem traduzir. Nome com menos de duas palavras dá `two_words`, cliente vazio dá `required`, data ausente ou inexistente dá `invalid_date` e data final antes da inicial dá `before_start`, checado só com as duas datas válidas.
-- `API-50` · decidida — O corpo da request tem no máximo 64 KB. Passar disso, JSON quebrado ou tipo errado dão 400. Campo desconhecido é ignorado. Não há limite por campo: o limite do corpo já impede um nome gigante, sem criar um código de erro que o front não conhece.
+- `API-25` · parcial — Status de erro: 400 para JSON que não dá para ler, 404 para Projeto que não existe, 422 para regra quebrada e 500 sem detalhe interno na resposta. O detalhe vai só para o log. O 404 entra com `GET /projects/:id` no ticket 05. (`api/internal/apierror/`)
+- `API-26` · implementada — O 422 traz uma lista de `{ field, code, message }`. O `code` é o contrato estável, para um cliente que quer o próprio texto ou outro idioma. O `message` é o texto padrão, para quem não quer traduzir nada. Assim nenhum cliente precisa escrever frase para funcionar, e um código desconhecido cai na mensagem. (`api/internal/apierror/`)
+- `API-27` · implementada — A validação tem três portas: formato no handler, regra de negócio no service (data final não antes da inicial) e constraint no banco como rede de segurança. (`api/internal/project/validation.go`, `api/migrations/`)
+- `API-49` · implementada — O 422 traz todos os erros de uma vez, e o `message` é o mesmo texto do Zod, para o front pôr no campo sem traduzir. Nome com menos de duas palavras dá `two_words`, cliente vazio dá `required`, data ausente ou inexistente dá `invalid_date` e data final antes da inicial dá `before_start`, checado só com as duas datas válidas. (`api/internal/project/validation.go`)
+- `API-50` · implementada — O corpo da request tem no máximo 64 KB. Passar disso, JSON quebrado ou tipo errado dão 400. Campo desconhecido é ignorado. Não há limite por campo: o limite do corpo já impede um nome gigante, sem criar um código de erro que o front não conhece. (`api/internal/project/handler.go`)
 
 ### Favoritar e remover
 
@@ -91,10 +91,10 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-35` · decidida — O endereço assinado já limita o arquivo a 5 MB, e o S3 recusa na entrada o que passar disso.
 - `API-36` · decidida — Imagem aprovada sai de `uploads/` para `covers/`. Uma regra de lifecycle do bucket, declarada no Terraform, apaga o que ficar em `uploads/` por mais de 1 dia. Isso limpa as imagens abandonadas sem job de conciliação.
 - `API-37` · evolução — A UI otimista (mostrar o card antes da API responder, com a prévia local) ficou de fora pelo prazo.
-- `API-38` · decidida — A página da listagem tem 20 Projetos: quatro linhas de cinco cards na tela de 1940px do Figma.
+- `API-38` · implementada — A página da listagem tem 20 Projetos: quatro linhas de cinco cards na tela de 1940px do Figma. (`api/internal/project/service.go`)
 - `API-39` · decidida — "Hoje", para saber se um Projeto está encerrado, é a data em UTC, a mesma regra das datas do front.
 - `API-40` · decidida — O bucket das Capas é privado, e o `cover_url` é um GET pré-assinado de algumas horas, gerado a cada resposta. Abrir o bucket ao público iria contra o Block Public Access. O custo é o navegador não reaproveitar a imagem em cache entre respostas, já que a URL muda.
-- `API-41` · decidida — Se salvar falha sem um campo culpado (rede ou erro 500), aparece um aviso perto do botão, no estilo dos erros de campo, e o formulário mantém o que foi preenchido. O Figma não desenha esse estado.
+- `API-41` · implementada — Se salvar falha sem um campo culpado (rede ou erro 500), aparece um aviso perto do botão, no estilo dos erros de campo, e o formulário mantém o que foi preenchido. O Figma não desenha esse estado. (`web/app/components/ProjectForm.vue`)
 - `API-42` · implementada — Rotas com o `net/http` puro, sem chi nem outro roteador. Desde o Go 1.22 o `ServeMux` entende método e parâmetro (`GET /projects/{id}`), e os middlewares (request id, log, CORS) são funções curtas escritas aqui. Uma dependência a menos para explicar, e a spec já falava em `net/http`. (`api/internal/server/`)
 - `API-43` · implementada — Driver do Postgres: `pgx/v5` com o pool dele (`pgxpool`), que é o que o sqlc gera para Go. O pool tem no máximo 2 conexões (`OPS-17`). (`api/cmd/api/main.go`)
 
@@ -109,13 +109,13 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `FRT-05` · implementada — O Figma vale sobre qualquer decisão minha. Onde ele não desenha algo, reaproveito um padrão que ele já tem.
 - `FRT-06` · implementada — A página de criação esconde a lupa com `definePageMeta({ search: false })`. O Topbar lê isso da rota, porque o layout renderiza o Topbar sem props. (`web/app/components/AppTopbar.vue`)
 - `FRT-07` · implementada — Os ícones usam o path exportado do Figma dentro de componentes Vue, com `fill="currentColor"` no lugar da máscara. Assim a cor vem da classe e não fica presa no `#717171`.
-- `FRT-08` · implementada — A API entra só depois de todas as telas do front. Até lá, criar, listar, editar, favoritar e remover passam pelas actions do store Pinia de projetos. Na hora de ligar a API, só o store muda. Os dados ficam só em memória e somem ao recarregar a página. Não uso `localStorage` porque a capa teria que virar base64 e o espaço é limitado. (`web/app/stores/projects.ts`)
-- `FRT-09` · implementada — No store, o id vem de um contador e o projeto nasce não favorito. A capa ganha uma URL temporária com `URL.createObjectURL` para o card mostrar. Com a API, essa URL vira a do S3. Liberar essas URLs entra junto com remover projeto. (`web/app/stores/projects.ts`)
-- `FRT-100` · decidida — A troca do store pela API vai por ticket. No 03, só listar e criar falam com a API; Ordenação, Filtro de Favoritos e Busca continuam no navegador sobre a primeira página, e editar, favoritar e remover continuam em memória até os tickets 05, 06, 07 e 08. Criar volta para a listagem, que recarrega da API. O contador vem do `meta.total`.
-- `FRT-101` · decidida — Até o ticket da Capa, o formulário continua com o campo de Capa, como no Figma, mas a Capa escolhida não é enviada, e o card mostra a Capa padrão depois de salvar.
-- `FRT-102` · decidida — A listagem não mostra nada até a primeira resposta da API, para não piscar "Nenhum projeto". Se a API falhar, aparece o aviso "Não foi possível carregar os projetos." no estilo dos erros de campo, sem botão de tentar de novo. O Figma não desenha nenhum dos dois estados.
-- `FRT-103` · decidida — O aviso de falha ao salvar (`API-41`) diz "Não foi possível salvar o projeto. Tente novamente.".
-- `FRT-104` · decidida — O endereço da API vem de `runtimeConfig.public.apiUrl` (`NUXT_PUBLIC_API_URL`, padrão `http://localhost:8080`). O store usa o `$fetch` do Nuxt e converte snake_case e camelCase; nenhum componente conhece o formato da API (`FRT-08`).
+- `FRT-08` · implementada — A API entra só depois de todas as telas do front. Até lá, criar, listar, editar, favoritar e remover passam pelas actions do store Pinia de projetos. Na hora de ligar a API, só o store muda. Listar e criar já passam pela API (`FRT-100`); o resto fica em memória até os próximos tickets. Não uso `localStorage` porque a capa teria que virar base64 e o espaço é limitado. (`web/app/stores/projects.ts`)
+- `FRT-09` · implementada — O id e o Favorito inicial vêm da API (`FRT-100`). A capa ganha uma URL temporária com `URL.createObjectURL` para o card mostrar. Com a API, essa URL vira a do S3. Liberar essas URLs entra junto com remover projeto. (`web/app/stores/projects.ts`)
+- `FRT-100` · implementada — A troca do store pela API vai por ticket. No 03, só listar e criar falam com a API; Ordenação, Filtro de Favoritos e Busca continuam no navegador sobre a primeira página, e editar, favoritar e remover continuam em memória até os tickets 05, 06, 07 e 08. A listagem busca a API uma vez por sessão, e criar acrescenta o Projeto devolvido pela API no store. Recarregar a cada visita apagaria os Favoritos, edições e Remoções que ainda vivem só no navegador. O F5 mostra o que está salvo. O contador vem do `meta.total` e acompanha criar e remover. (`web/app/stores/projects.ts`)
+- `FRT-101` · implementada — Até o ticket da Capa, o formulário continua com o campo de Capa, como no Figma, mas a Capa escolhida não é enviada, e o card mostra a Capa padrão depois de salvar. (`web/app/pages/projects/new.vue`)
+- `FRT-102` · implementada — A listagem não mostra nada até a primeira resposta da API, para não piscar "Nenhum projeto". Se a API falhar, aparece o aviso "Não foi possível carregar os projetos." no estilo dos erros de campo, sem botão de tentar de novo. O Figma não desenha nenhum dos dois estados. (`web/app/pages/index.vue`)
+- `FRT-103` · implementada — O aviso de falha ao salvar (`API-41`) diz "Não foi possível salvar o projeto. Tente novamente.". (`web/app/components/ProjectForm.vue`)
+- `FRT-104` · implementada — O endereço da API vem de `runtimeConfig.public.apiUrl` (`NUXT_PUBLIC_API_URL`, padrão `http://localhost:8080`). O store usa o `$fetch` do Nuxt e converte snake_case e camelCase; nenhum componente conhece o formato da API (`FRT-08`). (`web/app/stores/projects.ts`)
 - `FRT-10` · implementada — A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 - `FRT-11` · implementada — A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu. (`web/nuxt.config.ts`)
 
@@ -233,16 +233,16 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 ### Testes
 
 - `OPS-01` · implementada — Vitest no front, rodando no GitHub Actions. O Cypress ficou fora pelo prazo: o teste de fumaça do deploy cobre o sistema no ar.
-- `OPS-02` · decidida — Na API, a maioria dos testes faz uma request HTTP de verdade contra um Postgres de verdade. O risco maior está no SQL (cursor, chave calculada, filtro opcional), e um store falso não roda SQL: o teste passaria com o SQL errado.
-- `OPS-03` · decidida — Teste de unidade com dublês só em dois casos: funções puras com muitos casos (normalização do nome, ida e volta do cursor) e caminhos de falha, como o store falhar e a imagem precisar ser apagada. Dublê serve para simular falha, não para simular SQL.
+- `OPS-02` · implementada — Na API, a maioria dos testes faz uma request HTTP de verdade contra um Postgres de verdade. O risco maior está no SQL (cursor, chave calculada, filtro opcional), e um store falso não roda SQL: o teste passaria com o SQL errado. (`api/internal/project/http_test.go`)
+- `OPS-03` · parcial — Teste de unidade com dublês só em dois casos: funções puras com muitos casos (normalização do nome, ida e volta do cursor) e caminhos de falha, como o store falhar e a imagem precisar ser apagada. Dublê serve para simular falha, não para simular SQL. As funções puras já têm teste; o caminho de falha com dublê entra com a Capa.
 - `OPS-04` · decidida — Cada regra é testada uma vez só, no nível onde o risco aparece. Testar a mesma regra em dois níveis dobra a manutenção sem dar mais garantia.
 - `OPS-05` · implementada — Os testes da API rodam com o mesmo `go test ./...` na máquina e no CI. Rodar a integração só no CI quebraria o ciclo do TDD justo no SQL. Os testes leem `TEST_DATABASE_URL`, e não `DATABASE_URL`, para nunca baterem no Neon por engano. (`.github/workflows/api.yml`)
 - `OPS-06` · decidida — Nos testes, o `storage` é sempre falso. O S3 não é onde está o risco, e o S3 local (`OPS-47`) só entra rodando a app.
 - `OPS-07` · implementada — O schema do formulário de projeto tem teste no Vitest (`npm test`). O Cypress ficou fora pelo prazo (`OPS-01`).
 - `OPS-08` · implementada — Testes de componente usam `@nuxt/test-utils` com `@vue/test-utils` e `happy-dom`. Toda feature é feita com TDD, então eu precisava montar páginas e componentes no Vitest. Os arquivos `*.nuxt.test.ts` rodam no ambiente Nuxt, e o resto continua em node. (`web/test/`)
 - `OPS-09` · implementada — Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
-- `OPS-58` · decidida — Os testes da API aplicam as migrations com o golang-migrate como biblioteca, na mesma versão do pipeline, e limpam a tabela a cada teste. Assim continua um comando só, `go test ./...`, na máquina e no CI.
-- `OPS-60` · decidida — No front, a API é simulada por um fake em memória ligado no `registerEndpoint` do `@nuxt/test-utils`, sem MSW. Os testes montam o estado pelo fake e conferem o que foi gravado nele.
+- `OPS-58` · implementada — Os testes da API aplicam as migrations com o golang-migrate como biblioteca, na mesma versão do pipeline, e limpam a tabela a cada teste. Assim continua um comando só, `go test ./...`, na máquina e no CI. (`api/internal/testdb/`)
+- `OPS-60` · implementada — No front, a API é simulada por um fake em memória ligado no `registerEndpoint` do `@nuxt/test-utils`, sem MSW. Os testes montam o estado pelo fake e conferem o que foi gravado nele. (`web/test/fake-api.ts`)
 
 ### Configuração e segurança
 
@@ -300,7 +300,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-34` · implementada — O workflow `web` do GitHub Actions roda ESLint, Prettier (`format:check`) e Vitest no projeto inteiro, em PR e em push para a `main`. Ele só dispara quando `web/**` ou o próprio workflow mudam. Um único `npm ci` atende os três passos, que ficam separados no log. A versão do Node vem do `web/.nvmrc`, o mesmo arquivo para local e CI. (`.github/workflows/web.yml`)
 - `OPS-35` · implementada — O check do CI é informativo: o repositório é privado no plano Free, que não permite proteção de branch, então o merge não fica bloqueado por ele.
 - `OPS-46` · implementada — O gate do Go usa só o que vem com a linguagem: `gofmt` formata os `.go` staged e `go vet` acha erros comuns. O workflow `api` roda os dois e o `go test ./...` com um Postgres de serviço, só quando `api/**` muda. Ficou de fora o golangci-lint: mais regras e mais configuração do que cabe no prazo. (`api/.lintstagedrc.mjs`, `.github/workflows/api.yml`)
-- `OPS-59` · decidida — O sqlc roda por `go run` com versão fixa, como o `migrate` no pipeline, e o código gerado vai para o git. Quem lê o repositório vê o Go gerado sem instalar nada, e o CI roda `sqlc diff` para ele não ficar velho.
+- `OPS-59` · implementada — O sqlc roda por `go run` com versão fixa, como o `migrate` no pipeline, e o código gerado vai para o git. Quem lê o repositório vê o Go gerado sem instalar nada, e o CI roda `sqlc diff` para ele não ficar velho. (`.github/workflows/api.yml`)
 
 ## Git
 
