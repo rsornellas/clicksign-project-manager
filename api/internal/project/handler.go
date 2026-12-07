@@ -2,6 +2,7 @@ package project
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"time"
 
@@ -54,7 +55,8 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		StartDate string `json:"start_date"`
 		EndDate   string `json:"end_date"`
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&body); err != nil {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	if err := decoder.Decode(&body); err != nil || decoder.Decode(&struct{}{}) != io.EOF {
 		apierror.BadRequest(w)
 		return
 	}

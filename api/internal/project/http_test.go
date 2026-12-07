@@ -90,6 +90,7 @@ func TestCreateRejectsUnreadableBody(t *testing.T) {
 		"broken JSON":   `{"name":`,
 		"wrong type":    `{"name":123,` + valid + `}`,
 		"not an object": `[]`,
+		"trailing data": `{"name":"Projeto Iridium",` + valid + `}xyz`,
 		"too large":     `{"name":"` + strings.Repeat("a", 64<<10) + `",` + valid + `}`,
 	}
 
