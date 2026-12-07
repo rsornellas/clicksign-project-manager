@@ -558,3 +558,51 @@ func TestPatchUsesTheLastRepeatedKey(t *testing.T) {
 		t.Errorf("errors = %+v, want two_words", got)
 	}
 }
+
+func TestDeleteRemovesTheProject(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+	create(t, url, "Projeto Órion")
+
+	status, body := send(t, http.MethodDelete, url+"/projects/1", "")
+
+	if status != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204, body %s", status, body)
+	}
+	if body != "" {
+		t.Errorf("body = %q, want empty", body)
+	}
+	got := list(t, url+"/projects")
+	if strings.Join(names(got), ",") != "Projeto Órion" || got.Meta.Total != 1 {
+		t.Errorf("list = %v, total %d", names(got), got.Meta.Total)
+	}
+	if status, _ := send(t, http.MethodGet, url+"/projects/1", ""); status != http.StatusNotFound {
+		t.Errorf("get after delete: status = %d, want 404", status)
+	}
+}
+
+func TestDeleteTwiceIsNotFound(t *testing.T) {
+	url := start(t)
+	create(t, url, "Projeto Iridium")
+	send(t, http.MethodDelete, url+"/projects/1", "")
+
+	status, body := send(t, http.MethodDelete, url+"/projects/1", "")
+
+	if status != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", status)
+	}
+	if body != `{"error":"not_found"}`+"\n" {
+		t.Errorf("body = %s", body)
+	}
+}
+
+func TestDeleteUnknownProjectIsNotFound(t *testing.T) {
+	url := start(t)
+
+	for _, id := range []string{"99", "abc"} {
+		status, _ := send(t, http.MethodDelete, url+"/projects/"+id, "")
+		if status != http.StatusNotFound {
+			t.Errorf("%s: status = %d, want 404", id, status)
+		}
+	}
+}

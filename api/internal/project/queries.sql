@@ -23,3 +23,8 @@ UPDATE projects
 SET name = $2, name_key = $3, client = $4, start_date = $5, end_date = $6, favorite = $7, updated_at = now()
 WHERE id = $1
 RETURNING id, name, name_key, client, start_date, end_date, favorite;
+
+-- name: DeleteProject :one
+DELETE FROM projects
+WHERE id = $1
+RETURNING id;

@@ -74,3 +74,11 @@ func (s *PostgresStore) Update(ctx context.Context, p Project) (Project, error) 
 	}
 	return Project(row), nil
 }
+
+func (s *PostgresStore) Delete(ctx context.Context, id int64) error {
+	_, err := s.queries.DeleteProject(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apierror.ErrNotFound
+	}
+	return err
+}
