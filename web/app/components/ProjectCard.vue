@@ -101,6 +101,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :aria-pressed="project.favorite"
+          :aria-disabled="store.pending.has(project.id)"
           :aria-label="`Favoritar ${project.name}`"
           class="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-white"
           @click="store.toggleFavorite(project.id)"

@@ -16,17 +16,25 @@ const project = {
   endDate: '2026-03-20',
 }
 
+const saved = {
+  name: 'Projeto Iridium',
+  client: 'Clicksign',
+  start_date: '2026-01-10',
+  end_date: '2026-03-20',
+}
+
 let pinia: Pinia
 let api: ReturnType<typeof fakeApi>
 
-const capa = () => new File(['capa'], 'capa.png', { type: 'image/png' })
+function seeded(extra: { favorite?: boolean; coverUrl?: string } = {}) {
+  const [item] = api.seed({ ...project, ...extra })
+  return item!.id
+}
 
-async function stored({ favorite = false, cover }: { favorite?: boolean; cover?: File } = {}) {
-  const [seeded] = api.seed({ ...project, favorite })
+async function fromListing(extra: { favorite?: boolean; coverUrl?: string } = {}) {
+  const id = seeded(extra)
   const store = useProjectsStore()
   await store.load()
-  const id = seeded!.id
-  if (cover) store.update(id, { ...project, cover })
   return { store, id }
 }
 
@@ -35,6 +43,14 @@ function mountPage(id: number) {
     route: `/projects/${id}/edit`,
     global: { plugins: [pinia] },
   })
+}
+
+async function submit(page: Awaited<ReturnType<typeof mountPage>>) {
+  await page.get('form').trigger('submit')
+  await vi.waitFor(() =>
+    expect(page.get('button[type="submit"]').attributes('disabled')).toBeUndefined(),
+  )
+  await flushPromises()
 }
 
 describe('Editar projeto', () => {
@@ -49,8 +65,8 @@ describe('Editar projeto', () => {
     vi.restoreAllMocks()
   })
 
-  it('abre o formulário preenchido com o projeto', async () => {
-    const { id } = await stored()
+  it('abre o formulário preenchido pela API, mesmo depois de recarregar a página', async () => {
+    const id = seeded()
 
     const page = await mountPage(id)
 
@@ -59,6 +75,7 @@ describe('Editar projeto', () => {
     expect((page.get('#client').element as HTMLInputElement).value).toBe('Clicksign')
     expect((page.get('#start-date').element as HTMLInputElement).value).toBe('2026-01-10')
     expect((page.get('#end-date').element as HTMLInputElement).value).toBe('2026-03-20')
+    expect(navigateTo).not.toHaveBeenCalled()
   })
 
   it('volta para a listagem quando o projeto não existe', async () => {
@@ -67,74 +84,131 @@ describe('Editar projeto', () => {
     expect(navigateTo).toHaveBeenCalledWith('/', { replace: true })
   })
 
-  it('salva as alterações mantendo o favorito e volta para a listagem', async () => {
-    const { store, id } = await stored({ favorite: true })
+  it('volta para a listagem quando a API falha ao buscar o projeto', async () => {
+    const id = seeded()
+    api.failWith('get', 500)
+
+    await mountPage(id)
+
+    expect(navigateTo).toHaveBeenCalledWith('/', { replace: true })
+  })
+
+  it('salva as alterações na API mantendo o favorito e volta para a listagem', async () => {
+    const id = seeded({ favorite: true })
     const page = await mountPage(id)
 
     await page.get('#name').setValue('Projeto Órion')
     await page.get('#client').setValue('Acme')
     await page.get('#end-date').setValue('2026-05-01')
-    await page.get('form').trigger('submit')
-    await flushPromises()
+    await submit(page)
 
-    expect(store.find(id)).toMatchObject({
-      ...project,
-      name: 'Projeto Órion',
-      client: 'Acme',
-      endDate: '2026-05-01',
-      favorite: true,
-    })
+    expect(api.projects).toEqual([
+      expect.objectContaining({
+        ...saved,
+        name: 'Projeto Órion',
+        client: 'Acme',
+        end_date: '2026-05-01',
+        favorite: true,
+      }),
+    ])
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
-  it('habilita o salvar de início e desabilita com um campo inválido', async () => {
-    const { id } = await stored()
+  it('leva as alterações para a listagem já carregada', async () => {
+    const { store, id } = await fromListing()
     const page = await mountPage(id)
-    const submit = page.get('button[type="submit"]')
 
-    expect(submit.attributes('disabled')).toBeUndefined()
+    await page.get('#name').setValue('Projeto Órion')
+    await submit(page)
+
+    expect(store.find(id)).toMatchObject({ ...project, id, name: 'Projeto Órion' })
+  })
+
+  it('habilita o salvar de início e desabilita com um campo inválido', async () => {
+    const id = seeded()
+    const page = await mountPage(id)
+    const submitButton = page.get('button[type="submit"]')
+
+    expect(submitButton.attributes('disabled')).toBeUndefined()
 
     await page.get('#name').setValue('Iridium')
-    expect(submit.attributes('disabled')).toBeDefined()
+    expect(submitButton.attributes('disabled')).toBeDefined()
   })
 
   it('salva sem mudanças e volta para a listagem', async () => {
-    const { store, id } = await stored()
+    const id = seeded()
     const page = await mountPage(id)
 
-    await page.get('form').trigger('submit')
-    await flushPromises()
+    await submit(page)
 
-    expect(store.find(id)).toMatchObject({ ...project, id, favorite: false })
+    expect(api.projects).toEqual([expect.objectContaining({ ...saved, id, favorite: false })])
+    expect(navigateTo).toHaveBeenCalledWith('/')
+  })
+
+  it('mostra o erro da API embaixo do campo culpado', async () => {
+    const id = seeded()
+    api.failWith('update', 422, {
+      errors: [{ field: 'client', code: 'required', message: 'Cliente recusado pela API' }],
+    })
+    const page = await mountPage(id)
+
+    await submit(page)
+
+    expect(page.get('#client-error').text()).toBe('Cliente recusado pela API')
+    expect(navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('mostra um aviso e mantém o formulário quando a API falha ao salvar', async () => {
+    const id = seeded()
+    api.failWith('update', 500)
+    const page = await mountPage(id)
+
+    await page.get('#name').setValue('Projeto Órion')
+    await submit(page)
+
+    expect(page.get('[role="alert"]').text()).toBe(
+      'Não foi possível salvar o projeto. Tente novamente.',
+    )
+    expect((page.get('#name').element as HTMLInputElement).value).toBe('Projeto Órion')
+    expect(navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('volta para a listagem sem o projeto quando ele foi removido antes de salvar', async () => {
+    const { store, id } = await fromListing()
+    const page = await mountPage(id)
+    api.projects.splice(0)
+
+    await submit(page)
+
+    expect(store.find(id)).toBeUndefined()
+    expect(store.total).toBe(0)
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
   it('mostra a capa atual e a mantém ao salvar sem mexer nela', async () => {
-    const { store, id } = await stored({ cover: capa() })
+    const { store, id } = await fromListing({ coverUrl: 'https://capa' })
     const page = await mountPage(id)
 
-    expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:capa')
+    expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('https://capa')
 
-    await page.get('form').trigger('submit')
-    await flushPromises()
-    expect(store.find(id)?.coverUrl).toBe('blob:capa')
+    await submit(page)
+    expect(store.find(id)?.coverUrl).toBe('https://capa')
   })
 
   it('remove a capa', async () => {
-    const { store, id } = await stored({ cover: capa() })
+    const { store, id } = await fromListing({ coverUrl: 'https://capa' })
     const page = await mountPage(id)
 
     await page.get('button[aria-label="Remover capa"]').trigger('click')
     expect(page.find('img[alt="Capa do projeto"]').exists()).toBe(false)
 
-    await page.get('form').trigger('submit')
-    await flushPromises()
+    await submit(page)
     expect(store.find(id)?.coverUrl).toBeUndefined()
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
   it('troca a capa por outra', async () => {
-    const { store, id } = await stored({ cover: capa() })
+    const { store, id } = await fromListing({ coverUrl: 'https://capa' })
     const page = await mountPage(id)
     vi.mocked(URL.createObjectURL).mockReturnValue('blob:nova')
 
@@ -142,8 +216,7 @@ describe('Editar projeto', () => {
     await chooseCover(page, new File(['nova'], 'nova.jpg', { type: 'image/jpeg' }))
     expect(page.get('img[alt="Capa do projeto"]').attributes('src')).toBe('blob:nova')
 
-    await page.get('form').trigger('submit')
-    await flushPromises()
+    await submit(page)
     expect(store.find(id)?.coverUrl).toBe('blob:nova')
     expect(navigateTo).toHaveBeenCalledWith('/')
   })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ProjectChanges } from '~/schemas/project'
+import { ProjectNotFoundError } from '~/stores/projects'
 
 useHead({ title: 'Editar projeto' })
 definePageMeta({ search: false })
@@ -7,12 +8,16 @@ definePageMeta({ search: false })
 const route = useRoute()
 const store = useProjectsStore()
 const id = Number(route.params.id)
-const project = store.find(id)
+const project = await store.get(id)
 
 if (!project) await navigateTo('/', { replace: true })
 
 async function save(changes: ProjectChanges) {
-  store.update(id, changes)
+  try {
+    await store.update(id, changes)
+  } catch (error) {
+    if (!(error instanceof ProjectNotFoundError)) throw error
+  }
   await navigateTo('/')
 }
 </script>

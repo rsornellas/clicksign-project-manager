@@ -1,5 +1,5 @@
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody, setResponseStatus } from 'h3'
+import { readBody, setResponseStatus, type H3Event } from 'h3'
 import { fold } from '~/utils/highlight'
 
 export type ApiProject = {
@@ -18,16 +18,21 @@ type Seed = {
   startDate?: string
   endDate?: string
   favorite?: boolean
+  coverUrl?: string
 }
+
+type Action = 'list' | 'create' | 'get' | 'update'
 
 type Failure = { status: number; body?: unknown }
 
 const PAGE_SIZE = 20
+const MAX_ID = 100
 
 const state = {
   projects: [] as ApiProject[],
   nextId: 1,
-  failures: {} as Partial<Record<'GET' | 'POST', Failure>>,
+  failures: {} as Partial<Record<Action, Failure>>,
+  updates: 0,
 }
 
 let registered = false
@@ -39,16 +44,22 @@ function alphabetical(a: ApiProject, b: ApiProject) {
   return a.id - b.id
 }
 
-function fail(event: Parameters<typeof setResponseStatus>[0], failure: Failure) {
+function fail(event: H3Event, failure: Failure) {
   setResponseStatus(event, failure.status)
   return failure.body ?? { error: 'internal' }
 }
+
+function notFound(event: H3Event) {
+  return fail(event, { status: 404, body: { error: 'not_found' } })
+}
+
+const fields = ['name', 'client', 'start_date', 'end_date', 'favorite'] as const
 
 function register() {
   registerEndpoint('/projects', {
     method: 'GET',
     handler: (event) => {
-      if (state.failures.GET) return fail(event, state.failures.GET)
+      if (state.failures.list) return fail(event, state.failures.list)
       const sorted = [...state.projects].sort(alphabetical)
       return {
         data: sorted.slice(0, PAGE_SIZE),
@@ -63,7 +74,7 @@ function register() {
   registerEndpoint('/projects', {
     method: 'POST',
     handler: async (event) => {
-      if (state.failures.POST) return fail(event, state.failures.POST)
+      if (state.failures.create) return fail(event, state.failures.create)
       const body = await readBody(event)
       const project: ApiProject = {
         id: state.nextId++,
@@ -79,12 +90,40 @@ function register() {
       return project
     },
   })
+
+  for (let id = 1; id <= MAX_ID; id++) {
+    const find = () => state.projects.find((project) => project.id === id)
+
+    registerEndpoint(`/projects/${id}`, {
+      method: 'GET',
+      handler: (event) => {
+        if (state.failures.get) return fail(event, state.failures.get)
+        return find() ?? notFound(event)
+      },
+    })
+
+    registerEndpoint(`/projects/${id}`, {
+      method: 'PATCH',
+      handler: async (event) => {
+        state.updates++
+        if (state.failures.update) return fail(event, state.failures.update)
+        const project = find()
+        if (!project) return notFound(event)
+        const body = await readBody(event)
+        for (const field of fields) {
+          if (field in body) Object.assign(project, { [field]: body[field] })
+        }
+        return project
+      },
+    })
+  }
 }
 
 export function fakeApi() {
   state.projects = []
   state.nextId = 1
   state.failures = {}
+  state.updates = 0
   if (!registered) {
     register()
     registered = true
@@ -100,7 +139,7 @@ export function fakeApi() {
           start_date: item.startDate ?? '2026-01-10',
           end_date: item.endDate ?? '2026-03-20',
           favorite: item.favorite ?? false,
-          cover_url: null,
+          cover_url: item.coverUrl ?? null,
         }
         state.projects.push(project)
         return project
@@ -109,8 +148,11 @@ export function fakeApi() {
     get projects() {
       return state.projects
     },
-    failWith(method: 'GET' | 'POST', status: number, body?: unknown) {
-      state.failures[method] = { status, body }
+    get updates() {
+      return state.updates
+    },
+    failWith(action: Action, status: number, body?: unknown) {
+      state.failures[action] = { status, body }
     },
   }
 }

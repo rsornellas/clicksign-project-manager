@@ -58,7 +58,7 @@ describe('App', () => {
   })
 
   it('mostra um aviso quando a listagem falha', async () => {
-    api.failWith('GET', 500)
+    api.failWith('list', 500)
 
     const app = await mountApp('/')
 
@@ -319,8 +319,7 @@ describe('Ordenação', () => {
     await sortBy(app, 'Iniciados mais recentes')
     expect(names(app)).toEqual(['Zeta', 'Gama', 'Alfa'])
 
-    store.update(zeta!.id, { startDate: project.startDate })
-    await flushPromises()
+    await store.update(zeta!.id, { startDate: project.startDate })
 
     expect(names(app)).toEqual(['Gama', 'Alfa', 'Zeta'])
   })
@@ -403,6 +402,15 @@ describe('Favoritos', () => {
     star(app, name).find('path[fill="var(--color-accent)"]').exists()
   const link = (app: VueWrapper, name: string) => getByRole(app, 'link', name)
 
+  async function toggleStar(app: VueWrapper, name: string) {
+    await star(app, name).trigger('click')
+    await vi.waitFor(() =>
+      expect(queryByRole(app, 'button', `Favoritar ${name}`)?.attributes('aria-disabled')).not.toBe(
+        'true',
+      ),
+    )
+  }
+
   async function goToSearch(app: VueWrapper) {
     await useRouter().push('/busca?q=projeto')
     await vi.waitFor(() => expect(app.get('h1').text()).toBe('Resultado da busca'))
@@ -414,10 +422,10 @@ describe('Favoritos', () => {
 
     expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('false')
 
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
     expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
 
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
     expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('false')
   })
 
@@ -425,7 +433,7 @@ describe('Favoritos', () => {
     seed()
     const app = await mountApp('/')
 
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
 
     expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
     expect(star(app, 'Projeto Órion').attributes('aria-pressed')).toBe('false')
@@ -435,7 +443,7 @@ describe('Favoritos', () => {
     seed()
     const app = await mountApp('/')
 
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
 
     expect(starFilled(app, 'Projeto Iridium')).toBe(true)
     expect(starFilled(app, 'Projeto Órion')).toBe(false)
@@ -444,7 +452,7 @@ describe('Favoritos', () => {
   it('mostra só os Favoritos com o filtro ligado e todos ao desligar', async () => {
     seed()
     const app = await mountApp('/')
-    await star(app, 'Projeto Órion').trigger('click')
+    await toggleStar(app, 'Projeto Órion')
 
     await favoritesSwitch(app).trigger('click')
     expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
@@ -458,7 +466,7 @@ describe('Favoritos', () => {
   it('liga o filtro pelo texto "Apenas Favoritos"', async () => {
     seed()
     const app = await mountApp('/')
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
     favoritesSwitch(app).element.closest('label')!.click()
     await flushPromises()
     expect(favoritesSwitch(app).attributes('aria-checked')).toBe('true')
@@ -468,13 +476,53 @@ describe('Favoritos', () => {
   it('tira o card ao desfavoritar com o filtro ligado', async () => {
     seed()
     const app = await mountApp('/')
-    await star(app, 'Projeto Iridium').trigger('click')
-    await star(app, 'Projeto Órion').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
+    await toggleStar(app, 'Projeto Órion')
     await favoritesSwitch(app).trigger('click')
 
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
 
     await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
+  })
+
+  it('guarda o Favorito na API', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await toggleStar(app, 'Projeto Iridium')
+
+    await vi.waitFor(() => expect(api.projects[0]?.favorite).toBe(true))
+    await vi.waitFor(() =>
+      expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true'),
+    )
+  })
+
+  it('bloqueia a estrela enquanto a API não responde e manda um pedido só', async () => {
+    seed()
+    const app = await mountApp('/')
+
+    await star(app, 'Projeto Iridium').trigger('click')
+    expect(star(app, 'Projeto Iridium').attributes('aria-disabled')).toBe('true')
+    await star(app, 'Projeto Iridium').trigger('click')
+
+    await vi.waitFor(() =>
+      expect(star(app, 'Projeto Iridium').attributes('aria-disabled')).toBe('false'),
+    )
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
+    expect(api.updates).toBe(1)
+  })
+
+  it('mantém a estrela como estava quando a API falha', async () => {
+    seed()
+    api.failWith('update', 500)
+    const app = await mountApp('/')
+
+    await toggleStar(app, 'Projeto Iridium')
+
+    await vi.waitFor(() =>
+      expect(star(app, 'Projeto Iridium').attributes('aria-disabled')).toBe('false'),
+    )
+    expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('false')
   })
 
   it('mostra "Nenhum projeto encontrado" com o filtro ligado e nenhum Favorito', async () => {
@@ -490,7 +538,7 @@ describe('Favoritos', () => {
   it('conta todos os Projetos com o filtro ligado', async () => {
     seed()
     const app = await mountApp('/')
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
 
     await favoritesSwitch(app).trigger('click')
 
@@ -501,7 +549,7 @@ describe('Favoritos', () => {
   it('mantém o filtro ao ir para "Novo projeto" e voltar', async () => {
     seed()
     const app = await mountApp('/')
-    await star(app, 'Projeto Órion').trigger('click')
+    await toggleStar(app, 'Projeto Órion')
     await favoritesSwitch(app).trigger('click')
 
     await link(app, 'Novo projeto').trigger('click')
@@ -516,11 +564,11 @@ describe('Favoritos', () => {
     seed()
     const app = await mountApp('/busca?q=projeto')
 
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
     expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('true')
     expect(names(app)).toEqual(['Projeto Iridium', 'Projeto Órion'])
 
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
     expect(star(app, 'Projeto Iridium').attributes('aria-pressed')).toBe('false')
     expect(names(app)).toEqual(['Projeto Iridium', 'Projeto Órion'])
   })
@@ -529,7 +577,7 @@ describe('Favoritos', () => {
     seed()
     const app = await mountApp('/busca?q=projeto')
 
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
     await link(app, 'Voltar').trigger('click')
 
     await vi.waitFor(() => expect(queryByRole(app, 'switch', 'Apenas Favoritos')).toBeDefined())
@@ -544,7 +592,7 @@ describe('Favoritos', () => {
     await vi.waitFor(() => expect(names(app)).toEqual([]))
 
     await goToSearch(app)
-    await star(app, 'Projeto Órion').trigger('click')
+    await toggleStar(app, 'Projeto Órion')
     await link(app, 'Voltar').trigger('click')
 
     await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))
@@ -554,12 +602,12 @@ describe('Favoritos', () => {
   it('tira da lista filtrada o Projeto desfavoritado na Busca', async () => {
     seed()
     const app = await mountApp('/')
-    await star(app, 'Projeto Iridium').trigger('click')
-    await star(app, 'Projeto Órion').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
+    await toggleStar(app, 'Projeto Órion')
     await favoritesSwitch(app).trigger('click')
 
     await goToSearch(app)
-    await star(app, 'Projeto Iridium').trigger('click')
+    await toggleStar(app, 'Projeto Iridium')
     await link(app, 'Voltar').trigger('click')
 
     await vi.waitFor(() => expect(names(app)).toEqual(['Projeto Órion']))

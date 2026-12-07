@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import type { ProjectChanges, ProjectInput } from '~/schemas/project'
 import { fold } from '../utils/highlight'
 
@@ -42,6 +42,8 @@ export class ProjectSaveError extends Error {
     super('Não foi possível salvar o projeto')
   }
 }
+
+export class ProjectNotFoundError extends Error {}
 
 function fromApi(project: ApiProject): Project {
   return {
@@ -118,6 +120,7 @@ export const useProjectsStore = defineStore('projects', () => {
   const items = ref<Project[]>([])
   const total = ref(0)
   const status = ref<'idle' | 'ready' | 'failed'>('idle')
+  const pending = reactive(new Set<number>())
 
   const api = () => $fetch.create({ baseURL: useRuntimeConfig().public.apiUrl })
 
@@ -167,11 +170,40 @@ export const useProjectsStore = defineStore('projects', () => {
     return items.value.find((item) => item.id === id)
   }
 
-  function update(id: number, { cover, ...fields }: ProjectChanges) {
+  async function get(id: number) {
+    try {
+      return fromApi(await api()<ApiProject>(`/projects/${id}`))
+    } catch {
+      return undefined
+    }
+  }
+
+  async function update(id: number, { cover, ...fields }: Partial<ProjectChanges>) {
+    let saved: ApiProject
+    try {
+      saved = await api()<ApiProject>(`/projects/${id}`, {
+        method: 'PATCH',
+        body: {
+          name: fields.name,
+          client: fields.client,
+          start_date: fields.startDate,
+          end_date: fields.endDate,
+        },
+      })
+    } catch (error) {
+      if ((error as ApiFailure)?.status === 404) {
+        remove(id)
+        throw new ProjectNotFoundError()
+      }
+      throw toSaveError(error)
+    }
+
     const project = find(id)
     if (!project) return
 
-    Object.assign(project, fields)
+    const { coverUrl, ...changes } = fromApi(saved)
+    Object.assign(project, changes)
+    project.coverUrl ??= coverUrl
     if (cover !== undefined) {
       if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)
       project.cover = cover ?? undefined
@@ -179,9 +211,17 @@ export const useProjectsStore = defineStore('projects', () => {
     }
   }
 
-  function toggleFavorite(id: number) {
+  async function toggleFavorite(id: number) {
     const project = find(id)
-    if (project) project.favorite = !project.favorite
+    if (!project || pending.has(id)) return
+
+    pending.add(id)
+    const saved = await api()<ApiProject>(`/projects/${id}`, {
+      method: 'PATCH',
+      body: { favorite: !project.favorite },
+    }).catch(() => undefined)
+    pending.delete(id)
+    if (saved) project.favorite = saved.favorite
   }
 
   function remove(id: number) {
@@ -202,9 +242,11 @@ export const useProjectsStore = defineStore('projects', () => {
     load,
     visible,
     find,
+    get,
     create,
     update,
     toggleFavorite,
+    pending,
     remove,
   }
 })

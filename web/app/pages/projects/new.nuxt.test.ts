@@ -91,7 +91,7 @@ describe('Novo projeto', () => {
   })
 
   it('mostra o erro da API embaixo do campo culpado', async () => {
-    api.failWith('POST', 422, {
+    api.failWith('create', 422, {
       errors: [{ field: 'start_date', code: 'invalid_date', message: 'Data recusada pela API' }],
     })
     const page = await mountPage()
@@ -108,7 +108,7 @@ describe('Novo projeto', () => {
   })
 
   it('mostra um aviso e mantém o formulário quando a API falha', async () => {
-    api.failWith('POST', 500)
+    api.failWith('create', 500)
     const page = await mountPage()
 
     await fillAndSubmit(page)
@@ -123,7 +123,7 @@ describe('Novo projeto', () => {
   })
 
   it('tira o erro da API das duas datas quando uma delas muda', async () => {
-    api.failWith('POST', 422, {
+    api.failWith('create', 422, {
       errors: [{ field: 'end_date', code: 'before_start', message: 'Data final recusada' }],
     })
     const page = await mountPage()
@@ -137,7 +137,7 @@ describe('Novo projeto', () => {
   })
 
   it('mostra o aviso quando a API recusa um campo que o formulário não tem', async () => {
-    api.failWith('POST', 422, {
+    api.failWith('create', 422, {
       errors: [
         { field: 'name', code: 'two_words', message: 'Nome recusado' },
         { field: 'cover_key', code: 'cover_not_found', message: 'Capa não encontrada' },
