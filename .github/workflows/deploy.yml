@@ -8,6 +8,7 @@ on:
       - 'infra/**'
       - '.github/workflows/api.yml'
       - '.github/workflows/deploy.yml'
+  workflow_dispatch:
 
 concurrency:
   group: deploy
@@ -19,6 +20,7 @@ permissions:
 
 jobs:
   test:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/api.yml
 
   infra:
