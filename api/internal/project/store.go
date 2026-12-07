@@ -120,7 +120,7 @@ func (s *PostgresStore) Get(ctx context.Context, id int64) (Project, error) {
 	return Project(row), nil
 }
 
-func (s *PostgresStore) Update(ctx context.Context, p Project) (Project, error) {
+func (s *PostgresStore) Update(ctx context.Context, p Project, setCover bool) (Project, *string, error) {
 	row, err := s.queries.UpdateProject(ctx, db.UpdateProjectParams{
 		ID:        p.ID,
 		Name:      p.Name,
@@ -129,22 +129,36 @@ func (s *PostgresStore) Update(ctx context.Context, p Project) (Project, error) 
 		StartDate: p.StartDate,
 		EndDate:   p.EndDate,
 		Favorite:  p.Favorite,
+		SetCover:  setCover,
+		CoverKey:  p.CoverKey,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Project{}, apierror.ErrNotFound
+		return Project{}, nil, apierror.ErrNotFound
+	}
+	if isCoverConflict(err) {
+		return Project{}, nil, ErrCoverInUse
 	}
 	if err != nil {
-		return Project{}, err
+		return Project{}, nil, err
 	}
-	return Project(row), nil
+	return Project{
+		ID:        row.ID,
+		Name:      row.Name,
+		NameKey:   row.NameKey,
+		Client:    row.Client,
+		StartDate: row.StartDate,
+		EndDate:   row.EndDate,
+		Favorite:  row.Favorite,
+		CoverKey:  row.CoverKey,
+	}, row.PreviousCoverKey, nil
 }
 
-func (s *PostgresStore) Delete(ctx context.Context, id int64) error {
-	_, err := s.queries.DeleteProject(ctx, id)
+func (s *PostgresStore) Delete(ctx context.Context, id int64) (*string, error) {
+	cover, err := s.queries.DeleteProject(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return apierror.ErrNotFound
+		return nil, apierror.ErrNotFound
 	}
-	return err
+	return cover, err
 }
 
 func (s *PostgresStore) CoverInUse(ctx context.Context, key string) (bool, error) {

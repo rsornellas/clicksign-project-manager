@@ -90,15 +90,6 @@ export const useProjectsStore = defineStore('projects', () => {
 
   let outdated = false
 
-  function withLocalCover(project: Project) {
-    const local = find(project.id)
-    if (!project.coverUrl && local?.coverUrl) {
-      project.cover = local.cover
-      project.coverUrl = local.coverUrl
-    }
-    return project
-  }
-
   function cursorPages(onPage: (page: ApiPage) => void = () => {}) {
     const items = ref<Project[]>([])
     const cursor = ref<string | null>(null)
@@ -113,7 +104,7 @@ export const useProjectsStore = defineStore('projects', () => {
       try {
         const page = await api()<ApiPage>('/projects', { query: next })
         if (current !== version) return
-        items.value = page.data.map(fromApi).map(withLocalCover)
+        items.value = page.data.map(fromApi)
         query.value = next
         cursor.value = page.meta.next_cursor
         status.value = 'ready'
@@ -227,12 +218,13 @@ export const useProjectsStore = defineStore('projects', () => {
     } catch {
       return undefined
     }
-    return withLocalCover(fromApi(saved))
+    return fromApi(saved)
   }
 
   async function update(id: number, { cover, ...fields }: Partial<ProjectChanges>) {
     let saved: ApiProject
     try {
+      const coverKey = cover ? await uploadCover(cover) : cover
       saved = await api()<ApiProject>(`/projects/${id}`, {
         method: 'PATCH',
         body: {
@@ -240,6 +232,7 @@ export const useProjectsStore = defineStore('projects', () => {
           client: fields.client,
           start_date: fields.startDate,
           end_date: fields.endDate,
+          cover_key: coverKey,
         },
       })
     } catch (error) {
@@ -247,21 +240,15 @@ export const useProjectsStore = defineStore('projects', () => {
         discard(id)
         throw new ProjectNotFoundError()
       }
-      throw toSaveError(error)
+      const saveError = error instanceof ProjectSaveError ? error : toSaveError(error)
+      if (saveError.general || saveError.fields.cover) sentCover = undefined
+      throw saveError
     }
+    sentCover = undefined
 
     outdated = true
     const project = find(id)
-    if (!project) return
-
-    const { coverUrl, ...changes } = fromApi(saved)
-    Object.assign(project, changes)
-    project.coverUrl ??= coverUrl
-    if (cover !== undefined) {
-      if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)
-      project.cover = cover ?? undefined
-      project.coverUrl = cover ? URL.createObjectURL(cover) : undefined
-    }
+    if (project) Object.assign(project, fromApi(saved))
   }
 
   const findResult = (id: number) => results.value.find((item) => item.id === id)
@@ -298,8 +285,6 @@ export const useProjectsStore = defineStore('projects', () => {
     const listed = find(id)
     const result = findResult(id)
     if (!listed && !result) return
-    const coverUrl = listed?.coverUrl ?? result?.coverUrl
-    if (coverUrl) URL.revokeObjectURL(coverUrl)
     items.value = items.value.filter((item) => item.id !== id)
     results.value = results.value.filter((item) => item.id !== id)
     if (listed || status.value === 'ready') total.value--

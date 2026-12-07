@@ -149,6 +149,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		StartDate Optional[string] `json:"start_date"`
 		EndDate   Optional[string] `json:"end_date"`
 		Favorite  Optional[bool]   `json:"favorite"`
+		CoverKey  Optional[string] `json:"cover_key"`
 	}
 	if !decodeBody(w, r, &body) {
 		return

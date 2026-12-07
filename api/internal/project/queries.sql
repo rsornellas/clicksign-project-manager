@@ -30,15 +30,20 @@ FROM projects
 WHERE id = $1;
 
 -- name: UpdateProject :one
-UPDATE projects
-SET name = $2, name_key = $3, client = $4, start_date = $5, end_date = $6, favorite = $7, updated_at = now()
-WHERE id = $1
-RETURNING id, name, name_key, client, start_date, end_date, favorite, cover_key;
+UPDATE projects p
+SET name = sqlc.arg('name'), name_key = sqlc.arg('name_key'), client = sqlc.arg('client'),
+    start_date = sqlc.arg('start_date'), end_date = sqlc.arg('end_date'), favorite = sqlc.arg('favorite'),
+    cover_key = CASE WHEN sqlc.arg('set_cover')::bool THEN sqlc.narg('cover_key') ELSE before.cover_key END,
+    updated_at = now()
+FROM (SELECT b.id, b.cover_key FROM projects b WHERE b.id = sqlc.arg('id') FOR UPDATE) before
+WHERE p.id = before.id
+RETURNING p.id, p.name, p.name_key, p.client, p.start_date, p.end_date, p.favorite, p.cover_key,
+          before.cover_key AS previous_cover_key;
 
 -- name: DeleteProject :one
 DELETE FROM projects
 WHERE id = $1
-RETURNING id;
+RETURNING cover_key;
 
 -- name: ListProjectsEnding :many
 SELECT id, name, name_key, client, start_date, end_date, favorite, cover_key

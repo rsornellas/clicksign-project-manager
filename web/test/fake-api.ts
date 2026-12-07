@@ -175,6 +175,10 @@ function register() {
         for (const field of fields) {
           if (field in body) Object.assign(project, { [field]: body[field] })
         }
+        if ('cover_key' in body) {
+          project.cover_key = body.cover_key ?? undefined
+          project.cover_url = body.cover_key ? `https://s3.test/${body.cover_key}` : null
+        }
         return project
       },
     })

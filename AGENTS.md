@@ -3,7 +3,7 @@
 Gestor de Projetos, teste técnico da Clicksign. CRUD de Projetos com busca, favoritos, ordenação e Capa.
 
 - `web/`: Nuxt 4 SPA com Pinia, Zod e Tailwind. Completo.
-- `api/`: Go, em construção. Roda no AWS Lambda e já cria e lista Projetos; o desenho completo está em `ARQUITETURA.md`.
+- `api/`: Go, no AWS Lambda. Cria, lista, busca, edita, favorita e remove Projetos, com Capa no S3; o desenho completo está em `ARQUITETURA.md`.
 - `infra/`: Terraform da AWS (Lambda, Function URL, OIDC, orçamento). `infra/bootstrap/` cria o bucket do estado.
 
 ## Ordem de leitura
@@ -19,7 +19,7 @@ Gestor de Projetos, teste técnico da Clicksign. CRUD de Projetos com busca, fav
    Uma decisão `decidida` sem código correspondente não é inconsistência: é o plano.
 3. `docs/specs/<funcionalidade>/spec.md`: escopo e critérios de aceite. Os tickets ficam em `issues/`.
 4. `docs/adr/`: decisões difíceis de reverter.
-5. `GLOSSARY.md`: termos do domínio (Projeto, Capa, Favorito, Remoção).
+5. `GLOSSARY.md`: termos do domínio (Projeto, Capa, Tirar a Capa, Favorito, Remoção).
 
 ## Comandos
 

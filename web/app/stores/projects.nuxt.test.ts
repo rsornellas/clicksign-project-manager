@@ -90,7 +90,7 @@ describe('useProjectsStore.update', () => {
 
     await store.update(id, changes)
 
-    expect(store.find(id)).toMatchObject({ ...changes, id, favorite: true, coverUrl, cover })
+    expect(store.find(id)).toMatchObject({ ...changes, id, favorite: true, coverUrl })
   })
 
   it('recusa id inexistente sem mexer na lista', async () => {
@@ -100,20 +100,6 @@ describe('useProjectsStore.update', () => {
     await expect(store.update(99, changes)).rejects.toBeInstanceOf(ProjectNotFoundError)
 
     expect(store.items).toEqual([before])
-  })
-
-  it('libera a URL da capa antiga ao remover ou trocar', async () => {
-    const store = await loaded(input)
-    const id = store.items[0]!.id
-    await store.update(id, { ...input, cover: capa() })
-    const first = store.find(id)?.coverUrl
-    const revoke = vi.spyOn(URL, 'revokeObjectURL')
-
-    await store.update(id, { ...input, cover: capa('nova.png') })
-    const second = store.find(id)?.coverUrl
-    await store.update(id, { ...input, cover: null })
-
-    expect(revoke.mock.calls).toEqual([[first], [second]])
   })
 })
 
@@ -133,28 +119,6 @@ describe('useProjectsStore.remove', () => {
     await store.remove(alfa.id)
 
     expect(store.items.map((p) => p.name)).toEqual(['Beta Norte'])
-  })
-
-  it('libera a URL da capa', async () => {
-    const store = await loaded(input)
-    const id = store.items[0]!.id
-    await store.update(id, { ...input, cover: capa() })
-    const coverUrl = store.find(id)?.coverUrl
-    const revoke = vi.spyOn(URL, 'revokeObjectURL')
-
-    await store.remove(id)
-
-    expect(revoke.mock.calls).toEqual([[coverUrl]])
-  })
-
-  it('não libera URL de projeto sem capa', async () => {
-    const store = await loaded(input)
-    const revoke = vi.spyOn(URL, 'revokeObjectURL')
-    const id = store.items[0]!.id
-
-    await store.remove(id)
-
-    expect(revoke).not.toHaveBeenCalled()
   })
 
   it('ignora id inexistente', async () => {
