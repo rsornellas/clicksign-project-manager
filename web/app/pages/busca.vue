@@ -7,13 +7,13 @@ const store = useProjectsStore()
 const term = computed(() => String(route.query.q ?? '').trim())
 
 watchEffect(() => {
-  if (term.value.length < 3) navigateTo('/', { replace: true })
+  if (!isSearchable(term.value)) navigateTo('/', { replace: true })
 })
 
-if (term.value.length >= 3) await store.search(term.value)
+if (isSearchable(term.value)) await store.search(term.value)
 
 watch(term, (current) => {
-  if (current.length >= 3) store.search(current)
+  if (isSearchable(current)) store.search(current)
 })
 
 const sentinel = useTemplateRef<HTMLElement>('sentinel')

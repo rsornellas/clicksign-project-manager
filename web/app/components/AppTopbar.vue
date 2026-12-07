@@ -28,7 +28,7 @@ async function submit() {
     return
   }
 
-  if (term.length < 3) return
+  if (!isSearchable(term)) return
 
   saveSearch(term)
   close()
@@ -64,7 +64,7 @@ function onFocusOut(event: FocusEvent) {
           class="min-w-0 flex-1 bg-transparent text-search text-ink outline-none placeholder:text-placeholder"
           @keydown.enter="submit"
         />
-        <span v-if="draft.trim().length >= 3" class="text-caption text-muted">Pressione ENTER</span>
+        <span v-if="isSearchable(draft)" class="text-caption text-muted">Pressione ENTER</span>
       </div>
 
       <ul v-if="history.length">
