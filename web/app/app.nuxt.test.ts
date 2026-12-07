@@ -67,6 +67,18 @@ describe('App', () => {
     expect(app.text()).not.toContain('Nenhum projeto')
   })
 
+  it('mostra a Capa padrão quando a imagem da Capa não carrega', async () => {
+    api.seed({ ...project, coverUrl: 'https://s3.test/covers/quebrada.png' })
+
+    const app = await mountApp('/')
+    const cover = app.get('article img')
+    expect(cover.attributes('src')).toBe('https://s3.test/covers/quebrada.png')
+
+    await cover.trigger('error')
+
+    expect(app.get('article img').attributes('src')).toBe('/images/cover-placeholder.png')
+  })
+
   it('mantém o Projeto criado depois de recarregar a página', async () => {
     const app = await mountApp('/projects/new')
     await app.get('#name').setValue('Projeto Iridium')
