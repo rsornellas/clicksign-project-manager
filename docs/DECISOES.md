@@ -44,6 +44,10 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `API-10` · decidida — "Iniciados mais recentemente" ordena pela data de início, da mais nova para a mais antiga.
 - `API-11` · decidida — "Próximos da finalização" ordena pela data final mais próxima; projetos já encerrados vão para o fim.
 - `API-12` · parcial — O total no título conta todos os projetos, independente do filtro. O total já vem do banco; o filtro entra no ticket 07.
+- `API-59` · decidida — O cursor guarda a Ordenação que o gerou. Um cursor de outra Ordenação dá 422 `invalid_cursor`: as chaves não servem para a outra query e o resultado pularia itens sem aviso.
+- `API-60` · decidida — O "hoje" de "Próximos da finalização" vem de um relógio injetado no service, em UTC (`API-39`), e entra na query como parâmetro. Com o `current_date` do banco o teste dependeria do dia e do fuso do Postgres.
+- `API-61` · decidida — "Próximos da finalização" não tem índice: o grupo e a distância dependem do dia, e índice não guarda expressão com o dia de hoje. Com poucos Projetos o Postgres lê a tabela toda e ordena. "Iniciados mais recentemente" ganha o índice `(start_date DESC, name_key, id)` (`API-48`).
+- `API-62` · decidida — Só `favorite=true` liga o filtro. Qualquer outro valor é ignorado, como o filtro desligado. O front só manda `true`.
 
 ### Estrutura do código
 
@@ -131,6 +135,11 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `FRT-109` · implementada — O modal de Remoção espera a API. "Confirmar" fica com `aria-disabled` e ignora clique até a resposta, como a estrela (`FRT-107`), para um clique duplo não mandar dois `DELETE`. Enquanto espera, Cancelar, Esc e clique no fundo não fecham: quem decide é a resposta. A UI otimista continua fora (`API-37`). (`web/app/composables/useProjectRemoval.ts`)
 - `FRT-110` · implementada — Se a Remoção falha (rede ou 500), o modal continua aberto e mostra "Não foi possível remover o projeto. Tente novamente." perto dos botões, no estilo do aviso de salvar (`FRT-103`). O Projeto fica na tela. O Figma não desenha esse estado. (`web/app/components/RemoveProjectModal.vue`)
 - `FRT-111` · implementada — Um 404 no `DELETE` conta como Projeto removido: ele já não existe, que é o que o usuário pediu. O card sai do store, como no 404 do salvar (`FRT-108`). (`web/app/stores/projects.ts`)
+- `FRT-112` · decidida — Criar ou editar um Projeto descarta a lista e recarrega a primeira página ao voltar para a listagem. A lista fica sempre igual ao banco, sem copiar a regra de ordem do SQL no front. O custo é uma request e perder a rolagem.
+- `FRT-113` · decidida — A página seguinte carrega sem indicador. Se falhar, nada aparece e o sentinela tenta de novo quando sair e voltar para a tela. O Figma não desenha nenhum dos dois estados.
+- `FRT-114` · decidida — Trocar a Ordenação ou o Filtro de Favoritos mantém a lista atual até a primeira página nova chegar, sem estado de carregando, como na edição (`FRT-106`). Resposta de uma escolha anterior que chega depois é descartada.
+- `FRT-115` · risco — Até o ticket 08, a Busca procura só nos Projetos já carregados na listagem, e com o Filtro de Favoritos ligado só nos Favoritos. O 08 leva a Busca para a API.
+- `FRT-116` · decidida — A listagem vazia do Figma aparece quando o `meta.total` é zero, e não quando a página veio vazia. Com o filtro ligado e nenhum Favorito continua "Nenhum projeto encontrado" (`FRT-54`).
 - `FRT-10` · implementada — A capa padrão é o PNG 2x exportado do Figma, porque a imagem dele é bitmap.
 - `FRT-11` · implementada — A tab do navegador mostra "Gestor de projetos", definido em `app.head` no `nuxt.config.ts`. O favicon é um SVG só com o símbolo do logo, porque o texto do logo fica ilegível em 16px. O `favicon.ico` padrão do Nuxt saiu. (`web/nuxt.config.ts`)
 
@@ -258,6 +267,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `OPS-09` · implementada — Os testes ficam no nível mais alto possível. As páginas são montadas pela rota com o store real, e o `ProjectForm` é testado através delas, sem teste isolado. Antes de extrair o formulário da criação, um teste trava o comportamento atual da página.
 - `OPS-58` · implementada — Os testes da API aplicam as migrations com o golang-migrate como biblioteca, na mesma versão do pipeline, e limpam a tabela a cada teste. Assim continua um comando só, `go test ./...`, na máquina e no CI. (`api/internal/testdb/`)
 - `OPS-60` · implementada — No front, a API é simulada por um fake em memória ligado no `registerEndpoint` do `@nuxt/test-utils`, sem MSW. Os testes montam o estado pelo fake e conferem o que foi gravado nele. (`web/test/fake-api.ts`)
+- `OPS-61` · decidida — O happy-dom não dispara o `IntersectionObserver`. O teste troca o observer por um dublê que o teste dispara à mão, como se o sentinela tivesse entrado na tela.
 
 ### Configuração e segurança
 
