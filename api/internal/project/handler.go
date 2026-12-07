@@ -44,6 +44,7 @@ func NewHandler(service *Service) *Handler {
 	h.mux.HandleFunc("POST /projects", h.create)
 	h.mux.HandleFunc("GET /projects/{id}", h.get)
 	h.mux.HandleFunc("PATCH /projects/{id}", h.update)
+	h.mux.HandleFunc("DELETE /projects/{id}", h.delete)
 	return h
 }
 
@@ -121,6 +122,18 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, toJSON(updated))
+}
+
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	id, ok := projectID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.service.Delete(r.Context(), id); err != nil {
+		apierror.Write(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 type pageJSON struct {

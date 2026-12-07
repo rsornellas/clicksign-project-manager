@@ -80,11 +80,16 @@ function onExitComplete() {
           <button
             type="button"
             class="h-[52px] flex-1 rounded-pill bg-primary text-button-lg text-white"
+            :aria-disabled="removal.removing.value"
             @click="removal.confirm()"
           >
             Confirmar
           </button>
         </div>
+
+        <p v-if="removal.failed.value" role="alert" class="mt-4 text-caption text-danger">
+          Não foi possível remover o projeto. Tente novamente.
+        </p>
       </motion.div>
     </AnimatePresence>
   </dialog>

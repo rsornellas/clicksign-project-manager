@@ -44,6 +44,7 @@ type Store interface {
 	Create(ctx context.Context, p Project) (Project, error)
 	Get(ctx context.Context, id int64) (Project, error)
 	Update(ctx context.Context, p Project) (Project, error)
+	Delete(ctx context.Context, id int64) error
 	ListAlphabetical(ctx context.Context, afterNameKey string, afterID int64, limit int32) ([]Project, error)
 	Count(ctx context.Context) (int64, error)
 }
@@ -144,4 +145,8 @@ func (s *Service) List(ctx context.Context, rawCursor string) (Page, error) {
 		page.NextCursor = &next
 	}
 	return page, nil
+}
+
+func (s *Service) Delete(ctx context.Context, id int64) error {
+	return s.store.Delete(ctx, id)
 }

@@ -59,6 +59,8 @@ function fromApi(project: ApiProject): Project {
 
 type ApiFailure = { status?: number; data?: { errors?: ApiFieldError[] } }
 
+const isNotFound = (error: unknown) => (error as ApiFailure)?.status === 404
+
 function toSaveError(error: unknown) {
   const { status, data } = (error ?? {}) as ApiFailure
   if (status !== 422) return new ProjectSaveError()
@@ -199,8 +201,8 @@ export const useProjectsStore = defineStore('projects', () => {
         },
       })
     } catch (error) {
-      if ((error as ApiFailure)?.status === 404) {
-        remove(id)
+      if (isNotFound(error)) {
+        discard(id)
         throw new ProjectNotFoundError()
       }
       throw toSaveError(error)
@@ -232,7 +234,16 @@ export const useProjectsStore = defineStore('projects', () => {
     if (saved) project.favorite = saved.favorite
   }
 
-  function remove(id: number) {
+  async function remove(id: number) {
+    try {
+      await api()(`/projects/${id}`, { method: 'DELETE' })
+    } catch (error) {
+      if (!isNotFound(error)) throw error
+    }
+    discard(id)
+  }
+
+  function discard(id: number) {
     const project = find(id)
     if (!project) return
     if (project.coverUrl) URL.revokeObjectURL(project.coverUrl)

@@ -5,8 +5,8 @@ Visão geral do Gestor de Projetos, o teste técnico da Clicksign: o que existe,
 ## Estado atual (2026-12-07)
 
 - **No ar:** front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`. Criar um Projeto, recarregar e ver o Projeto na listagem funciona na URL pública.
-- **Front (`web/`): completo, na Vercel.** Todas as telas e todos os requisitos, inclusive os opcionais. Listar, criar, editar e favoritar já passam pela API; remover e buscar ainda ficam no store Pinia até os próximos tickets (`FRT-08`, `FRT-100`).
-- **API (`api/`): cria, lista, busca por id e edita Projetos.** O binário Go roda no AWS Lambda e na máquina com docker-compose. Liga com fail fast na configuração, responde `/health` consultando o Postgres, loga em JSON com request id e libera CORS só para o front. A infra está em Terraform (`infra/`), e um push na `main` testa, aplica a infra, publica uma versão, vira o alias e volta o alias se o `/health` falhar. O resto das decisões marcadas como `decidida` é o desenho que os próximos tickets implementam ([tickets](./docs/specs/api/issues/)).
+- **Front (`web/`): completo, na Vercel.** Todas as telas e todos os requisitos, inclusive os opcionais. Listar, criar, editar, favoritar e remover já passam pela API; buscar ainda fica no store Pinia até os próximos tickets (`FRT-08`, `FRT-100`).
+- **API (`api/`): cria, lista, busca por id, edita e remove Projetos.** O binário Go roda no AWS Lambda e na máquina com docker-compose. Liga com fail fast na configuração, responde `/health` consultando o Postgres, loga em JSON com request id e libera CORS só para o front. A infra está em Terraform (`infra/`), e um push na `main` testa, aplica a infra, publica uma versão, vira o alias e volta o alias se o `/health` falhar. O resto das decisões marcadas como `decidida` é o desenho que os próximos tickets implementam ([tickets](./docs/specs/api/issues/)).
 
 ## Visão geral
 

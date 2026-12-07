@@ -231,7 +231,7 @@ describe('useProjectsStore.remove', () => {
     const store = await loaded({ ...input, name: 'Alfa Zeta' }, { ...input, name: 'Beta Norte' })
     const alfa = store.items[0]!
 
-    store.remove(alfa.id)
+    await store.remove(alfa.id)
 
     expect(store.items.map((p) => p.name)).toEqual(['Beta Norte'])
   })
@@ -243,7 +243,7 @@ describe('useProjectsStore.remove', () => {
     const coverUrl = store.find(id)?.coverUrl
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
 
-    store.remove(id)
+    await store.remove(id)
 
     expect(revoke.mock.calls).toEqual([[coverUrl]])
   })
@@ -253,7 +253,7 @@ describe('useProjectsStore.remove', () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
     const id = store.items[0]!.id
 
-    store.remove(id)
+    await store.remove(id)
 
     expect(revoke).not.toHaveBeenCalled()
   })
@@ -262,7 +262,7 @@ describe('useProjectsStore.remove', () => {
     const store = await loaded(input)
     const before = { ...store.items[0]! }
 
-    store.remove(99)
+    await store.remove(99)
 
     expect(store.items).toEqual([before])
   })
