@@ -23,6 +23,7 @@ jobs:
         working-directory: infra
     env:
       TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_VAR_front_url: ${{ vars.FRONT_URL }}
       TF_IN_AUTOMATION: 'true'
     steps:
       - uses: actions/checkout@v7

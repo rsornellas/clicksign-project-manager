@@ -31,6 +31,7 @@ jobs:
         working-directory: infra
     env:
       TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_VAR_front_url: ${{ vars.FRONT_URL }}
       TF_IN_AUTOMATION: 'true'
     steps:
       - uses: actions/checkout@v7
@@ -95,12 +96,13 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FRONT_URL: ${{ vars.FRONT_URL }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
         run: |
           aws lambda update-function-code --function-name "$FUNCTION" \
             --zip-file "fileb://$RUNNER_TEMP/function.zip" > /dev/null
           aws lambda wait function-updated-v2 --function-name "$FUNCTION"
 
-          jq -n '{Variables: {DATABASE_URL: env.DATABASE_URL, FRONT_URL: env.FRONT_URL}}' > "$RUNNER_TEMP/env.json"
+          jq -n '{Variables: {DATABASE_URL: env.DATABASE_URL, FRONT_URL: env.FRONT_URL, S3_BUCKET: env.S3_BUCKET}}' > "$RUNNER_TEMP/env.json"
           aws lambda update-function-configuration --function-name "$FUNCTION" \
             --environment "file://$RUNNER_TEMP/env.json" > /dev/null
           rm "$RUNNER_TEMP/env.json"

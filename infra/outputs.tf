@@ -13,3 +13,7 @@ output "github_read_role_arn" {
 output "github_write_role_arn" {
   value = aws_iam_role.github_write.arn
 }
+
+output "covers_bucket" {
+  value = aws_s3_bucket.covers.bucket
+}
