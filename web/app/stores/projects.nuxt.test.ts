@@ -46,66 +46,6 @@ describe('useProjectsStore.toggleFavorite', () => {
   })
 })
 
-describe('useProjectsStore.visible', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia())
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 5, 15, 12))
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  function seed() {
-    return loaded(
-      { ...input, name: 'Órion Beta', startDate: '2026-02-01', endDate: '2026-09-01' },
-      { ...input, name: 'Alfa Zeta', startDate: '2026-04-01', endDate: '2026-01-01' },
-      { ...input, name: 'Delta Sul', startDate: '2026-03-01', endDate: '2026-07-01' },
-      { ...input, name: 'beta Norte', startDate: '2025-12-01', endDate: '2026-06-15' },
-    )
-  }
-
-  const names = (store: ReturnType<typeof useProjectsStore>) => store.visible.map((p) => p.name)
-
-  it('ordena por nome por padrão, ignorando acento e caixa', async () => {
-    const store = await seed()
-
-    expect(names(store)).toEqual(['Alfa Zeta', 'beta Norte', 'Delta Sul', 'Órion Beta'])
-  })
-
-  it('ordena pelos iniciados mais recentes', async () => {
-    const store = await seed()
-    store.sort = 'recent'
-
-    expect(names(store)).toEqual(['Alfa Zeta', 'Delta Sul', 'Órion Beta', 'beta Norte'])
-  })
-
-  it('ordena pelo prazo mais próximo, com os encerrados no fim', async () => {
-    const store = await seed()
-    store.sort = 'ending'
-
-    expect(names(store)).toEqual(['beta Norte', 'Delta Sul', 'Órion Beta', 'Alfa Zeta'])
-  })
-
-  it('mostra só os favoritos com o filtro ligado', async () => {
-    const store = await seed()
-    await store.toggleFavorite(store.items.find((p) => p.name === 'Delta Sul')!.id)
-    store.favoritesOnly = true
-
-    expect(names(store)).toEqual(['Delta Sul'])
-  })
-
-  it('não reordena a lista original', async () => {
-    const store = await seed()
-    const before = store.items.map((p) => p.name)
-
-    void store.visible
-
-    expect(store.items.map((p) => p.name)).toEqual(before)
-  })
-})
-
 describe('useProjectsStore.search', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -192,15 +132,6 @@ describe('useProjectsStore.update', () => {
     await expect(store.update(99, changes)).rejects.toBeInstanceOf(ProjectNotFoundError)
 
     expect(store.items).toEqual([before])
-  })
-
-  it('reordena a listagem com os dados novos', async () => {
-    const store = await loaded({ ...input, name: 'Alfa Zeta' }, { ...input, name: 'Beta Norte' })
-    const alfa = store.items[0]!
-
-    await store.update(alfa.id, { ...input, name: 'Gama Sul' })
-
-    expect(store.visible.map((p) => p.name)).toEqual(['Beta Norte', 'Gama Sul'])
   })
 
   it('libera a URL da capa antiga ao remover ou trocar', async () => {

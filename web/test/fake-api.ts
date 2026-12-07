@@ -1,5 +1,5 @@
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody, setResponseStatus, type H3Event } from 'h3'
+import { getQuery, readBody, setResponseStatus, type H3Event } from 'h3'
 import { fold } from '~/utils/highlight'
 
 export type ApiProject = {
@@ -28,22 +28,37 @@ type Failure = { status: number; body?: unknown }
 const PAGE_SIZE = 20
 const MAX_ID = 100
 
+type ListQuery = { sort?: string; favorite?: string; cursor?: string }
+
 const state = {
   projects: [] as ApiProject[],
   nextId: 1,
   failures: {} as Partial<Record<Action, Failure>>,
   updates: 0,
   removals: 0,
+  lists: [] as ListQuery[],
+  gates: [] as Promise<void>[],
 }
 
 let registered = false
 
-function alphabetical(a: ApiProject, b: ApiProject) {
-  const left = fold(a.name)
-  const right = fold(b.name)
-  if (left !== right) return left < right ? -1 : 1
-  return a.id - b.id
+type Comparator = (a: ApiProject, b: ApiProject) => number
+
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
+const alphabetical: Comparator = (a, b) => compareText(fold(a.name), fold(b.name)) || a.id - b.id
+
+const recent: Comparator = (a, b) => compareText(b.start_date, a.start_date) || alphabetical(a, b)
+
+function ending(a: ApiProject, b: ApiProject) {
+  const today = new Date(Date.now()).toISOString().slice(0, 10)
+  const aEnded = a.end_date < today
+  if (aEnded !== b.end_date < today) return aEnded ? 1 : -1
+  const byDate = aEnded ? compareText(b.end_date, a.end_date) : compareText(a.end_date, b.end_date)
+  return byDate || alphabetical(a, b)
 }
+
+const sorts: Record<string, Comparator> = { alphabetical, recent, ending }
 
 function fail(event: H3Event, failure: Failure) {
   setResponseStatus(event, failure.status)
@@ -59,14 +74,23 @@ const fields = ['name', 'client', 'start_date', 'end_date', 'favorite'] as const
 function register() {
   registerEndpoint('/projects', {
     method: 'GET',
-    handler: (event) => {
+    handler: async (event) => {
+      const query = getQuery(event) as ListQuery
+      state.lists.push(query)
+      await state.gates.shift()
       if (state.failures.list) return fail(event, state.failures.list)
-      const sorted = [...state.projects].sort(alphabetical)
+      const compare = sorts[query.sort ?? 'alphabetical']!
+      const after = query.cursor ? (JSON.parse(query.cursor) as ApiProject) : undefined
+      const sorted = state.projects
+        .filter((project) => query.favorite !== 'true' || project.favorite)
+        .sort(compare)
+        .filter((project) => !after || compare(project, after) > 0)
+      const data = sorted.slice(0, PAGE_SIZE)
       return {
-        data: sorted.slice(0, PAGE_SIZE),
+        data,
         meta: {
           total: state.projects.length,
-          next_cursor: sorted.length > PAGE_SIZE ? 'next' : null,
+          next_cursor: sorted.length > PAGE_SIZE ? JSON.stringify(data.at(-1)) : null,
         },
       }
     },
@@ -138,6 +162,8 @@ export function fakeApi() {
   state.failures = {}
   state.updates = 0
   state.removals = 0
+  state.lists = []
+  state.gates = []
   if (!registered) {
     register()
     registered = true
@@ -168,8 +194,19 @@ export function fakeApi() {
     get removals() {
       return state.removals
     },
+    get lists() {
+      return state.lists
+    },
+    holdNextList() {
+      let release = () => {}
+      state.gates.push(new Promise<void>((resolve) => (release = resolve)))
+      return release
+    },
     failWith(action: Action, status: number, body?: unknown) {
       state.failures[action] = { status, body }
+    },
+    recover(action: Action) {
+      state.failures = { ...state.failures, [action]: undefined }
     },
   }
 }

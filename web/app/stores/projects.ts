@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { ProjectChanges, ProjectInput } from '~/schemas/project'
 import { fold } from '../utils/highlight'
 
@@ -75,81 +75,95 @@ function toSaveError(error: unknown) {
   return new ProjectSaveError(fields, general || !Object.keys(fields).length)
 }
 
-function today() {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
-
-const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
-
 type Comparator = (a: Project, b: Project) => number
 
 const byName: Comparator = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
-const byCreation: Comparator = (a, b) => a.id - b.id
 
-const chain =
-  (...comparators: Comparator[]): Comparator =>
-  (a, b) => {
-    for (const compare of comparators) {
-      const result = compare(a, b)
-      if (result !== 0) return result
-    }
-    return 0
-  }
-
-const isEnded = (project: Project, now: string) => project.endDate < now
-
-const byNewestStart: Comparator = (a, b) => compareText(b.startDate, a.startDate)
-
-const byDeadline: Comparator = (a, b) => {
-  const now = today()
-  const aEnded = isEnded(a, now)
-  if (aEnded !== isEnded(b, now)) return aEnded ? 1 : -1
-  return aEnded ? compareText(b.endDate, a.endDate) : compareText(a.endDate, b.endDate)
-}
-
-const comparators: Record<ProjectSort, Comparator> = {
-  alphabetical: chain(byName, byCreation),
-  recent: chain(byNewestStart, byName, byCreation),
-  ending: chain(byDeadline, byName, byCreation),
-}
+const alphabetical: Comparator = (a, b) => byName(a, b) || a.id - b.id
 
 export const useProjectsStore = defineStore('projects', () => {
   const favoritesOnly = ref(false)
   const sort = ref<ProjectSort>('alphabetical')
   const items = ref<Project[]>([])
   const total = ref(0)
+  const nextCursor = ref<string | null>(null)
   const status = ref<'idle' | 'ready' | 'failed'>('idle')
   const pending = reactive(new Set<number>())
 
   const api = () => $fetch.create({ baseURL: useRuntimeConfig().public.apiUrl })
 
-  async function load() {
-    if (status.value === 'ready') return
-    try {
-      const page = await api()<ApiPage>('/projects')
-      items.value = page.data.map(fromApi)
-      total.value = page.meta.total
-      status.value = 'ready'
-    } catch {
-      status.value = 'failed'
+  function listQuery(cursor?: string) {
+    return {
+      sort: sort.value,
+      ...(favoritesOnly.value && { favorite: 'true' }),
+      ...(cursor && { cursor }),
     }
   }
 
-  const visible = computed(() => {
-    const list = favoritesOnly.value
-      ? items.value.filter((project) => project.favorite)
-      : [...items.value]
-    return list.sort(comparators[sort.value])
+  let stale = false
+
+  function withLocalCover(project: Project) {
+    const local = find(project.id)
+    if (!project.coverUrl && local?.coverUrl) {
+      project.cover = local.cover
+      project.coverUrl = local.coverUrl
+    }
+    return project
+  }
+
+  let generation = 0
+
+  async function fetchFirstPage() {
+    stale = false
+    const current = ++generation
+    try {
+      const page = await api()<ApiPage>('/projects', { query: listQuery() })
+      if (current !== generation) return
+      items.value = page.data.map(fromApi).map(withLocalCover)
+      total.value = page.meta.total
+      nextCursor.value = page.meta.next_cursor
+      status.value = 'ready'
+    } catch {
+      if (current === generation) status.value = 'failed'
+    }
+  }
+
+  async function load() {
+    if (status.value === 'ready' && !stale) return
+    await fetchFirstPage()
+  }
+
+  let loadingMore = -1
+
+  async function loadMore() {
+    const cursor = nextCursor.value
+    const current = generation
+    if (!cursor || loadingMore === current) return
+    loadingMore = current
+    try {
+      const page = await api()<ApiPage>('/projects', { query: listQuery(cursor) })
+      if (current !== generation) return
+      items.value.push(...page.data.map(fromApi))
+      total.value = page.meta.total
+      nextCursor.value = page.meta.next_cursor
+    } catch {
+      return
+    } finally {
+      if (loadingMore === current) loadingMore = -1
+    }
+  }
+
+  watch([sort, favoritesOnly], () => {
+    if (status.value !== 'idle') fetchFirstPage()
   })
+
+  const visible = computed(() =>
+    favoritesOnly.value ? items.value.filter((project) => project.favorite) : items.value,
+  )
 
   function search(term: string) {
     const needle = fold(term.trim())
-    return items.value
-      .filter((project) => fold(project.name).includes(needle))
-      .sort(comparators.alphabetical)
+    return items.value.filter((project) => fold(project.name).includes(needle)).sort(alphabetical)
   }
 
   async function create({ name, client, startDate, endDate }: ProjectInput) {
@@ -162,10 +176,8 @@ export const useProjectsStore = defineStore('projects', () => {
     } catch (error) {
       throw toSaveError(error)
     }
-    const project = fromApi(created)
-    items.value.push(project)
-    total.value++
-    return project
+    stale = true
+    return fromApi(created)
   }
 
   function find(id: number) {
@@ -179,13 +191,7 @@ export const useProjectsStore = defineStore('projects', () => {
     } catch {
       return undefined
     }
-    const project = fromApi(saved)
-    const local = find(id)
-    if (!project.coverUrl && local?.coverUrl) {
-      project.cover = local.cover
-      project.coverUrl = local.coverUrl
-    }
-    return project
+    return withLocalCover(fromApi(saved))
   }
 
   async function update(id: number, { cover, ...fields }: Partial<ProjectChanges>) {
@@ -208,6 +214,7 @@ export const useProjectsStore = defineStore('projects', () => {
       throw toSaveError(error)
     }
 
+    stale = true
     const project = find(id)
     if (!project) return
 
@@ -259,6 +266,7 @@ export const useProjectsStore = defineStore('projects', () => {
     total,
     status,
     load,
+    loadMore,
     visible,
     find,
     get,

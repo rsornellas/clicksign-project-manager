@@ -3,6 +3,9 @@ useHead({ title: 'Projetos' })
 
 const store = useProjectsStore()
 await store.load()
+
+const sentinel = useTemplateRef<HTMLElement>('sentinel')
+useInfiniteScroll(sentinel, store.loadMore, () => store.items.length)
 </script>
 
 <template>
@@ -15,12 +18,14 @@ await store.load()
       Não foi possível carregar os projetos.
     </p>
 
-    <EmptyProjects v-else-if="!store.items.length" />
+    <EmptyProjects v-else-if="!store.total" />
 
     <template v-else>
       <ProjectsToolbar />
 
       <ProjectGrid :projects="store.visible" />
+
+      <div ref="sentinel" aria-hidden="true" />
     </template>
   </div>
 </template>
