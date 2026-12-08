@@ -62,7 +62,11 @@ function fromApi(project: ApiProject): Project {
   }
 }
 
-type ApiFailure = { status?: number; data?: { errors?: ApiFieldError[] } }
+type ApiFailure = {
+  status?: number
+  data?: { errors?: ApiFieldError[] }
+  response?: { headers: Headers }
+}
 
 const isNotFound = (error: unknown) => (error as ApiFailure)?.status === 404
 
@@ -86,7 +90,23 @@ export const useProjectsStore = defineStore('projects', () => {
   const total = ref(0)
   const pending = reactive(new Set<number>())
 
-  const api = () => $fetch.create({ baseURL: useRuntimeConfig().public.apiUrl })
+  const api = () => {
+    const tracker = useNuxtApp().$posthog
+    const request = $fetch.create({ baseURL: useRuntimeConfig().public.apiUrl })
+    return <T = unknown>(path: string, options: Parameters<typeof request>[1] = {}) =>
+      request<T>(path, options).catch((error: unknown) => {
+        const status = (error as ApiFailure).status
+        if (!status || status >= 500) {
+          tracker?.captureException(error, {
+            request_id: (error as ApiFailure).response?.headers.get('X-Request-Id') ?? undefined,
+            status,
+            method: options.method ?? 'GET',
+            path,
+          })
+        }
+        throw error
+      })
+  }
 
   let outdated = false
 
