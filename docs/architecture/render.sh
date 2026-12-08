@@ -10,6 +10,6 @@ for f in architecture/v*.svg architecture/flows/*.svg; do read w h < <(size "$f"
 if [ -f assets/build.py ]; then
   bh=$(python3 assets/build.py)
   shot assets/banner.html 1280 "$bh" assets/banner.png
-  shot assets/hld.html 1200 500 assets/hld-light.png
+  shot assets/hld.html 1200 660 assets/hld-light.png
 fi
 echo "rendered; now open every PNG and check it"
