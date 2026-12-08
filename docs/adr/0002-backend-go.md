@@ -6,12 +6,12 @@
 
 ## Contexto
 
-A 0001 descartou Go porque eu não tinha experiência com a linguagem e o Rails entregava validação, migrations e upload por convenção.
+A 0001 descartou Go porque ele deixa a estrutura inteira por conta do projeto, enquanto o Rails entregava validação, migrations e upload por convenção.
 
-Duas coisas mudaram antes da API começar:
+Duas coisas pesaram antes da API começar:
 
-- A IA escreve o código e eu decido e reviso. O que preciso mostrar é saber definir a estrutura e explicar cada decisão. Nesse cenário, Ruby é tão novo para mim quanto Go, então a falta de experiência deixa de pesar para um lado.
-- Pessoas que trabalharam na empresa contaram que o Ruby está no legado e o investimento novo é em serviços Go.
+- O teste avalia a construção da API e a documentação das decisões. Em Go, cada peça (roteador, validação, transação, SQL) é uma decisão escrita no código e registrada, sem convenção escondida. O que a 0001 via como custo passa a ser o que o teste quer ver.
+- A vaga cita Ruby on Rails e/ou Golang no backend: Go está na stack pedida.
 
 ## Decisão
 
