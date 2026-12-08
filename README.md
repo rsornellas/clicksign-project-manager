@@ -49,7 +49,7 @@ Para subir a API e o front (`.env`, migrations e quality gate): [`docs/DESENVOLV
 
 ## Como trabalho
 
-Feito com IA (Claude Code), em spec-driven development. A IA escreve o código; eu defino a estrutura, decido cada trade-off e reviso.
+Spec-driven development, com o Claude Code como ferramenta de implementação. A estrutura, as decisões e a revisão são minhas.
 
 1. **Entrevista**: fecha escopo e vocabulário.
 2. **Spec**: `docs/specs/<funcionalidade>/spec.md`.
@@ -57,7 +57,7 @@ Feito com IA (Claude Code), em spec-driven development. A IA escreve o código; 
 4. **TDD**, ticket a ticket.
 5. **Revisão** contra a spec e os padrões do repo.
 
-Os limites da IA estão no [`CLAUDE.md`](./CLAUDE.md) e em `docs/agents/`.
+As regras do agente ficam no [`CLAUDE.md`](./CLAUDE.md) e em `docs/agents/`.
 
 ## Documentação
 

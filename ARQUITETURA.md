@@ -38,12 +38,12 @@ Os diagramas saem de scripts em Python (`docs/architecture/draw.py`, `draw_flows
 Stack
 
 - Nuxt 4 como SPA estática: a vaga pede Vue/Nuxt e não há SEO (`STK-01`, [ADR 0001](./docs/adr/0001-stack.md)).
-- API em Go no lugar de Rails: a IA escreve o código, e em Go o fluxo fica explícito e dá para defender linha a linha. Também é a stack dos serviços novos da empresa (`STK-02`, [ADR 0002](./docs/adr/0002-backend-go.md)).
+- API em Go no lugar de Rails: o fluxo fica explícito e dá para defender linha a linha. Também é a stack dos serviços novos da empresa (`STK-02`, [ADR 0002](./docs/adr/0002-backend-go.md)).
 
 Processo
 
 - Spec-driven: grill → spec → tickets → TDD → revisão. Specs versionadas em `docs/specs/` (`PRC-01`, `PRC-03`).
-- A IA implementa, e eu defino a estrutura e decido cada ponto pelos trade-offs (`PRC-05`).
+- A estrutura e as decisões pelos trade-offs são minhas; a implementação usa o Claude Code dentro do fluxo spec-driven (`PRC-05`).
 
 API
 

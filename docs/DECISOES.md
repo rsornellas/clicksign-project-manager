@@ -13,7 +13,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 ## Stack
 
 - `STK-01` · implementada — **Nuxt 4 sem SSR.** A vaga pede Vue e/ou Nuxt, e o Nuxt cobre os dois. Não tem SEO envolvido, então gerei como SPA estática. ([ADR 0001](./adr/0001-stack.md))
-- `STK-02` · implementada — **API em Go.** Comecei com Rails, mas troquei antes de escrever a API. A IA escreve o código, então o que pesa é eu conseguir explicar cada parte, e em Go o fluxo fica todo escrito, sem convenção escondida. Também é para onde a empresa está levando os serviços novos. ([ADR 0002](./adr/0002-backend-go.md), `api/`)
+- `STK-02` · implementada — **API em Go.** Comecei com Rails, mas troquei antes de escrever a API. Em Go o fluxo fica todo escrito, sem convenção escondida, e cada parte se explica linha a linha. Também é para onde a empresa está levando os serviços novos. ([ADR 0002](./adr/0002-backend-go.md), `api/`)
 - `STK-03` · implementada — **Pinia** para o estado da listagem (filtros e ordenação). O termo da busca fica na URL. (`web/app/stores/projects.ts`)
 - `STK-04` · implementada — **Tailwind v4.** Os tokens do Figma ficam todos no `@theme` do `main.css` e viram classes direto. (`web/app/assets/css/main.css`)
 - `STK-05` · implementada — **Zod** no formulário. Um schema só valida e gera o tipo TypeScript. A validação de verdade continua na API. (`web/app/schemas/project.ts`)
@@ -25,7 +25,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 - `PRC-02` · implementada — A spec guarda escopo e critérios de aceite. Este arquivo continua sendo o log curto do porquê de cada decisão.
 - `PRC-03` · implementada — As specs ficam em `docs/specs/`, versionadas, e não em `.scratch/`, para quem avalia o teste conseguir ler.
 - `PRC-04` · implementada — O CLAUDE.md fica curto, só com regras que valem em toda tarefa. O resto fica nos docs que ele aponta, para não gastar contexto à toa.
-- `PRC-05` · implementada — A IA escreve o código. Eu defino a estrutura, decido cada ponto discutindo os trade-offs e reviso o resultado.
+- `PRC-05` · implementada — Uso o Claude Code como ferramenta de implementação. A estrutura, cada decisão de trade-off e a revisão do resultado são minhas.
 - `PRC-06` · implementada — Ticket entregue é ticket com todos os critérios marcados. A linha `Status:` do ticket guarda o rótulo de triagem com que ele foi liberado e não muda depois. Quem marca a entrega da funcionalidade inteira é a spec, com `Status: implementada`.
 - `PRC-07` · implementada — O README fica curto, só com o que quem chega precisa no primeiro minuto: o que é, a arquitetura, como rodar e onde ler mais. Infra, deploy e alarmes ficam em `docs/OPERACAO.md`; `.env`, migrations e quality gate em `docs/DESENVOLVIMENTO.md`. Texto longo no README não é lido. (`README.md`)
 
