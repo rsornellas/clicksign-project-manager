@@ -8,10 +8,10 @@
 
 A 0001 descartou Go porque ele deixa a estrutura inteira por conta do projeto, enquanto o Rails entregava validação, migrations e upload por convenção.
 
-Duas coisas mudaram antes da API começar:
+Duas coisas pesaram antes da API começar:
 
 - O teste avalia a construção da API e a documentação das decisões. Em Go, cada peça (roteador, validação, transação, SQL) é uma decisão escrita no código e registrada, sem convenção escondida. O que a 0001 via como custo passa a ser o que o teste quer ver.
-- Pessoas que trabalharam na empresa contaram que o Ruby está no legado e o investimento novo é em serviços Go.
+- A vaga cita Ruby on Rails e/ou Golang no backend: Go está na stack pedida.
 
 ## Decisão
 

@@ -38,7 +38,7 @@ Os diagramas saem de scripts em Python (`docs/architecture/draw.py`, `draw_flows
 Stack
 
 - Nuxt 4 como SPA estática: a vaga pede Vue/Nuxt e não há SEO (`STK-01`, [ADR 0001](./docs/adr/0001-stack.md)).
-- API em Go no lugar de Rails: o fluxo fica explícito e dá para defender linha a linha. Também é a stack dos serviços novos da empresa (`STK-02`, [ADR 0002](./docs/adr/0002-backend-go.md)).
+- API em Go no lugar de Rails: o fluxo fica explícito e dá para defender linha a linha. Também está na stack que a vaga pede (`STK-02`, [ADR 0002](./docs/adr/0002-backend-go.md)).
 
 Processo
 
@@ -63,7 +63,7 @@ API
 
 Operação
 
-- AWS Lambda + Neon + S3, com infra em código no Terraform, a ferramenta que a Clicksign usa. O Render grátis dorme e o Postgres dele expira em 30 dias (`OPS-15`, `OPS-17`, `OPS-19`, [ADR 0003](./docs/adr/0003-api-no-lambda.md)).
+- AWS Lambda + Neon + S3, com infra em código no Terraform. O Render grátis dorme e o Postgres dele expira em 30 dias (`OPS-15`, `OPS-17`, `OPS-19`, [ADR 0003](./docs/adr/0003-api-no-lambda.md)).
 - Pipeline: testes → migrations → deploy → teste de fumaça → rollback por alias (`OPS-18`, `API-23`, `OPS-24`).
 - O Terraform cuida da infra e o pipeline publica o código. Assim o rollback é só virar o alias (`OPS-36`). O estado do Terraform fica num bucket S3 com trava (`OPS-37`).
 - A senha do banco vai de um secret do GitHub para a variável de ambiente do Lambda pelo pipeline, sem passar pelo estado do Terraform (`OPS-49`).

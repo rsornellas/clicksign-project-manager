@@ -24,5 +24,5 @@ Comparei Render, Railway, Fly.io, Cloud Run e Lambda. No plano grátis do Render
 - O Lambda acessa o S3 com uma role do IAM, sem chave de acesso guardada em lugar nenhum.
 - O limite de 6 MB por request, que o base64 reduz para uns 4,5 MB, inviabilizou o upload da Capa pela API. Ele virou URL pré-assinada, e a ordem dos passos, a conferência do tipo e a limpeza de órfãs precisam ser redesenhadas.
 - O Lambda pode abrir muitas cópias ao mesmo tempo. Por isso o pooler do Neon e no máximo 2 conexões por cópia.
-- Terraform em vez de SAM: a Clicksign usa Terraform. Além disso, o `plan` compara a planta com a AWS de verdade e mostra o que foi mudado na mão, coisa que o SAM (CloudFormation) não faz num deploy normal. O custo é guardar o estado do Terraform num lugar compartilhado, com trava.
+- Terraform em vez de SAM: é o padrão de mercado para infra em código. Além disso, o `plan` compara a planta com a AWS de verdade e mostra o que foi mudado na mão, coisa que o SAM (CloudFormation) não faz num deploy normal. O custo é guardar o estado do Terraform num lugar compartilhado, com trava.
 - Conta AWS nova entra num plano grátis de até 6 meses. Dá para o período de avaliação, mas é um prazo a acompanhar.
