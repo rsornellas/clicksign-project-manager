@@ -13,7 +13,7 @@ Gestor de Projetos, teste técnico da Clicksign. CRUD de Projetos com busca, fav
    - `implementada`: está no código;
    - `parcial`: parte está no código;
    - `decidida`: ainda não está no código;
-   - `evolução`: fora do prazo;
+   - `evolução`: próximo passo mapeado, fora do escopo;
    - `risco`: problema conhecido e aceito.
 
    Uma decisão `decidida` sem código correspondente não é inconsistência: é o plano.

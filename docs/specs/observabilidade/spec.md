@@ -9,9 +9,9 @@ A API está no ar e o front também, mas ninguém fica sabendo quando algo quebr
 
 Três cenários ficam invisíveis hoje:
 
-- A API devolve 500 para o avaliador. O avaliador vê a tela de erro, fecha a aba, e eu não descubro.
+- A API devolve 500 para o usuário. Ele vê a tela de erro, fecha a aba, e ninguém fica sabendo.
 - Ninguém usa o sistema por dois dias e, nesse meio-tempo, o banco cai ou a senha expira. O primeiro a descobrir é o próximo usuário.
-- O JavaScript quebra no navegador do avaliador. O erro morre na aba dele, sem registro em lugar nenhum.
+- O JavaScript quebra no navegador do usuário. O erro morre na aba dele, sem registro em lugar nenhum.
 
 ## Solution
 
@@ -26,13 +26,13 @@ Quatro peças, todas sem custo, que avisam por e-mail ou deixam registro:
 
 Alarmes da API
 1. Como desenvolvedor, quero receber um e-mail quando a API devolver um 5xx, para saber do problema antes de alguém reclamar.
-2. Como desenvolvedor, quero que um único 5xx em 5 minutos já dispare o alarme, porque, com o tráfego atual, cada 5xx é um avaliador vendo erro.
+2. Como desenvolvedor, quero que um único 5xx em 5 minutos já dispare o alarme, porque, com o tráfego atual, cada 5xx é um usuário vendo erro.
 3. Como desenvolvedor, quero que o alarme fique em "ok" quando ninguém usa a API, para ele não ficar num estado indefinido a maior parte do tempo.
 4. Como desenvolvedor, quero que um timeout ou uma queda do processo da API também conte como 5xx, para não depender só dos erros que a aplicação devolve.
 5. Como desenvolvedor, quero receber outro e-mail quando o alarme voltar para "ok", para saber que o problema passou sem precisar abrir o console.
 
 Vigia
-6. Como desenvolvedor, quero que o `/health` seja chamado a cada 30 minutos mesmo sem usuários, para descobrir banco fora do ar, senha errada ou Lambda quebrado antes do próximo avaliador.
+6. Como desenvolvedor, quero que o `/health` seja chamado a cada 30 minutos mesmo sem usuários, para descobrir banco fora do ar, senha errada ou Lambda quebrado antes do próximo usuário.
 7. Como desenvolvedor, quero que o vigia tente duas vezes, com uns 5 segundos de intervalo, antes de dar erro, para um tropeço de rede ou o Neon acordando devagar não virar e-mail.
 8. Como desenvolvedor, quero que uma resposta diferente de 200 ou uma resposta lenta demais conte como falha.
 9. Como desenvolvedor, quero receber um e-mail quando o vigia falhar.
@@ -53,7 +53,7 @@ Erros do front
 18. Como desenvolvedor, quero que uma falha de API vista pelo front (5xx ou erro de rede) fique registrada no PostHog com o `X-Request-Id`, o status, o método e a rota, para ir do erro no front à história da request no CloudWatch.
 19. Como desenvolvedor, quero que um 422 de validação ou um 404 esperado não seja registrado como erro, porque fazem parte do uso normal.
 20. Como usuário, não quero ver código técnico nem id de request na tela quando algo falhar. As mensagens de erro continuam as de hoje.
-21. Como desenvolvedor, quero que o front funcione igual sem a chave do PostHog (na minha máquina e nos testes), sem mandar nada para fora.
+21. Como desenvolvedor, quero que o front funcione igual sem a chave do PostHog (localmente e nos testes), sem mandar nada para fora.
 
 Uso e privacidade
 22. Como desenvolvedor, quero contar pageviews e cliques, para entender como o sistema é usado.
@@ -112,7 +112,7 @@ PostHog no front (`OPS-71`, `OPS-72`, `OPS-73`)
 
 ## Out of Scope
 
-- Source maps no PostHog (`OPS-76`): cortados pelo prazo, os stacks do front ficam minificados.
+- Source maps no PostHog (`OPS-76`): primeiro corte de escopo; os stacks do front ficam minificados.
 - Métricas de negócio, painéis e traces distribuídos (`OPS-22`). O Grafana e o tracing pelo PostHog ou pelo Sentry ficam como evolução.
 - Alarme por taxa de erro ou por SLO com orçamento de erro. Isso faz sentido com tráfego alto, não com o de hoje (`OPS-66`).
 - Alarme de latência.
