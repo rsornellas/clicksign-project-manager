@@ -6,7 +6,7 @@ Cada linha tem um id estável (`API-07`), usado para citar a decisão em specs, 
 
 - `implementada`: está no código. Quando ajuda, o caminho vem no fim da linha.
 - `parcial`: uma parte está no código e a outra ainda não.
-- `decidida`: decidida, mas ainda não está no código. A API está nesse estado.
+- `decidida`: decidida, mas ainda não está no código.
 - `evolução`: o que eu faria com mais tempo. Fica fora do prazo do teste.
 - `risco`: um problema conhecido e aceito.
 

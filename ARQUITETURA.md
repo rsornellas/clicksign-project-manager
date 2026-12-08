@@ -2,9 +2,9 @@
 
 Visão geral do Gestor de Projetos, o teste técnico da Clicksign: o que existe, por que é assim e onde está a prova de cada requisito. O porquê completo de cada decisão está em [`docs/DECISOES.md`](./docs/DECISOES.md). Os ids entre crases (`API-02`) apontam para a linha de lá.
 
-## Estado atual (2026-12-07)
+## Estado atual (2026-12-08)
 
-- **No ar:** front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`. Criar um Projeto, recarregar e ver o Projeto na listagem funciona na URL pública, e também criar, trocar e tirar a Capa e remover um Projeto com Capa, com a Capa que sai apagada do S3.
+- **No ar:** front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`. Criar um Projeto, recarregar e ver o Projeto na listagem funciona na URL pública, e também criar, trocar e tirar a Capa e remover um Projeto com Capa, com a Capa que sai apagada do S3. Um 5xx da API ou o `/health` fora do ar a cada 30 minutos avisam por e-mail, e os erros do front chegam ao PostHog (`OPS-66` a `OPS-73`).
 - **Front (`web/`): completo, na Vercel.** Todas as telas e todos os requisitos, inclusive os opcionais. Listar, buscar, criar, editar, favoritar e remover já passam pela API (`FRT-08`, `FRT-100`).
 - **API (`api/`): cria, lista, busca por nome e por id, edita e remove Projetos, e recebe, troca e tira a Capa.** O binário Go roda no AWS Lambda e na máquina com docker-compose. Liga com fail fast na configuração, responde `/health` consultando o Postgres, loga em JSON com request id e libera CORS só para o front. A infra está em Terraform (`infra/`), e um push na `main` testa, aplica a infra, publica uma versão, vira o alias e volta o alias se o `/health` falhar. Todos os tickets da API estão no ar ([tickets](./docs/specs/api/issues/)).
 

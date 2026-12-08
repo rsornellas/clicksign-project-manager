@@ -1,6 +1,6 @@
 # Observabilidade
 
-Status: ready-for-agent
+Status: implementada
 Base: `ARQUITETURA.md`, `docs/DECISOES.md` (`OPS-22`, `OPS-23`, `OPS-45`, `OPS-51`, `OPS-54`, `OPS-66` a `OPS-77`), ADR 0003
 
 ## Problem Statement
