@@ -36,5 +36,19 @@
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "js-beautify": {
+      "glob": "^14.0.6"
+    },
+    "editorconfig": {
+      "minimatch": "^11.0.8"
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.8"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.0.2"
+    }
   }
 }
