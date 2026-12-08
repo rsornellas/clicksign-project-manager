@@ -70,6 +70,7 @@ Operação
 - O pipeline entra na AWS por OIDC, sem chave guardada, com uma role de leitura para PRs e uma de escrita só para a `main` (`OPS-38`, `OPS-39`).
 - Configuração por variáveis de ambiente, com fail fast se faltar alguma obrigatória (`OPS-10`, `OPS-11`).
 - CORS só para o front (`OPS-12`). Logs JSON com request id (`OPS-22`). `/health` consulta o banco (`OPS-23`).
+- Alarmes por e-mail (SNS): um 5xx da API em 5 minutos, e um vigia que chama o `/health` a cada 30 minutos mesmo sem usuário. Erros do front e falhas de API vão para o PostHog com o `X-Request-Id`, sem dado pessoal (`OPS-66` a `OPS-73`).
 - Testes de integração da API contra um Postgres de verdade, porque o risco está no SQL. Dublês só para funções puras e falhas (`OPS-02`, `OPS-03`).
 
 Front

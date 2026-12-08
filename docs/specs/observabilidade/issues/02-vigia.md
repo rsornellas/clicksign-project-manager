@@ -1,0 +1,21 @@
+# 02: Vigia
+
+**What to build:** a cada 30 minutos, mesmo sem nenhum usuário, um vigia chama o `/health` da API. Se a API não responder 200 depois de duas tentativas, chega um e-mail. A AWS não repete a chamada que falhou, e o Neon dorme entre uma checagem e outra.
+
+**Blocked by:** 01.
+
+**Status:** ready-for-agent
+
+- [ ] Conferidos os limites grátis do EventBridge Scheduler e a cota de horas do Neon com o vigia a cada 30 minutos. O resultado fica nos comentários deste ticket.
+- [ ] Uma função de checagem em Go, no mesmo módulo da API, recebe a URL e devolve erro quando a API não está saudável. Os testes com `httptest` cobrem: 200 dá ok; 503 e depois 200 dá ok, com duas chamadas; 503 duas vezes dá erro; uma resposta mais lenta que o tempo-limite da tentativa dá erro (`OPS-67`).
+- [ ] O intervalo entre as tentativas (uns 5 segundos no ar) e o tempo-limite de cada tentativa são configuráveis, para o teste não esperar. O tempo-limite da tentativa é menor que o do Lambda.
+- [ ] O vigia escreve no log, em JSON, o status, a tentativa e a duração de cada chamada.
+- [ ] A porta de entrada do vigia usa o `aws-lambda-go`, sem o Web Adapter, e só lê a configuração e chama a função de checagem.
+- [ ] Terraform cria a função do vigia (zip, `provided.al2023`, arm64), uma role só com permissão de log, um grupo de logs com retenção de 14 dias e a URL do `/health` como variável de ambiente, a partir da Function URL. O Terraform ignora o código do vigia (`OPS-36`).
+- [ ] Terraform cria o agendamento do EventBridge Scheduler a cada 30 minutos e a role que deixa o Scheduler chamar o vigia. A retentativa fica zerada no Scheduler e na chamada assíncrona do Lambda (`OPS-68`).
+- [ ] Terraform cria o alarme no `Errors` do vigia: período de 5 minutos, soma maior ou igual a 1 e dado faltando como "ok", avisando o tópico SNS do ticket 01.
+- [ ] O pipeline de deploy compila e publica o código do vigia.
+- [ ] Seção no `README.md`: o que fazer ao receber cada alarme. Com deploy recente, voltar o alias primeiro. Sem deploy recente, consulta pronta do Logs Insights por `status >= 500` e checagem do Neon e do S3 (`OPS-70`).
+- [ ] `go test ./...`, `go vet ./...`, `gofmt -l .`, `terraform validate` e o `plan` do PR passam.
+- [ ] Verificado no ar: o log do vigia mostra uma chamada agendada com status 200, e uma chamada à mão com URL quebrada fez o alarme disparar e o e-mail chegar. O resultado fica nos comentários.
+- [ ] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
