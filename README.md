@@ -2,11 +2,11 @@
 
 Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
+**No ar:** https://clicksign-project-manager-six.vercel.app (API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`)
+
 [Demo](https://clicksign-project-manager-six.vercel.app) · [Arquitetura](./ARQUITETURA.md) · [Decisões](./docs/DECISOES.md) · [Specs](./docs/specs) · [Operação](./docs/OPERACAO.md) · [Desenvolvimento](./docs/DESENVOLVIMENTO.md)
 
 <img src="docs/architecture/v1.png" width="720" alt="Arquitetura: navegador, API Go no Lambda com handler, service, store e storage, S3 das Capas, Postgres no Neon, deploy pelo GitHub Actions com OIDC, infra em Terraform, e a observabilidade: vigia agendado, alarmes do CloudWatch com e-mail pelo SNS e erros do front no PostHog">
-
-No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`.
 
 ## Arquitetura
 
