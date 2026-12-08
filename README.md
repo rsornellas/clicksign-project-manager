@@ -109,6 +109,31 @@ A partir daí, tudo passa pelo GitHub Actions, que entra na AWS por OIDC, sem ch
 
 Para trocar a senha do banco: troque no Neon, atualize o secret `DATABASE_URL` (e o `DATABASE_URL_UNPOOLED`) e rode o deploy na mão: Actions > deploy > Run workflow na `main`, ou `gh workflow run deploy.yml --ref main`. Vale o mesmo para qualquer secret ou variável do GitHub.
 
+## Alarmes
+
+Os alarmes chegam por e-mail no `ALERT_EMAIL`, por um tópico SNS. No primeiro `apply`, a AWS manda um e-mail de confirmação da assinatura, que precisa ser aceito uma vez.
+
+| Alarme | Dispara quando |
+|---|---|
+| `project-manager-api-5xx` | A API devolveu um 5xx em 5 minutos (`OPS-66`). |
+| `project-manager-api-probe-errors` | O vigia, que chama o `/health` a cada 30 minutos, não recebeu 200 em duas tentativas (`OPS-67`). |
+
+Ao receber um (`OPS-70`):
+
+1. Houve deploy pouco antes? Volte o alias primeiro e investigue depois:
+   ```bash
+   aws lambda update-alias --function-name project-manager-api --name live --function-version <versão anterior>
+   ```
+   A versão anterior aparece no log do job de deploy ("alias estava na N") ou em `aws lambda list-versions-by-function --function-name project-manager-api`.
+2. Sem deploy recente, o rollback não ajuda: a causa está fora do código. Procure os erros no CloudWatch Logs Insights, no grupo `/aws/lambda/project-manager-api`, pelo horário do alarme:
+   ```
+   fields @timestamp, request_id, method, path, status, error
+   | filter status >= 500 or level = "ERROR"
+   | sort @timestamp desc
+   ```
+   O `request_id` leva a todas as linhas da mesma request. Para o vigia, o grupo é `/aws/lambda/project-manager-api-probe`, com o status e o erro de cada tentativa.
+3. Confira o Neon (projeto fora do ar ou senha trocada) e o S3.
+
 ## Quality gate
 
 Antes de cada commit, um hook local confere os arquivos que estão no stage:
