@@ -127,4 +127,6 @@ A lista vem do enunciado do teste, que não está neste repositório.
 3. [`docs/DECISOES.md`](./docs/DECISOES.md): todas as decisões, com id e status.
 4. [`docs/specs/`](./docs/specs/): escopo e critérios de aceite de cada funcionalidade.
 5. [`docs/adr/`](./docs/adr/): as decisões difíceis de reverter.
-6. [`GLOSSARY.md`](./GLOSSARY.md): vocabulário do domínio.
+6. [`docs/OPERACAO.md`](./docs/OPERACAO.md): infra, deploy e o que fazer com cada alarme.
+7. [`docs/DESENVOLVIMENTO.md`](./docs/DESENVOLVIMENTO.md): rodar local, `.env`, migrations e quality gate.
+8. [`GLOSSARY.md`](./GLOSSARY.md): vocabulário do domínio.
