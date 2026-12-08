@@ -1,5 +1,12 @@
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getQuery, readBody, readMultipartFormData, setResponseStatus, type H3Event } from 'h3'
+import {
+  getQuery,
+  readBody,
+  readMultipartFormData,
+  setResponseHeader,
+  setResponseStatus,
+  type H3Event,
+} from 'h3'
 import { fold } from '~/utils/highlight'
 
 export type ApiProject = {
@@ -26,7 +33,7 @@ type Seed = {
 
 type Action = 'list' | 'create' | 'get' | 'update' | 'remove' | 'upload' | 's3'
 
-type Failure = { status: number; body?: unknown }
+type Failure = { status: number; body?: unknown; requestId?: string }
 
 const PAGE_SIZE = 20
 const MAX_ID = 100
@@ -67,6 +74,7 @@ const sorts: Record<string, Comparator> = { alphabetical, recent, ending }
 
 function fail(event: H3Event, failure: Failure) {
   setResponseStatus(event, failure.status)
+  if (failure.requestId) setResponseHeader(event, 'X-Request-Id', failure.requestId)
   return failure.body ?? { error: 'internal' }
 }
 
@@ -251,8 +259,8 @@ export function fakeApi() {
       state.gates.push(new Promise<void>((resolve) => (release = resolve)))
       return release
     },
-    failWith(action: Action, status: number, body?: unknown) {
-      state.failures[action] = { status, body }
+    failWith(action: Action, status: number, body?: unknown, requestId?: string) {
+      state.failures[action] = { status, body, requestId }
     },
     recover(action: Action) {
       state.failures = { ...state.failures, [action]: undefined }

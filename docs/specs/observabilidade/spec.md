@@ -1,7 +1,7 @@
 # Observabilidade
 
 Status: ready-for-agent
-Base: `ARQUITETURA.md`, `docs/DECISOES.md` (`OPS-22`, `OPS-23`, `OPS-45`, `OPS-51`, `OPS-54`, `OPS-66` a `OPS-76`), ADR 0003
+Base: `ARQUITETURA.md`, `docs/DECISOES.md` (`OPS-22`, `OPS-23`, `OPS-45`, `OPS-51`, `OPS-54`, `OPS-66` a `OPS-77`), ADR 0003
 
 ## Problem Statement
 
@@ -92,7 +92,7 @@ Reação (`OPS-70`)
 - Uma seção curta no `README.md`: o que fazer ao receber cada alarme. Houve deploy recente: voltar o alias e investigar depois. Não houve: olhar o log do minuto do alarme (consulta pronta do Logs Insights por `status >= 500`) e as dependências (Neon, S3).
 
 PostHog no front (`OPS-71`, `OPS-72`, `OPS-73`)
-- O módulo `@posthog/nuxt`, região dos EUA. A chave do projeto entra pela configuração pública do Nuxt, por variável de ambiente da Vercel. Sem chave, o PostHog não liga.
+- O `posthog-js` num plugin próprio do front, região dos EUA, carregado sob demanda (`OPS-71`, `OPS-77`). A chave do projeto entra pela configuração pública do Nuxt, por variável de ambiente da Vercel. Sem chave, o PostHog não liga.
 - Ligado: captura automática de exceptions, pageview e autocapture de cliques.
 - Desligado: Session Replay.
 - Privacidade: `persistence: 'memory'` (nada gravado no navegador), texto e atributos dos elementos mascarados no autocapture e "descartar IP do cliente" ligado nas configurações do projeto no PostHog. Essa última fica no painel do PostHog, não no código, e vira passo manual documentado.
@@ -131,5 +131,5 @@ PostHog no front (`OPS-71`, `OPS-72`, `OPS-73`)
   - a cota de horas grátis do Neon, para confirmar que o vigia a cada 30 minutos cabe nela.
 - Ordem recomendada dos tickets: tópico SNS e alarme de 5xx primeiro, porque são só Terraform; depois o vigia; por último o PostHog.
 - Se o prazo apertar, sai primeiro: o upload de source maps (os stacks ficam minificados) e a seção de reação no `README.md` (fica só no `DECISOES.md`).
-- Duas dependências novas, aprovadas: `@posthog/nuxt` no front e `aws-lambda-go` no vigia.
+- Duas dependências novas, aprovadas: `posthog-js` no front (no lugar do `@posthog/nuxt`, `OPS-71`) e `aws-lambda-go` no vigia.
 - Passos manuais, para a Evidence: confirmar a assinatura do SNS, criar o projeto no PostHog com o IP descartado e cadastrar a chave pública e a chave de source maps na Vercel.
