@@ -4,7 +4,7 @@ Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
 [Demo](https://clicksign-project-manager-six.vercel.app) · [Arquitetura](./ARQUITETURA.md) · [Decisões](./docs/DECISOES.md) · [Specs](./docs/specs)
 
-<img src="docs/assets/hld-light.png" width="720" alt="Visão geral: o navegador fala com a API Go no Lambda, que usa o S3 para as Capas, o Postgres no Neon e o CloudWatch para logs e alarmes; os erros do front vão ao PostHog">
+<img src="docs/architecture/v1.png" width="720" alt="Arquitetura: navegador, API Go no Lambda com handler, service, store e storage, S3 das Capas, Postgres no Neon, deploy pelo GitHub Actions com OIDC, infra em Terraform, e a observabilidade: vigia agendado, alarmes do CloudWatch com e-mail pelo SNS e erros do front no PostHog">
 
 No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`.
 
@@ -13,8 +13,6 @@ No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https
 - `infra/` — infraestrutura da AWS em Terraform
 
 ## Arquitetura
-
-<img src="docs/architecture/v1.png" alt="Arquitetura: navegador, API Go no Lambda com handler, service, store e storage, S3 das Capas, Postgres no Neon, deploy pelo GitHub Actions com OIDC, infra em Terraform, e a observabilidade: vigia agendado, alarmes do CloudWatch com e-mail pelo SNS e erros do front no PostHog">
 
 Toda request passa por handler (HTTP), service (regras de negócio) e store (acesso ao banco), nessa ordem. Só o store conhece o banco. A Capa vai do navegador direto ao S3, por URL pré-assinada. O GitHub Actions entra na AWS por OIDC, roda as migrations e publica a versão nova. O Terraform cuida da infra. Um 5xx da API ou um `/health` que não responde ao vigia vira e-mail; um erro no navegador vai ao PostHog com o `request_id`, que leva ao log da request. Os fluxos passo a passo e o porquê de cada decisão estão no [`ARQUITETURA.md`](./ARQUITETURA.md).
 
