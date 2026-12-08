@@ -13,6 +13,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         autocapture: true,
         capture_exceptions: true,
         disable_session_recording: true,
+        disable_surveys: true,
         mask_all_text: true,
         mask_all_element_attributes: true,
       })
