@@ -1,6 +1,6 @@
 variable "alert_email" {
   type        = string
-  description = "E-mail que recebe o alarme de custo do AWS Budgets."
+  description = "E-mail que recebe o alarme de custo do AWS Budgets e os alarmes da API."
 }
 
 variable "github_subject_prefix" {
