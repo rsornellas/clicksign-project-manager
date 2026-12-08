@@ -90,6 +90,9 @@ jobs:
         run: |
           go build -trimpath -ldflags='-s -w' -o "$RUNNER_TEMP/bootstrap" ./cmd/api
           cd "$RUNNER_TEMP" && zip -q -j function.zip bootstrap
+          mkdir -p "$RUNNER_TEMP/probe"
+          cd "$GITHUB_WORKSPACE/api" && go build -trimpath -ldflags='-s -w' -o "$RUNNER_TEMP/probe/bootstrap" ./cmd/probe
+          cd "$RUNNER_TEMP/probe" && zip -q -j probe.zip bootstrap
 
       - name: Publicar versão
         id: publish
@@ -134,3 +137,9 @@ jobs:
           aws lambda update-alias --function-name "$FUNCTION" --name live \
             --function-version "${{ steps.publish.outputs.previous }}" > /dev/null
           echo "::error::/health falhou na versão ${{ steps.publish.outputs.version }}. Alias voltou para a ${{ steps.publish.outputs.previous }}."
+
+      - name: Publicar o vigia
+        run: |
+          aws lambda update-function-code --function-name "$FUNCTION-probe" \
+            --zip-file "fileb://$RUNNER_TEMP/probe/probe.zip" > /dev/null
+          aws lambda wait function-updated-v2 --function-name "$FUNCTION-probe"
