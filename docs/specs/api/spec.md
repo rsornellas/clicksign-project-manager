@@ -1,6 +1,6 @@
 # API de Projetos
 
-Status: ready-for-agent
+Status: implementada
 Base: `ARQUITETURA.md`, `docs/DECISOES.md` (`API-*`, `OPS-*`), ADRs 0002 e 0003
 
 ## Problem Statement

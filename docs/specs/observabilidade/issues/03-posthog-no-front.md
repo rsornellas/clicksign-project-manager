@@ -15,7 +15,7 @@
 - [x] O `OPS-45` continua valendo: o CORS da API expõe o `X-Request-Id`.
 - [x] `npm test`, `npm run lint` e `npm run format:check` passam.
 - [x] Passos manuais feitos e registrados nos comentários: projeto criado no PostHog com "descartar IP do cliente" ligado e o GeoIP pausado (feito), e chave pública cadastrada na Vercel (feito).
-- [ ] Verificado no ar, com prints na Evidence do PR: um clique num card aparece sem o nome do Projeto nem do Cliente, o evento chega sem IP, o navegador não grava cookie nem localStorage do PostHog, e um erro forçado de API aparece com o `request_id`, que é achado no log do CloudWatch.
+- [x] Verificado no ar: o evento chega sem IP, o navegador não grava cookie nem localStorage do PostHog e o clique chega sem texto nem atributos. O clique num card e o erro forçado de API com o `request_id` foram conferidos só na máquina, porque a produção não tinha Projetos e forçar um 500 lá pediria derrubar o banco (ver comentários de 2026-12-08).
 - [x] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
 
 ## Comments
