@@ -4,7 +4,7 @@ Teste técnico para a vaga de Desenvolvedor(a) Fullstack na Clicksign.
 
 [Demo](https://clicksign-project-manager-six.vercel.app) · [Arquitetura](./ARQUITETURA.md) · [Decisões](./docs/DECISOES.md) · [Specs](./docs/specs)
 
-<img src="docs/assets/hld-light.png" width="720" alt="Visão geral: o navegador fala com a API Go no Lambda, que usa o S3 para as Capas, o Postgres no Neon e os logs no CloudWatch">
+<img src="docs/assets/hld-light.png" width="720" alt="Visão geral: o navegador fala com a API Go no Lambda, que usa o S3 para as Capas, o Postgres no Neon e o CloudWatch para logs e alarmes; os erros do front vão ao PostHog">
 
 No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https://fhu6cjbjehxjw3nxiexdvrpjzi0efktm.lambda-url.us-east-1.on.aws`.
 
@@ -14,9 +14,9 @@ No ar: front em https://clicksign-project-manager-six.vercel.app e API em `https
 
 ## Arquitetura
 
-<img src="docs/architecture/v1.png" alt="Arquitetura: navegador, API Go no Lambda com handler, service, store e storage, S3 das Capas, Postgres no Neon, deploy pelo GitHub Actions com OIDC e infra em Terraform">
+<img src="docs/architecture/v1.png" alt="Arquitetura: navegador, API Go no Lambda com handler, service, store e storage, S3 das Capas, Postgres no Neon, deploy pelo GitHub Actions com OIDC, infra em Terraform, e a observabilidade: vigia agendado, alarmes do CloudWatch com e-mail pelo SNS e erros do front no PostHog">
 
-Toda request passa por handler (HTTP), service (regras de negócio) e store (acesso ao banco), nessa ordem. Só o store conhece o banco. A Capa vai do navegador direto ao S3, por URL pré-assinada. O GitHub Actions entra na AWS por OIDC, roda as migrations e publica a versão nova. O Terraform cuida da infra. Os fluxos passo a passo e o porquê de cada decisão estão no [`ARQUITETURA.md`](./ARQUITETURA.md).
+Toda request passa por handler (HTTP), service (regras de negócio) e store (acesso ao banco), nessa ordem. Só o store conhece o banco. A Capa vai do navegador direto ao S3, por URL pré-assinada. O GitHub Actions entra na AWS por OIDC, roda as migrations e publica a versão nova. O Terraform cuida da infra. Um 5xx da API ou um `/health` que não responde ao vigia vira e-mail; um erro no navegador vai ao PostHog com o `request_id`, que leva ao log da request. Os fluxos passo a passo e o porquê de cada decisão estão no [`ARQUITETURA.md`](./ARQUITETURA.md).
 
 Destaques:
 
@@ -117,6 +117,8 @@ Os alarmes chegam por e-mail no `ALERT_EMAIL`, por um tópico SNS. No primeiro `
 |---|---|
 | `project-manager-api-5xx` | A API devolveu um 5xx em 5 minutos (`OPS-66`). |
 | `project-manager-api-probe-errors` | O vigia, que chama o `/health` a cada 30 minutos, não recebeu 200 em duas tentativas (`OPS-67`). |
+
+Na primeira criação do vigia, o Scheduler o chama na hora, ainda com o código provisório, e chega um ALARM falso seguido do OK (`OPS-78`).
 
 Ao receber um (`OPS-70`):
 

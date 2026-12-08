@@ -33,6 +33,8 @@ LUCIDE = {
     "user": '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
     "shield": '<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/>',
     "mail": '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    "bell": '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    "activity": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
     "monitor": '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
 }
 
@@ -78,7 +80,7 @@ def devices(cx, y, names, label):
     return t + f'<text x="{x + iw + 6}" y="{y}" class="c">{html.escape(label)}</text>'
 
 # One color per FLOW (arrows, their pills and the legend). Rename the keys to your flows.
-FLOW = dict(req="#5B5BD6", capa="#2F8A5B", deploy="#E08A3C", infra="#8E6FCB")
+FLOW = dict(req="#5B5BD6", capa="#2F8A5B", deploy="#E08A3C", infra="#8E6FCB", obs="#D1495B")
 FLOW_MARKERS = "".join(f'<marker id="m-{k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{v}"/></marker>' for k, v in FLOW.items())
 
 def legend(x, y, items):
@@ -124,7 +126,6 @@ def svg(width, height, title, subtitle, body):
 A, X1, X2, X3, X4 = 40, 380, 680, 980, 1380
 R1, R2, R3, R4, R5 = 160, 320, 480, 640, 800
 v = []
-v.append('<rect x="340" y="88" width="910" height="806" rx="10" class="g"/>' + glyph("globe", 354, 95, 16, "#8C6A43") + '<text x="378" y="108" class="gl">AWS · US-EAST-1</text>')
 v.append('<rect x="24" y="118" width="252" height="160" rx="10" class="g"/><text x="38" y="138" class="gl">USUÁRIO</text>')
 v.append(box(A, R1, "Navegador", "Nuxt 4 SPA · Vercel", "slate", icons=("laptop",)))
 v.append('<rect x="24" y="600" width="252" height="294" rx="10" class="g"/><text x="38" y="620" class="gl">CI E INFRA</text>')
@@ -153,7 +154,24 @@ v.append(arrow([(260, R4 + 20), (980, R4 + 20)], "OIDC", flow="deploy"))
 v.append(arrow([(1090, R4), (1090, R2 + 64)], "publica versão", flow="deploy"))
 v.append(arrow([(260, R4 + 48), (320, R4 + 48), (320, 770), (1560, 770), (1560, R3 + 64)], "migrations · conexão direta", flow="deploy"))
 v.append(arrow([(260, R5 + 32), (380, R5 + 32)], flow="infra"))
-v.append(legend(40, 930, [("req", "request"), ("capa", "Capa"), ("deploy", "deploy"), ("infra", "infra")]))
+v.insert(0, '<g transform="translate(0,160)">')
+v.append('</g>')
+R0 = 160
+v.insert(0, '<rect x="340" y="88" width="910" height="966" rx="10" class="g"/>' + glyph("globe", 354, 95, 16, "#8C6A43") + '<text x="378" y="108" class="gl">AWS · US-EAST-1</text>')
+v.append('<rect x="24" y="96" width="252" height="162" rx="10" class="g"/><text x="38" y="116" class="gl">ANALYTICS</text>')
+v.append(box(A, R0, "PostHog", "erros · request_id · cliques", "slate", icons=("activity",), kind="api"))
+v.append(box(X1, R0, "Scheduler", "EventBridge · 30 min", "purple", icons=("clock",)))
+v.append(box(X2, R0, "vigia", "Lambda · GET /health", "purple", icons=("shield",)))
+v.append(box(X3, R0, "CloudWatch", "logs · alarmes · SNS", "orange", icons=("bell",)))
+v.append('<rect x="1364" y="96" width="252" height="162" rx="10" class="g"/><text x="1378" y="116" class="gl">ALERTA</text>')
+v.append(box(X4, R0, "E-mail", "ALARM e OK", "slate", icons=("mail",)))
+v.append(arrow([(600, R0 + 32), (680, R0 + 32)], flow="obs"))
+v.append(arrow([(900, R0 + 32), (980, R0 + 32)], flow="obs"))
+v.append(arrow([(790, R0 + 64), (790, 254), (490, 254), (490, 320)], "GET /health", at=0.5, flow="obs"))
+v.append(arrow([(1090, 320), (1090, R0 + 64)], flow="obs"))
+v.append(arrow([(1200, R0 + 32), (1380, R0 + 32)], "alarme", flow="obs"))
+v.append(arrow([(150, 320), (150, R0 + 64)], flow="obs"))
+v.append(legend(40, 1090, [("req", "request"), ("capa", "Capa"), ("deploy", "deploy"), ("infra", "infra"), ("obs", "observabilidade")]))
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "v1.svg")
-open(out, "w").write(svg(1660, 960, "Gestor de Projetos · arquitetura", "Front estático na Vercel, API Go no Lambda, Postgres no Neon; a Capa vai direto ao S3; deploy por OIDC, infra em Terraform.", "".join(v)))
+open(out, "w").write(svg(1660, 1120, "Gestor de Projetos · arquitetura", "Front estático na Vercel, API Go no Lambda, Postgres no Neon; a Capa vai direto ao S3; deploy por OIDC, infra em Terraform; alarmes por e-mail e erros do front no PostHog.", "".join(v)))
 print("ok")

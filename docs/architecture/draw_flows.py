@@ -35,4 +35,17 @@ save("2-deploy", 1160, 500, "Fluxo 2 · Deploy", "O Terraform cuida da infra; o 
     arrow([(260, 256), (880, 256)], "3. publica versão · vira alias", flow="deploy"),
     arrow([(260, 288), (880, 288)], "4. GET /health · falhou? alias volta", flow="deploy"),
 ])
+save("3-observabilidade", 1580, 500, "Fluxo 3 · Observabilidade", "Um 5xx da API ou um /health que não responde vira e-mail, mesmo sem usuário; um erro no navegador vai ao PostHog com o request_id, que leva ao log da request.", [
+    web(40, 400), box(460, 100, "Scheduler", "EventBridge · 30 min", "purple", icons=("clock",)),
+    box(880, 100, "vigia", "Lambda · 2 tentativas", "purple", icons=("shield",)),
+    api(880, 260), box(1300, 260, "CloudWatch", "logs · alarmes · SNS", "orange", icons=("bell",)),
+    box(1300, 100, "E-mail", "ALARM e OK", "slate", icons=("mail",)),
+    box(460, 400, "PostHog", "erros · cliques mascarados", "slate", icons=("activity",), kind="api"),
+    arrow([(680, 132), (880, 132)], "1. a cada 30 min", flow="obs"),
+    arrow([(990, 164), (990, 260)], "2. GET /health", flow="obs"),
+    arrow([(1100, 292), (1300, 292)], "3. logs · 5xx", flow="obs"),
+    arrow([(1410, 260), (1410, 164)], "4. alarme · SNS", flow="obs"),
+    arrow([(260, 432), (460, 432)], "5. erro + request_id", flow="obs"),
+    arrow([(680, 432), (1410, 432), (1410, 324)], "6. request_id leva ao log da request", at=0.5, flow="obs"),
+])
 print("flows ok")

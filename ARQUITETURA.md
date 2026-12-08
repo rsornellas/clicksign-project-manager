@@ -29,6 +29,8 @@ Infra (Lambda, URL, S3, IAM) em Terraform, estado num bucket S3 com lock
 
 <img src="docs/architecture/flows/2-deploy.png" width="760" alt="Fluxo 2: deploy">
 
+<img src="docs/architecture/flows/3-observabilidade.png" width="760" alt="Fluxo 3: observabilidade, do vigia e dos alarmes ao e-mail, e dos erros do navegador ao PostHog">
+
 Os diagramas saem de scripts em Python (`docs/architecture/draw.py`, `draw_flows.py` e `docs/assets/build.py`). O `docs/architecture/render.sh` gera os PNGs com o Chrome headless. Para mudar um diagrama, mude o script e rode o `render.sh`.
 
 ## Decisões estruturais

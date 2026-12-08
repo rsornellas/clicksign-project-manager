@@ -19,6 +19,8 @@ L = {
  "globe": '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
  "note": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M9 13h6M9 17h4"/>',
  "server": '<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/>',
+ "bell": '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ "activity": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
  "file": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8M16 17H8M16 13h-2"/>',
 }
 def ic(n, c, z):
@@ -53,7 +55,8 @@ FOOTER = None
 PLATFORM = ("globe", "#4A5866", "AWS · us-east-1 + Neon")
 LEFT = ("Nuxt 4 SPA · Vercel", "Navegador")
 TILES = [(520, 273, "server", "#5B5BD6", "API Go · Lambda"), (800, 165, "folder", "#2F8A5B", "S3 · Capas"),
-         (800, 380, "database", "#D1495B", "Postgres · Neon"), (1040, 273, "note", "#4A5866", "Logs · CloudWatch")]
+         (800, 380, "database", "#D1495B", "Postgres · Neon"), (1040, 273, "bell", "#E08A3C", "CloudWatch · alarmes"),
+         (280, 560, "activity", "#4A5866", "PostHog · erros do front")]
 
 # ---------- banner 1280 x 364 ----------
 rows = "".join(f'<div style="display:flex;align-items:center;gap:12px">{tile(n, c, 40, 20)}<span style="font-weight:600;font-size:16px">{l}</span></div>' for n, c, l in INPUTS)
@@ -102,13 +105,13 @@ phone = '''<svg width="70" height="124" viewBox="0 0 70 124"><rect x="2" y="2" w
 <rect x="24" y="62" width="32" height="14" rx="3" fill="#E0A35A" opacity=".95"/><rect x="14" y="82" width="30" height="12" rx="3" fill="var(--bar)"/><rect x="26" y="108" width="18" height="3" rx="1.5" fill="var(--bar)"/></svg>'''
 M = '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--arrow)"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--git)"/></marker></defs>'
 pn, pc, plabel = PLATFORM
-hld = HEAD + f'''<div style="width:1200px;height:500px;position:relative;background:var(--bg)">
+hld = HEAD + f'''<div style="width:1200px;height:660px;position:relative;background:var(--bg)">
 <div style="position:absolute;left:390px;top:70px;width:780px;height:400px;border:1px dashed var(--line2);border-radius:4px"></div>
 <div style="position:absolute;left:408px;top:84px;display:flex;align-items:center;gap:8px" class="eb">{ic(pn, pc, 18)}<span>{plabel}</span></div>
-<svg style="position:absolute;left:0;top:0" width="1200" height="500">{M}
+<svg style="position:absolute;left:0;top:0" width="1200" height="660">{M}
 <g fill="none" style="stroke:var(--arrow)" stroke-width="1.8" marker-end="url(#a)">
  <!-- arrows: redraw these paths when you move TILES -->
- <path d="M222 176 H320 V258 H462"/><path d="M172 376 H320 V288 H462"/><path d="M576 258 H690 V170 H742"/><path d="M576 288 H690 V380 H742"/><path d="M576 273 H982"/></g></svg>
+ <path d="M222 176 H320 V258 H462"/><path d="M172 376 H320 V288 H462"/><path d="M576 258 H690 V170 H742"/><path d="M576 288 H690 V380 H742"/><path d="M576 273 H982"/><path d="M172 420 H280 V502"/></g></svg>
 <div style="position:absolute;left:52px;top:120px">{mac}</div><div class="nm" style="left:37px;top:240px">{LEFT[0]}</div>
 <div style="position:absolute;left:102px;top:314px">{phone}</div><div class="nm" style="left:37px;top:446px">{LEFT[1]}</div>
 {"".join(sq(*t) for t in TILES)}
