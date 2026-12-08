@@ -6,7 +6,7 @@
 
 ## Contexto
 
-A URL do projeto precisa funcionar por semanas, porque não sei quando vão abrir para testar, e a primeira impressão conta.
+A URL do projeto precisa funcionar por semanas, porque o acesso pode acontecer a qualquer momento, e a primeira impressão conta.
 
 Comparei Render, Railway, Fly.io, Cloud Run e Lambda. No plano grátis do Render, a API dorme depois de 15 minutos e leva cerca de 1 minuto para acordar, e o Postgres expira em 30 dias. O pre-deploy, que serviria para as migrations, é só nos planos pagos.
 

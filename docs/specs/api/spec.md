@@ -63,7 +63,7 @@ Operação
 37. Como desenvolvedor, quero que a API se recuse a ligar quando faltar configuração obrigatória, dizendo qual.
 38. Como desenvolvedor, quero achar a história inteira de uma request pelos logs, a partir do `X-Request-Id`.
 39. Como desenvolvedor, quero que o pipeline entre na AWS sem chave guardada, e que um PR só consiga ler a AWS.
-40. Como desenvolvedor, quero rodar a API e o banco na minha máquina com os mesmos comandos de teste do CI.
+40. Como desenvolvedor, quero rodar a API e o banco localmente com os mesmos comandos de teste do CI.
 41. Como desenvolvedor, quero que só o front configurado consiga chamar a API pelo navegador.
 
 ## Implementation Decisions

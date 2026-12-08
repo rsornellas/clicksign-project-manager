@@ -14,4 +14,4 @@
 
 ## Comments
 
-**2026-12-08, cortado.** Saiu pelo prazo da entrega, como a spec previa (primeiro corte). O stack do front chega minificado ao PostHog, mas o `request_id`, o status, o método e a rota já levam ao log da request no CloudWatch. Fica como evolução (`OPS-76`).
+**2026-12-08, cortado.** Saiu do escopo da entrega, como a spec previa (primeiro corte). O stack do front chega minificado ao PostHog, mas o `request_id`, o status, o método e a rota já levam ao log da request no CloudWatch. Fica como evolução (`OPS-76`).

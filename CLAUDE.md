@@ -19,9 +19,9 @@ Teste técnico Clicksign. CRUD de Projetos com busca, favoritos e capa.
 
 O pre-commit (Husky + lint-staged) roda ESLint e Prettier nos arquivos staged do `web/` e `gofmt` + `go vet` nos do `api/`. O CI roda lint, format:check e test do front (`.github/workflows/web.yml`) e gofmt, `sqlc diff`, vet e test da API (`.github/workflows/api.yml`) nos PRs. Não existe typecheck configurado. Não invente comando.
 
-## Papel da IA
+## Fluxo de trabalho
 
-A IA implementa. O autor define a estrutura e decide: antes de virar spec, cada decisão é discutida com ele pelos trade-offs (arquitetura, operação, falhas), com a opinião dele primeiro. A IA também questiona a spec contra o Figma, quebra tickets e revisa.
+O autor define a estrutura e decide cada ponto pelos trade-offs (arquitetura, operação, falhas). Antes de virar spec, cada decisão é discutida com ele, com a opinião dele primeiro. O agente implementa seguindo estas regras, questiona a spec contra o Figma, quebra tickets e revisa.
 
 ## Regras
 
