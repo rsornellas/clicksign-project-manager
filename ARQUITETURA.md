@@ -115,6 +115,8 @@ A lista vem do enunciado do teste, que não está neste repositório.
 - Sem autenticação: qualquer um com o endereço altera os dados (`OPS-13`).
 - Duas edições do mesmo Projeto ao mesmo tempo ficam com a última, e um campo com nome errado no `PATCH` é ignorado sem erro (`API-52`, `API-57`).
 - Sem proteção de branch no plano Free, quem tem acesso ao repositório consegue usar a role de escrita com um push direto na `main` (`OPS-41`).
+- A senha do banco fica no estado do Terraform, e a role de leitura dos PRs consegue lê-la. A saída é o SSM com chave KMS própria e a troca da senha (`OPS-79`, `OPS-80`).
+- Outros riscos de segurança de baixo impacto estão registrados em `OPS-81` a `OPS-85`, `API-90` e `API-91`.
 - O teste de fumaça roda depois de o alias mudar, então por alguns segundos os usuários podem ver uma versão quebrada (`OPS-24`, `OPS-27`).
 - Métricas, traces, ambiente de dev e deploy canário ficam como evolução (`OPS-22`, `OPS-25`).
 - Conta AWS nova tem plano grátis de até 6 meses ([ADR 0003](./docs/adr/0003-api-no-lambda.md)).
