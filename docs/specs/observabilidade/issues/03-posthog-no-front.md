@@ -14,7 +14,7 @@
 - [x] Testes no app montado pela rota, com o PostHog como dublê. Um 500 numa action é capturado com o `request_id` daquela resposta, o status, o método e a rota. Um 422 não é capturado. Um erro de rede é capturado sem `request_id`. A mensagem na tela continua a de hoje.
 - [x] O `OPS-45` continua valendo: o CORS da API expõe o `X-Request-Id`.
 - [x] `npm test`, `npm run lint` e `npm run format:check` passam.
-- [ ] Passos manuais feitos e registrados nos comentários: projeto criado no PostHog com "descartar IP do cliente" ligado e o GeoIP pausado (feito), e chave pública cadastrada na Vercel (falta).
+- [x] Passos manuais feitos e registrados nos comentários: projeto criado no PostHog com "descartar IP do cliente" ligado e o GeoIP pausado (feito), e chave pública cadastrada na Vercel (feito).
 - [ ] Verificado no ar, com prints na Evidence do PR: um clique num card aparece sem o nome do Projeto nem do Cliente, o evento chega sem IP, o navegador não grava cookie nem localStorage do PostHog, e um erro forçado de API aparece com o `request_id`, que é achado no log do CloudWatch.
 - [x] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
 
@@ -31,3 +31,10 @@
 - O primeiro evento chegou com o IP e a cidade: o "Discard client IP data" ainda estava desligado no projeto do PostHog. Depois de ligado, o evento seguinte veio sem `$ip`. A cidade e o país (`$geoip_*`) continuam, porque o enriquecimento de GeoIP lê o IP antes do descarte, como a própria tela do PostHog avisa. Isso não identifica o visitante. Desligar a transformação de GeoIP tiraria também a cidade.
 
 **2026-12-08, GeoIP pausado.** A transformação de GeoIP foi pausada no projeto do PostHog (Data pipeline → Transformations; pausada, não apagada). Um evento de teste mandado depois chegou só com `$process_person_profile` e o timestamp: sem `$ip` e sem `$geoip_*` (`OPS-72`).
+
+**2026-12-08, verificado no ar.** Com a `NUXT_PUBLIC_POSTHOG_KEY` na Vercel, na URL de produção, no Chrome:
+- O navegador baixa a configuração do PostHog e manda os eventos para `us.i.posthog.com` (200). O localStorage fica vazio, e duas cargas da página chegaram com ids diferentes (`persistence: 'memory'`).
+- Pageview e Pageleave chegaram com o host `clicksign-project-manager-six.vercel.app`.
+- O clique na lupa do cabeçalho chegou como `<header> … <button></button>`, sem texto e sem `aria-label`.
+- O evento não traz `$ip` nem `$geoip_*`.
+- A produção não tem Projetos, e não criei nenhum só para testar, então o clique num card ficou conferido apenas localmente. O erro forçado de API também: forçar um 500 em produção pediria derrubar o banco ou a API.
