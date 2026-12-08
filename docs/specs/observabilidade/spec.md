@@ -98,7 +98,6 @@ PostHog no front (`OPS-71`, `OPS-72`, `OPS-73`)
 - Privacidade: `persistence: 'memory'` (nada gravado no navegador), texto e atributos dos elementos mascarados no autocapture e "descartar IP do cliente" ligado nas configurações do projeto no PostHog. Essa última fica no painel do PostHog, não no código, e vira passo manual documentado.
 - Falhas de API: o `$fetch` único do store de Projetos captura no PostHog toda resposta 5xx e todo erro de rede, com as propriedades `request_id` (do cabeçalho `X-Request-Id`), `status`, `method` e `path`. Sem corpo de request nem de resposta. Os 4xx não são capturados.
 - O CORS da API continua expondo o `X-Request-Id`, agora para o front anexar o id ao erro mandado ao PostHog (`OPS-45`).
-- Source maps sobem para o PostHog no build da Vercel (`OPS-76`), com uma chave pessoal de escopo `error_tracking:write` guardada como segredo da Vercel.
 
 ## Testing Decisions
 
@@ -113,6 +112,7 @@ PostHog no front (`OPS-71`, `OPS-72`, `OPS-73`)
 
 ## Out of Scope
 
+- Source maps no PostHog (`OPS-76`): cortados pelo prazo, os stacks do front ficam minificados.
 - Métricas de negócio, painéis e traces distribuídos (`OPS-22`). O Grafana e o tracing pelo PostHog ou pelo Sentry ficam como evolução.
 - Alarme por taxa de erro ou por SLO com orçamento de erro. Isso faz sentido com tráfego alto, não com o de hoje (`OPS-66`).
 - Alarme de latência.
@@ -132,4 +132,4 @@ PostHog no front (`OPS-71`, `OPS-72`, `OPS-73`)
 - Ordem recomendada dos tickets: tópico SNS e alarme de 5xx primeiro, porque são só Terraform; depois o vigia; por último o PostHog.
 - Se o prazo apertar, sai primeiro: o upload de source maps (os stacks ficam minificados) e a seção de reação no `README.md` (fica só no `DECISOES.md`).
 - Duas dependências novas, aprovadas: `posthog-js` no front (no lugar do `@posthog/nuxt`, `OPS-71`) e `aws-lambda-go` no vigia.
-- Passos manuais, para a Evidence: confirmar a assinatura do SNS, criar o projeto no PostHog com o IP descartado e cadastrar a chave pública e a chave de source maps na Vercel.
+- Passos manuais, para a Evidence: confirmar a assinatura do SNS, criar o projeto no PostHog com o IP descartado e o GeoIP pausado, e cadastrar a chave pública na Vercel.

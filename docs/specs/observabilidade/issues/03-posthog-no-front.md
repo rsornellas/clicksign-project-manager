@@ -14,7 +14,7 @@
 - [x] Testes no app montado pela rota, com o PostHog como dublê. Um 500 numa action é capturado com o `request_id` daquela resposta, o status, o método e a rota. Um 422 não é capturado. Um erro de rede é capturado sem `request_id`. A mensagem na tela continua a de hoje.
 - [x] O `OPS-45` continua valendo: o CORS da API expõe o `X-Request-Id`.
 - [x] `npm test`, `npm run lint` e `npm run format:check` passam.
-- [ ] Passos manuais feitos e registrados nos comentários: projeto criado no PostHog com "descartar IP do cliente" ligado (feito), e chave pública cadastrada na Vercel (falta).
+- [ ] Passos manuais feitos e registrados nos comentários: projeto criado no PostHog com "descartar IP do cliente" ligado e o GeoIP pausado (feito), e chave pública cadastrada na Vercel (falta).
 - [ ] Verificado no ar, com prints na Evidence do PR: um clique num card aparece sem o nome do Projeto nem do Cliente, o evento chega sem IP, o navegador não grava cookie nem localStorage do PostHog, e um erro forçado de API aparece com o `request_id`, que é achado no log do CloudWatch.
 - [x] Status das decisões implementadas atualizado no `docs/DECISOES.md`.
 
@@ -29,3 +29,5 @@
 - Pageview, Pageleave e o clique na estrela do card chegaram ao PostHog. O clique aparece como `<article> … <button></button>`, sem texto nem atributos: nem o nome do Projeto, nem o Cliente, nem o `aria-label`.
 - Com o Postgres local parado, a listagem mostrou o aviso de sempre ("Não foi possível carregar os projetos."). O `$fetch` repetiu o GET, e o log da API mostra dois 500. No PostHog chegou uma única exception, com `request_id` igual ao da segunda tentativa no log da API, `status 500`, `method GET`, `path /projects` e o stack apontando para o store.
 - O primeiro evento chegou com o IP e a cidade: o "Discard client IP data" ainda estava desligado no projeto do PostHog. Depois de ligado, o evento seguinte veio sem `$ip`. A cidade e o país (`$geoip_*`) continuam, porque o enriquecimento de GeoIP lê o IP antes do descarte, como a própria tela do PostHog avisa. Isso não identifica o visitante. Desligar a transformação de GeoIP tiraria também a cidade.
+
+**2026-12-08, GeoIP pausado.** A transformação de GeoIP foi pausada no projeto do PostHog (Data pipeline → Transformations; pausada, não apagada). Um evento de teste mandado depois chegou só com `$process_person_profile` e o timestamp: sem `$ip` e sem `$geoip_*` (`OPS-72`).
